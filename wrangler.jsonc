@@ -9,6 +9,7 @@
   },
   // Domínio personalizado (a zona seligacontador.com.br precisa estar neste mesmo Cloudflare).
   // O Cloudflare cria o DNS e o certificado sozinho; apague registros A/AAAA/CNAME antigos desses nomes.
+  "workers_dev": true,
   "routes": [
     { "pattern": "seligacontador.com.br", "custom_domain": true },
     { "pattern": "www.seligacontador.com.br", "custom_domain": true }
