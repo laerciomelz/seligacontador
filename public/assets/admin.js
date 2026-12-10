@@ -17,10 +17,13 @@
       else if (k === 'checked') el.checked = !!v;
       else el.setAttribute(k, v === true ? '' : v);
     });
-    [].concat(kids == null ? [] : kids).forEach(function (c) {
-      if (c == null || c === false) return;
-      el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
-    });
+    (function anexar(lista) {
+      [].concat(lista == null ? [] : lista).forEach(function (c) {
+        if (c == null || c === false || c === true) return;
+        if (Array.isArray(c)) return anexar(c);
+        el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+      });
+    })(kids);
     return el;
   }
 
