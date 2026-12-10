@@ -32,13 +32,64 @@ function inline(raw) {
   return t;
 }
 
+// ---- Tabelas: bloco Markdown com "|" vira imagem (SVG embutido), com a tabela em texto para leitores de tela
+const SEP = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
+const celulas = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+const semMarcas = (t) => t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\(https?:[^)]*\)/g, '$1');
+
+function quebra(texto, max) {
+  const out = [];
+  let atual = '';
+  for (const pal of texto.split(/\s+/).filter(Boolean)) {
+    if (atual && (atual + ' ' + pal).length > max) { out.push(atual); atual = pal; }
+    else atual = atual ? atual + ' ' + pal : pal;
+    while (atual.length > max) { out.push(atual.slice(0, max)); atual = atual.slice(max); }
+  }
+  if (atual) out.push(atual);
+  return out.length ? out : [''];
+}
+
+function tabelaHtml(block) {
+  const ls = block.split('\n').map((l) => l.trim());
+  if (ls.length < 3 || !ls.every((l) => l.startsWith('|')) || !SEP.test(ls[1])) return null;
+  const n = celulas(ls[0]).length;
+  if (n < 2 || n > 8) return null;
+  const alin = celulas(ls[1]).map((c) => (/^:-*:$/.test(c) ? 'middle' : /-:$/.test(c) ? 'end' : 'start'));
+  const linhas = [celulas(ls[0]), ...ls.slice(2).map(celulas)].map((r) => Array.from({ length: n }, (_, i) => semMarcas(r[i] ?? '')));
+  const W = 760, pad = 12, fs = 15, cw = 8.2, lh = 21, vp = 10;
+  const peso = Array.from({ length: n }, (_, i) => Math.min(48, Math.max(8, ...linhas.map((r) => r[i].length))));
+  const soma = peso.reduce((a, b) => a + b, 0);
+  const larg = peso.map((p) => Math.max(90, (W * p) / soma));
+  const k = W / larg.reduce((a, b) => a + b, 0);
+  const cols = larg.map((x) => x * k);
+  const xs = cols.reduce((a, w, i) => (a.push(i ? a[i - 1] + cols[i - 1] : 0), a), []);
+  let y = 0;
+  let svg = '';
+  linhas.forEach((r, ri) => {
+    const q = r.map((c, i) => quebra(c, Math.max(4, Math.floor((cols[i] - 2 * pad) / cw))));
+    const h = Math.max(...q.map((x) => x.length)) * lh + 2 * vp;
+    svg += `<rect class="${ri === 0 ? 't-h' : ri % 2 ? 't-a' : 't-b'}" x="0" y="${y}" width="${W}" height="${h}"/>`;
+    q.forEach((ln, i) => {
+      const tx = alin[i] === 'middle' ? xs[i] + cols[i] / 2 : alin[i] === 'end' ? xs[i] + cols[i] - pad : xs[i] + pad;
+      ln.forEach((t, j) => { svg += `<text class="${ri === 0 ? 't-th' : 't-td'}" x="${tx.toFixed(1)}" y="${(y + vp + lh * (j + 0.75)).toFixed(1)}" text-anchor="${alin[i]}" font-size="${fs}">${esc(t)}</text>`; });
+    });
+    y += h;
+    svg += `<line class="t-l" x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
+  });
+  const resumo = `Tabela: ${linhas[0].join(', ')}`;
+  const txt = `<table class="so-leitor"><thead><tr>${linhas[0].map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${linhas.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<figure class="tabela"><svg class="tabela-svg" viewBox="0 0 ${W} ${y}" role="img" aria-label="${esc(resumo)}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>${txt}</figure>`;
+}
+
 export function mdToHtml(src) {
   const blocks = String(src ?? '').replace(/\r\n?/g, '\n').split(/\n{2,}/);
   const out = [];
   for (const b of blocks) {
     const block = b.trim();
     if (!block) continue;
-    if (/^#### /.test(block)) out.push(`<h4>${inline(block.slice(5))}</h4>`);
+    const tab = block.startsWith('|') ? tabelaHtml(block) : null;
+    if (tab) out.push(tab);
+    else if (/^#### /.test(block)) out.push(`<h4>${inline(block.slice(5))}</h4>`);
     else if (/^### /.test(block)) out.push(`<h3>${inline(block.slice(4))}</h3>`);
     else if (/^## /.test(block)) out.push(`<h2>${inline(block.slice(3))}</h2>`);
     else if (/^(- |\* )/.test(block) && block.split('\n').every((l) => /^(- |\* )/.test(l)))

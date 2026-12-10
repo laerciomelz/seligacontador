@@ -115,3 +115,11 @@ body.manut{min-height:100vh;display:flex;align-items:center;justify-content:cent
 .chips small{color:var(--mut)}
 .intro{color:var(--mut);margin:-8px 0 18px}
 .ver-mais{margin:14px 0 0;text-align:right}
+
+/* Tabelas (SVG embutido) */
+figure.tabela{margin:22px 0;overflow-x:auto}
+.tabela-svg{display:block;width:100%;min-width:520px;height:auto;font-family:inherit;border:1px solid var(--lin);border-radius:8px}
+.tabela-svg .t-h{fill:var(--pri)}.tabela-svg .t-a{fill:var(--card)}.tabela-svg .t-b{fill:var(--bg)}
+.tabela-svg .t-l{stroke:var(--lin);stroke-width:1}
+.tabela-svg .t-th{fill:var(--pri-fg);font-weight:700}.tabela-svg .t-td{fill:var(--fg)}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
