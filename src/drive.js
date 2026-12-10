@@ -1,0 +1,64 @@
+// Envio de arquivos para a pasta pública do Drive usando uma conta de serviço do Google.
+// Segredo (Cloudflare): GDRIVE_SA_JSON = chave JSON da conta de serviço. Variável: DRIVE_TABELAS_PASTA = ID da pasta.
+// A conta de serviço precisa ser Editor dessa pasta (ou do Drive compartilhado).
+
+const ESCOPO = 'https://www.googleapis.com/auth/drive';
+let cache = { token: null, exp: 0 };
+
+const b64url = (buf) => {
+  const bytes = buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf;
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const txt = (s) => new TextEncoder().encode(s);
+
+export function driveConfigurado(env) {
+  return !!(env.GDRIVE_SA_JSON && env.DRIVE_TABELAS_PASTA);
+}
+
+async function chave(pem) {
+  const corpo = pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(corpo), (c) => c.charCodeAt(0));
+  return crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+}
+
+export async function tokenDrive(env) {
+  const agora = Math.floor(Date.now() / 1000);
+  if (cache.token && cache.exp - 60 > agora) return cache.token;
+  const sa = JSON.parse(env.GDRIVE_SA_JSON);
+  const cab = b64url(txt(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
+  const pay = b64url(txt(JSON.stringify({ iss: sa.client_email, scope: ESCOPO, aud: 'https://oauth2.googleapis.com/token', iat: agora, exp: agora + 3600 })));
+  const assinatura = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', await chave(sa.private_key), txt(`${cab}.${pay}`));
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${cab}.${pay}.${b64url(assinatura)}` }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(`Drive: falha ao autenticar (${r.status})`);
+  cache = { token: j.access_token, exp: agora + (j.expires_in || 3600) };
+  return cache.token;
+}
+
+// Envia um arquivo de texto (ex.: SVG) para a pasta. Devolve o ID do arquivo no Drive.
+export async function enviarArquivo(env, { nome, mime, conteudo }) {
+  const token = await tokenDrive(env);
+  const limite = `sc${crypto.randomUUID().replace(/-/g, '')}`;
+  const meta = JSON.stringify({ name: nome, mimeType: mime, parents: [env.DRIVE_TABELAS_PASTA] });
+  const corpo = `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: ${mime}\r\n\r\n${conteudo}\r\n--${limite}--`;
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': `multipart/related; boundary=${limite}` },
+    body: corpo,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.id) throw new Error(`Drive: falha ao enviar arquivo (${r.status})`);
+  return j.id;
+}
+
+// Baixa um arquivo da conta de serviço (usado para exibir SVG, que a miniatura do Drive nem sempre gera).
+export async function baixarArquivo(env, id) {
+  const token = await tokenDrive(env);
+  return fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { authorization: `Bearer ${token}` } });
+}

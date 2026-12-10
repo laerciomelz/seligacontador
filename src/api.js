@@ -2,6 +2,7 @@
 import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, usuarioAtual, temPerfil, lerCookie } from './auth.js';
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId } from './render.js';
+import { converterTabelas } from './tabelas.js';
 
 export const PERFIS = ['Coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
 
@@ -225,6 +226,7 @@ export async function api(request, env, url, q) {
           : (b.acao === 'enviar' ? 'enviada' : 'rascunho'),
       };
       if (!d.titulo) return json({ erro: 'Informe o título.' }, 400);
+      d.blocos = await converterTabelas(d.blocos, env, 'tabela');
       if (d.status === 'enviada' && !d.blocos.length) return json({ erro: 'Escreva o conteúdo antes de enviar para revisão.' }, 400);
       if (d.categoria) {
         if (editor) await q('insert into categorias (nome) values ($1) on conflict do nothing', [d.categoria]);
@@ -309,7 +311,7 @@ export async function api(request, env, url, q) {
       const titulo = t(b.titulo, 200);
       if (!titulo) return json({ erro: 'Informe o título.' }, 400);
       const status = b.publicado === true ? 'publicada' : 'rascunho';
-      const blocos = JSON.stringify(limparBlocos(b.blocos));
+      const blocos = JSON.stringify(await converterTabelas(limparBlocos(b.blocos), env, 'tabela-pagina'));
       return comUnico(async () => {
         if (metodo === 'POST') {
           const slug = await slugLivre(q, 'paginas', slugify(titulo));

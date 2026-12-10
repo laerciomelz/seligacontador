@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { driveConfigurado, baixarArquivo } from './drive.js';
 import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageAutores, pageAutor, pageBusca, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
 import { api } from './api.js';
 import { usuarioAtual, temPerfil } from './auth.js';
@@ -45,9 +46,13 @@ async function imagemDrive(env, ctx, id, url) {
     up = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(env.GOOGLE_API_KEY)}`);
     tipo = up.headers.get('content-type') || '';
   }
+  // SVG (tabelas enviadas pelo painel): a miniatura do Drive nem sempre existe; lê o arquivo com a conta de serviço
+  if ((!up.ok || !tipo.startsWith('image/')) && driveConfigurado(env)) {
+    try { up = await baixarArquivo(env, id); tipo = up.headers.get('content-type') || ''; } catch { /* segue para o erro abaixo */ }
+  }
   if (!up.ok || !tipo.startsWith('image/'))
     return new Response('Imagem indisponível (confira se o arquivo do Drive está compartilhado por link)', { status: 404, headers: { 'cache-control': 'public, max-age=60' } });
-  const resp = new Response(up.body, { status: 200, headers: { 'content-type': tipo, 'cache-control': 'public, max-age=86400, s-maxage=604800', 'x-content-type-options': 'nosniff' } });
+  const resp = new Response(up.body, { status: 200, headers: { 'content-type': tipo, 'cache-control': 'public, max-age=86400, s-maxage=604800', 'x-content-type-options': 'nosniff', ...(tipo.startsWith('image/svg') ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}) } });
   ctx.waitUntil(cache.put(chave, resp.clone()));
   return resp;
 }

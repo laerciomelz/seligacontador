@@ -49,13 +49,22 @@ function quebra(texto, max) {
   return out.length ? out : [''];
 }
 
-function tabelaHtml(block) {
-  const ls = block.split('\n').map((l) => l.trim());
+// Lê um bloco "| a | b |" e devolve { linhas, alin } (ou null se não for tabela)
+export function parseTabela(block) {
+  const ls = String(block).split('\n').map((l) => l.trim());
   if (ls.length < 3 || !ls.every((l) => l.startsWith('|')) || !SEP.test(ls[1])) return null;
   const n = celulas(ls[0]).length;
   if (n < 2 || n > 8) return null;
   const alin = celulas(ls[1]).map((c) => (/^:-*:$/.test(c) ? 'middle' : /-:$/.test(c) ? 'end' : 'start'));
   const linhas = [celulas(ls[0]), ...ls.slice(2).map(celulas)].map((r) => Array.from({ length: n }, (_, i) => semMarcas(r[i] ?? '')));
+  return { linhas, alin };
+}
+
+// Desenha a tabela em SVG. modo 'pagina': usa classes do site.css (tema claro/escuro).
+// modo 'arquivo': SVG autônomo (cores fixas), para guardar como imagem no Drive.
+export function desenharTabela({ linhas, alin }, modo = 'pagina') {
+  const n = alin.length;
+  const arq = modo === 'arquivo';
   const W = 760, pad = 12, fs = 15, cw = 8.2, lh = 21, vp = 10;
   const peso = Array.from({ length: n }, (_, i) => Math.min(48, Math.max(8, ...linhas.map((r) => r[i].length))));
   const soma = peso.reduce((a, b) => a + b, 0);
@@ -63,22 +72,41 @@ function tabelaHtml(block) {
   const k = W / larg.reduce((a, b) => a + b, 0);
   const cols = larg.map((x) => x * k);
   const xs = cols.reduce((a, w, i) => (a.push(i ? a[i - 1] + cols[i - 1] : 0), a), []);
+  const fundo = (ri) => (arq ? `fill="${ri === 0 ? '#be185d' : ri % 2 ? '#fdf4f8' : '#ffffff'}"` : `class="${ri === 0 ? 't-h' : ri % 2 ? 't-a' : 't-b'}"`);
+  const letra = (ri) => (arq ? `fill="${ri === 0 ? '#ffffff' : '#1e1b3a'}"${ri === 0 ? ' font-weight="700"' : ''}` : `class="${ri === 0 ? 't-th' : 't-td'}"`);
+  const traco = arq ? 'stroke="#ebdde6" stroke-width="1"' : 'class="t-l"';
   let y = 0;
   let svg = '';
   linhas.forEach((r, ri) => {
     const q = r.map((c, i) => quebra(c, Math.max(4, Math.floor((cols[i] - 2 * pad) / cw))));
     const h = Math.max(...q.map((x) => x.length)) * lh + 2 * vp;
-    svg += `<rect class="${ri === 0 ? 't-h' : ri % 2 ? 't-a' : 't-b'}" x="0" y="${y}" width="${W}" height="${h}"/>`;
+    svg += `<rect ${fundo(ri)} x="0" y="${y}" width="${W}" height="${h}"/>`;
     q.forEach((ln, i) => {
       const tx = alin[i] === 'middle' ? xs[i] + cols[i] / 2 : alin[i] === 'end' ? xs[i] + cols[i] - pad : xs[i] + pad;
-      ln.forEach((t, j) => { svg += `<text class="${ri === 0 ? 't-th' : 't-td'}" x="${tx.toFixed(1)}" y="${(y + vp + lh * (j + 0.75)).toFixed(1)}" text-anchor="${alin[i]}" font-size="${fs}">${esc(t)}</text>`; });
+      ln.forEach((t, j) => { svg += `<text ${letra(ri)} x="${tx.toFixed(1)}" y="${(y + vp + lh * (j + 0.75)).toFixed(1)}" text-anchor="${alin[i]}" font-size="${fs}">${esc(t)}</text>`; });
     });
     y += h;
-    svg += `<line class="t-l" x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
+    svg += `<line ${traco} x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
   });
-  const resumo = `Tabela: ${linhas[0].join(', ')}`;
+  return { svg, W, H: y };
+}
+
+export const descricaoTabela = (linhas) => `Tabela: ${linhas[0].join(', ')}`.replace(/[\[\]()]/g, '').slice(0, 200);
+
+// SVG completo (arquivo .svg) para enviar ao Drive
+export function tabelaArquivoSvg(t) {
+  const { svg, W, H } = desenharTabela(t, 'arquivo');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter, Arial, Helvetica, sans-serif"><title>${esc(descricaoTabela(t.linhas))}</title><rect width="${W}" height="${H}" fill="#ffffff"/>${svg}</svg>`;
+}
+
+function tabelaHtml(block) {
+  const t = parseTabela(block);
+  if (!t) return null;
+  const { svg, W, H } = desenharTabela(t, 'pagina');
+  const { linhas } = t;
+  const resumo = descricaoTabela(linhas);
   const txt = `<table class="so-leitor"><thead><tr>${linhas[0].map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${linhas.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  return `<figure class="tabela"><svg class="tabela-svg" viewBox="0 0 ${W} ${y}" role="img" aria-label="${esc(resumo)}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>${txt}</figure>`;
+  return `<figure class="tabela"><svg class="tabela-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resumo)}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>${txt}</figure>`;
 }
 
 export function mdToHtml(src) {
