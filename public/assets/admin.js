@@ -126,6 +126,7 @@
       setup ? [h('label', {}, 'Token de instalação (SETUP_TOKEN)'), token, h('label', {}, 'Nome'), nome] : null,
       h('label', {}, 'E-mail'), email, h('label', {}, setup ? 'Senha (10 caracteres ou mais)' : 'Senha'), senha, msg,
       h('p', {}, h('button', { class: 'btn', onclick: enviar }, setup ? 'Criar e entrar' : 'Entrar')),
+      h('p', { class: 'dica' }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); telaLogin(!setup); } }, setup ? 'Já tenho usuário: entrar' : 'Primeiro acesso? Criar o primeiro usuário')),
     ])));
     (setup ? token : email).focus();
   }

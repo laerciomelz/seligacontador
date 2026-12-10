@@ -47,9 +47,9 @@ export async function api(request, env, url, q) {
   // ---------- sem login: instalação e entrada
   if (m[0] === 'setup') {
     const [{ n }] = await q('select count(*)::int n from usuarios');
-    if (metodo === 'GET') return json({ precisaSetup: n === 0 });
+    if (metodo === 'GET') return json({ precisaSetup: Number(n) === 0 });
     if (metodo === 'POST') {
-      if (n > 0) return json({ erro: 'A instalação já foi feita.' }, 409);
+      if (Number(n) > 0) return json({ erro: 'A instalação já foi feita.' }, 409);
       if (!env.SETUP_TOKEN) return json({ erro: 'SETUP_TOKEN não está configurado no Worker.' }, 503);
       const [{ f }] = await q(`select count(*)::int f from login_falhas where email = '(setup)' and em > now() - interval '15 minutes'`);
       if (f >= 5) return json({ erro: 'Muitas tentativas. Aguarde 15 minutos.' }, 429);
