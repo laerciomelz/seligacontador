@@ -548,13 +548,14 @@
       return telaLista({ rota: 'noticias', api: 'noticias', titulo: 'Notícias', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
-        { rotulo: 'Criado por', f: function (x) { return x.criado_por || '—'; } }] });
+        { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
+        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }] });
     }
     if (r[0] === 'revisao' && (tem('Líder') || tem('Coordenador'))) {
       if (id) return telaNoticia(id, 'revisao');
       return telaLista({ rota: 'revisao', api: 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
-        { rotulo: 'Autor', f: function (x) { return x.criado_por || '—'; } }, { rotulo: 'Enviada em', f: function (x) { return fmt(x.criado_em); } }] });
+        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Enviada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
     if (r[0] === 'paginas' && pode('Publicações')) {
