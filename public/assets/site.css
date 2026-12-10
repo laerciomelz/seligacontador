@@ -13,7 +13,7 @@ img{max-width:100%;height:auto;display:block}
 .menu a{color:var(--fg);text-decoration:none;font-size:.95rem;padding:4px 0;border-bottom:2px solid transparent}
 .menu a:hover{border-color:var(--acc)}
 .tema{background:none;border:1px solid var(--lin);color:var(--fg);border-radius:8px;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
-main{padding-top:28px;padding-bottom:48px;min-height:60vh}
+main.wrap{padding-top:28px;padding-bottom:48px;min-height:60vh}
 .titulo-pagina{font-size:1.8rem;margin:0 0 20px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}
 .card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--lin);border-radius:12px;overflow:hidden}
