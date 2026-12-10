@@ -78,3 +78,4 @@ td.acoes{text-align:right;white-space:nowrap}
 .perfis{display:flex;gap:16px;flex-wrap:wrap}
 .perfis label{display:flex;gap:6px;align-items:center;font-weight:500;margin:4px 0}
 .perfis input{width:auto}
+.semborda{border:0;padding:0;margin:0;min-width:0}

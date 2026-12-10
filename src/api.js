@@ -3,7 +3,7 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId } from './render.js';
 
-export const PERFIS = ['Gestor', 'Imprensa', 'Publicações'];
+export const PERFIS = ['Coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
@@ -27,8 +27,26 @@ const comUnico = async (fn) => {
   }
 };
 
-async function haOutroGestor(q, exceto) {
-  const [r] = await q(`select count(*)::int n from usuarios where ativo and 'Gestor' = any(perfis) and id <> $1`, [exceto]);
+async function valoresCredito(q) {
+  const c = Object.fromEntries((await q(`select chave, valor from configuracoes where chave in ('credito_autor','credito_lider')`)).map((r) => [r.chave, Number(r.valor)]));
+  return { autor: c.credito_autor ?? 1, lider: c.credito_lider ?? 1 };
+}
+
+// Lança os créditos quando a matéria é publicada (uma vez por matéria e papel).
+async function lancarCreditos(q, nid) {
+  const cfg = await valoresCredito(q);
+  const [n] = await q(`select n.id, n.titulo, n.criado_por, n.aprovada_por, a.perfis as perfis_autor, l.perfis as perfis_lider
+    from noticias n left join usuarios a on a.id = n.criado_por left join usuarios l on l.id = n.aprovada_por where n.id = $1`, [nid]);
+  if (!n) return;
+  const eh = (perfis, ...ps) => Array.isArray(perfis) && ps.some((p) => perfis.includes(p));
+  if (n.criado_por && cfg.autor > 0 && eh(n.perfis_autor, 'Creditante', 'Líder'))
+    await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'autor',$4) on conflict do nothing`, [n.criado_por, n.id, n.titulo, cfg.autor]);
+  if (n.aprovada_por && n.aprovada_por !== n.criado_por && cfg.lider > 0 && eh(n.perfis_lider, 'Líder'))
+    await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'lider',$4) on conflict do nothing`, [n.aprovada_por, n.id, n.titulo, cfg.lider]);
+}
+
+async function haOutroCoordenador(q, exceto) {
+  const [r] = await q(`select count(*)::int n from usuarios where ativo and 'Coordenador' = any(perfis) and id <> $1`, [exceto]);
   return r.n > 0;
 }
 
@@ -60,7 +78,7 @@ export async function api(request, env, url, q) {
       }
       const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
       if (!nome || !emailOk(email) || senha.length < 10) return json({ erro: 'Informe nome, e-mail válido e senha com 10 caracteres ou mais.' }, 400);
-      const [u] = await q(`insert into usuarios (nome, email, senha_hash, perfis) values ($1,$2,$3,$4) returning id`, [nome, email, await hashSenha(senha), PERFIS]);
+      const [u] = await q(`insert into usuarios (nome, email, senha_hash, perfis) values ($1,$2,$3,$4) returning id`, [nome, email, await hashSenha(senha), ['Coordenador', 'Imprensa', 'Publicações']]);
       return json({ ok: true }, 201, { 'set-cookie': cookieSessao(await criarSessao(q, u.id)) });
     }
   }
@@ -120,8 +138,8 @@ export async function api(request, env, url, q) {
 
   // ---------- categorias
   if (m[0] === 'categorias') {
-    const x = exige('Imprensa'); if (x) return x;
     if (metodo === 'GET') return json(await q('select id, nome from categorias order by nome'));
+    const x = exige('Imprensa'); if (x) return x;
     if (metodo === 'POST') {
       const nome = t((await corpo()).nome, 60);
       if (!nome) return json({ erro: 'Informe o nome.' }, 400);
@@ -143,45 +161,136 @@ export async function api(request, env, url, q) {
 
   // ---------- notícias
   if (m[0] === 'noticias') {
-    const x = exige('Imprensa'); if (x) return x;
-    if (metodo === 'GET' && !m[1])
-      return json(await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, u.nome as criado_por from noticias n left join usuarios u on u.id = n.criado_por order by coalesce(n.publicada_em, n.criado_em) desc limit 500`));
+    const editor = temPerfil(u, 'Imprensa'); // Coordenador e Imprensa
+    const coord = u.perfis.includes('Coordenador');
+    const lider = u.perfis.includes('Líder');
+    const autor = lider || u.perfis.includes('Creditante');
+    if (!editor && !autor) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);
+    const podeVer = (n) => editor || n.criado_por === u.id || (lider && ['enviada', 'aprovada'].includes(n.status));
+
+    if (metodo === 'GET' && !m[1]) {
+      const filtro = editor ? '' : lider ? `where n.criado_por = $1 or n.status = 'enviada'` : 'where n.criado_por = $1';
+      const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
+      const st = url.searchParams.get('status');
+      return json(st ? rows.filter((r) => r.status === st) : rows);
+    }
     if (metodo === 'GET' && id) {
       const [n] = await q('select * from noticias where id = $1', [id]);
-      return n ? json(n) : json({ erro: 'Não encontrada' }, 404);
+      if (!n) return json({ erro: 'Não encontrada' }, 404);
+      if (!podeVer(n)) return json({ erro: 'Sem acesso a esta matéria.' }, 403);
+      n.somente_leitura = !editor && !(n.criado_por === u.id && n.status === 'rascunho');
+      n.pode_revisar = (lider || coord) && (n.status === 'enviada' || (coord && n.status === 'aprovada')) && (coord || n.criado_por !== u.id);
+      return json(n);
     }
-    if (metodo === 'DELETE' && id) { await q('delete from noticias where id = $1', [id]); return json({ ok: true }); }
+    if (metodo === 'DELETE' && id) {
+      const [n] = await q('select criado_por, status from noticias where id = $1', [id]);
+      if (!n) return json({ erro: 'Não encontrada' }, 404);
+      if (!editor && !(n.criado_por === u.id && n.status === 'rascunho')) return json({ erro: 'Sem permissão para excluir.' }, 403);
+      await q('delete from noticias where id = $1', [id]);
+      return json({ ok: true });
+    }
 
-    if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
+    // revisão: aprovar (Líder/Coordenador) e devolver ao autor
+    if (metodo === 'POST' && id && (m[2] === 'aprovar' || m[2] === 'devolver')) {
+      if (!lider && !coord) return json({ erro: 'Só Líder ou Coordenador revisam matérias.' }, 403);
+      const [n] = await q('select criado_por, status from noticias where id = $1', [id]);
+      if (!n) return json({ erro: 'Não encontrada' }, 404);
+      if (n.criado_por === u.id && !coord) return json({ erro: 'Você não pode revisar a própria matéria.' }, 403);
+      if (m[2] === 'aprovar') {
+        if (n.status !== 'enviada') return json({ erro: 'Só matérias enviadas para revisão podem ser aprovadas.' }, 400);
+        await q(`update noticias set status = 'aprovada', aprovada_por = $2, aprovada_em = now(), obs_revisao = null, atualizado_em = now() where id = $1`, [id, u.id]);
+        return json({ ok: true, status: 'aprovada' });
+      }
+      if (n.status !== 'enviada' && !(coord && n.status === 'aprovada')) return json({ erro: 'Esta matéria não está em revisão.' }, 400);
+      const obs = t((await corpo()).obs, 1000);
+      await q(`update noticias set status = 'rascunho', aprovada_por = null, aprovada_em = null, obs_revisao = $2, atualizado_em = now() where id = $1`, [id, obs || null]);
+      return json({ ok: true, status: 'rascunho' });
+    }
+
+    if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id && !m[2])) {
       const b = await corpo();
+      let ex = null;
+      if (metodo === 'PUT') {
+        [ex] = await q('select status, criado_por from noticias where id = $1', [id]);
+        if (!ex) return json({ erro: 'Não encontrada' }, 404);
+        if (!editor && !(ex.criado_por === u.id && ex.status === 'rascunho')) return json({ erro: 'Só é possível editar suas matérias enquanto forem rascunho.' }, 403);
+      }
       const d = {
         titulo: t(b.titulo, 200), subtitulo: t(b.subtitulo, 500), palavras: t(b.palavras_chave, 300),
         categoria: t(b.categoria, 60) || null, texto: t(b.autoria_texto, 120) || null, fotos: t(b.autoria_fotos, 120) || null,
-        destaque: !!b.destaque, status: b.publicado === true ? 'publicada' : 'rascunho', data: dataOk(b.publicada_em),
+        destaque: editor && !!b.destaque, data: editor ? dataOk(b.publicada_em) : null,
         blocos: limparBlocos(b.blocos),
+        status: editor
+          ? (b.publicado === true ? 'publicada' : ex && ['enviada', 'aprovada'].includes(ex.status) ? ex.status : 'rascunho')
+          : (b.acao === 'enviar' ? 'enviada' : 'rascunho'),
       };
       if (!d.titulo) return json({ erro: 'Informe o título.' }, 400);
+      if (d.status === 'enviada' && !d.blocos.length) return json({ erro: 'Escreva o conteúdo antes de enviar para revisão.' }, 400);
+      if (d.categoria) {
+        if (editor) await q('insert into categorias (nome) values ($1) on conflict do nothing', [d.categoria]);
+        else if (!(await q('select 1 from categorias where nome = $1', [d.categoria])).length) d.categoria = null;
+      }
       const capa = capaDe(d.blocos);
-      if (d.categoria) await q('insert into categorias (nome) values ($1) on conflict do nothing', [d.categoria]);
       const comuns = [d.titulo, d.subtitulo, d.palavras, d.categoria, d.texto, d.fotos, d.destaque, d.status, d.data, JSON.stringify(d.blocos), capa.id, capa.legenda];
       return comUnico(async () => {
+        let r;
         if (metodo === 'POST') {
           const slug = await slugLivre(q, 'noticias', slugify(d.titulo));
-          const [n] = await q(
+          [r] = await q(
             `insert into noticias (slug, titulo, subtitulo, palavras_chave, categoria, autoria_texto, autoria_fotos, destaque, status, publicada_em, blocos, imagem_drive_id, imagem_legenda, criado_por)
              values ($1,$2,$3,$4,$5,$6,$7,$8,$9, case when $9 = 'publicada' then coalesce($10::timestamptz, now()) else $10::timestamptz end, $11::jsonb, $12, $13, $14) returning id, slug`,
             [slug, ...comuns, u.id]);
-          return json(n, 201);
+          if (d.status === 'publicada') await lancarCreditos(q, r.id);
+          return json(r, 201);
         }
-        const novoSlug = typeof b.slug === 'string' && slugOk(b.slug.trim()) ? b.slug.trim() : null;
-        const r = await q(
-          `update noticias set titulo=$2, subtitulo=$3, palavras_chave=$4, categoria=$5, autoria_texto=$6, autoria_fotos=$7, destaque=$8, status=$9,
-             publicada_em = case when $9 = 'publicada' then coalesce($10::timestamptz, publicada_em, now()) else coalesce($10::timestamptz, publicada_em) end,
-             blocos=$11::jsonb, imagem_drive_id=$12, imagem_legenda=$13, slug = coalesce($14, slug), atualizado_em = now()
-           where id = $1 returning id, slug, publicada_em`,
-          [id, ...comuns, novoSlug]);
-        return r.length ? json(r[0]) : json({ erro: 'Não encontrada' }, 404);
+        if (editor) {
+          const novoSlug = typeof b.slug === 'string' && slugOk(b.slug.trim()) ? b.slug.trim() : null;
+          [r] = await q(
+            `update noticias set titulo=$2, subtitulo=$3, palavras_chave=$4, categoria=$5, autoria_texto=$6, autoria_fotos=$7, destaque=$8, status=$9,
+               publicada_em = case when $9 = 'publicada' then coalesce($10::timestamptz, publicada_em, now()) else coalesce($10::timestamptz, publicada_em) end,
+               blocos=$11::jsonb, imagem_drive_id=$12, imagem_legenda=$13, slug = coalesce($14, slug), atualizado_em = now()
+             where id = $1 returning id, slug, publicada_em`,
+            [id, ...comuns, novoSlug]);
+          if (d.status === 'publicada' && ex.status !== 'publicada') await lancarCreditos(q, id);
+          return json(r);
+        }
+        [r] = await q(
+          `update noticias set titulo=$2, subtitulo=$3, palavras_chave=$4, categoria=$5, autoria_texto=$6, autoria_fotos=$7, status=$8,
+             blocos=$9::jsonb, imagem_drive_id=$10, imagem_legenda=$11, obs_revisao = case when $8 = 'enviada' then null else obs_revisao end, atualizado_em = now()
+           where id = $1 returning id, slug, status`,
+          [id, d.titulo, d.subtitulo, d.palavras, d.categoria, d.texto, d.fotos, d.status, JSON.stringify(d.blocos), capa.id, capa.legenda]);
+        return json(r);
       });
+    }
+  }
+
+  // ---------- créditos
+  if (m[0] === 'creditos' && metodo === 'GET') {
+    if (m[1] === 'meu') {
+      const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [u.id]);
+      return json({ saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
+    }
+    const x = exige(); if (x) return x; // só Coordenador
+    if (m[1] === 'usuario' && m[2] && /^\d+$/.test(m[2])) {
+      const [p] = await q('select id, nome, email from usuarios where id = $1', [parseInt(m[2], 10)]);
+      if (!p) return json({ erro: 'Não encontrado' }, 404);
+      const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [p.id]);
+      return json({ usuario: p, saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
+    }
+    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos
+      from usuarios u left join creditos c on c.usuario_id = u.id
+      where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
+  }
+  if (m[0] === 'configuracoes' && m[1] === 'creditos') {
+    const x = exige(); if (x) return x;
+    if (metodo === 'GET') return json(await valoresCredito(q));
+    if (metodo === 'PUT') {
+      const b = await corpo();
+      const n = (v) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) && x >= 0 && x <= 1000 ? x : null; };
+      const a = n(b.autor), l = n(b.lider);
+      if (a === null || l === null) return json({ erro: 'Informe valores numéricos entre 0 e 1000.' }, 400);
+      await q(`insert into configuracoes (chave, valor) values ('credito_autor', $1), ('credito_lider', $2) on conflict (chave) do update set valor = excluded.valor`, [String(a), String(l)]);
+      return json({ autor: a, lider: l });
     }
   }
 
@@ -214,9 +323,9 @@ export async function api(request, env, url, q) {
     }
   }
 
-  // ---------- usuários (só Gestor)
+  // ---------- usuários (só Coordenador)
   if (m[0] === 'usuarios') {
-    const x = exige(); if (x) return x; // sem perfis extras: só Gestor passa
+    const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
     if (metodo === 'GET' && !m[1]) return json(await q('select id, nome, email, perfis, ativo, ultimo_acesso from usuarios order by id'));
     if (metodo === 'GET' && id) {
       const [r] = await q('select id, nome, email, perfis, ativo from usuarios where id = $1', [id]);
@@ -235,8 +344,8 @@ export async function api(request, env, url, q) {
           const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo) values ($1,$2,$3,$4,$5) returning id', [nome, email, await hashSenha(senha), perfis, ativo]);
           return json(r, 201);
         }
-        if (id === u.id && (!ativo || !perfis.includes('Gestor'))) return json({ erro: 'Você não pode remover seu próprio acesso de Gestor nem se desativar.' }, 400);
-        if ((!ativo || !perfis.includes('Gestor')) && !(await haOutroGestor(q, id))) return json({ erro: 'É preciso manter ao menos um Gestor ativo.' }, 400);
+        if (id === u.id && (!ativo || !perfis.includes('Coordenador'))) return json({ erro: 'Você não pode remover seu próprio acesso de Coordenador nem se desativar.' }, 400);
+        if ((!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
         const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5 where id=$1 returning id', [id, nome, email, perfis, ativo]);
         if (!r.length) return json({ erro: 'Não encontrado' }, 404);
         if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
@@ -246,7 +355,7 @@ export async function api(request, env, url, q) {
     }
     if (metodo === 'DELETE' && id) {
       if (id === u.id) return json({ erro: 'Você não pode excluir o próprio usuário.' }, 400);
-      if (!(await haOutroGestor(q, id)) && (await q(`select 1 from usuarios where id = $1 and 'Gestor' = any(perfis)`, [id])).length) return json({ erro: 'É preciso manter ao menos um Gestor.' }, 400);
+      if (!(await haOutroCoordenador(q, id)) && (await q(`select 1 from usuarios where id = $1 and 'Coordenador' = any(perfis)`, [id])).length) return json({ erro: 'É preciso manter ao menos um Coordenador.' }, 400);
       await q('delete from usuarios where id = $1', [id]);
       return json({ ok: true });
     }

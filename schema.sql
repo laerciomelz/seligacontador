@@ -12,7 +12,8 @@ create table if not exists categorias(id serial primary key, nome text not null 
 create table if not exists noticias(
   id bigserial primary key, slug text not null unique, titulo text not null, subtitulo text, palavras_chave text,
   categoria text, autoria_texto text, autoria_fotos text, destaque boolean not null default false,
-  status text not null default 'rascunho' check (status in ('rascunho','publicada')), publicada_em timestamptz,
+  status text not null default 'rascunho' check (status in ('rascunho','enviada','aprovada','publicada')), publicada_em timestamptz,
+  aprovada_por int references usuarios(id) on delete set null, aprovada_em timestamptz, obs_revisao text,
   blocos jsonb not null default '[]', imagem_drive_id text, imagem_legenda text,
   criado_por int references usuarios(id) on delete set null,
   criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now());
@@ -24,3 +25,12 @@ create table if not exists paginas(
   criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now());
 create table if not exists visualizacoes(id bigserial primary key, caminho text not null, em timestamptz not null default now());
 create index if not exists visualizacoes_em on visualizacoes(em);
+
+-- Perfis: Coordenador (administrador), Imprensa, Publicações, Líder, Creditante.
+create table if not exists configuracoes(chave text primary key, valor text not null);
+insert into configuracoes(chave, valor) values ('credito_autor','1'),('credito_lider','1') on conflict do nothing;
+create table if not exists creditos(
+  id bigserial primary key, usuario_id int not null references usuarios(id) on delete cascade,
+  noticia_id bigint references noticias(id) on delete set null, noticia_titulo text,
+  papel text not null check (papel in ('autor','lider')), valor numeric(8,2) not null, criado_em timestamptz not null default now());
+create unique index if not exists creditos_noticia_papel on creditos(noticia_id, papel) where noticia_id is not null;

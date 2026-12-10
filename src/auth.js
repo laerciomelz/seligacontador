@@ -75,4 +75,4 @@ export async function criarSessao(q, usuarioId) {
   return token;
 }
 
-export const temPerfil = (u, ...perfis) => !!u && (u.perfis.includes('Gestor') || perfis.some((p) => u.perfis.includes(p)));
+export const temPerfil = (u, ...perfis) => !!u && (u.perfis.includes('Coordenador') || perfis.some((p) => u.perfis.includes(p)));

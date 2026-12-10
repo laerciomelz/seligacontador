@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { esc, validDriveId, pageLista, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
 import { api } from './api.js';
-import { usuarioAtual } from './auth.js';
+import { usuarioAtual, temPerfil } from './auth.js';
 
 const POR_PAGINA = 12;
 const LARGURAS = [400, 800, 1200, 1600];
@@ -100,9 +100,11 @@ export default {
         if (mp[1] === 'noticia') {
           const [n] = await q('select * from noticias where id = $1', [mp[2]]);
           if (!n) return html(page404(env, cats), 404, 'no-store', noindex);
+          if (!(temPerfil(u, 'Imprensa') || n.criado_por === u.id || (u.perfis.includes('Líder') && ['enviada', 'aprovada'].includes(n.status)))) return new Response('Sem acesso', { status: 403 });
           n.publicada_em = n.publicada_em || new Date();
           return html(pageNoticia(env, { n, categorias: cats }), 200, 'no-store', noindex);
         }
+        if (!temPerfil(u, 'Publicações')) return new Response('Sem acesso', { status: 403 });
         const [p] = await q('select * from paginas where id = $1', [mp[2]]);
         if (!p) return html(page404(env, cats), 404, 'no-store', noindex);
         return html(pagePagina(env, { p, categorias: cats }), 200, 'no-store', noindex);
