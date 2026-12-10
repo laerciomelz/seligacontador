@@ -1,0 +1,18 @@
+{
+  "name": "seligacontador",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site de notícias Se Liga Contador: textos no Neon, imagens no Google Drive, Cloudflare Worker.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "for f in src/*.js public/assets/*.js; do node --check $f || exit 1; done"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,272 @@
+// API do painel (/api/admin/*). Login por e-mail e senha (Neon), sessão por cookie HttpOnly.
+import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, usuarioAtual, temPerfil, lerCookie } from './auth.js';
+import { limparBlocos, capaDe, driveId } from './blocos.js';
+import { slugify, validDriveId } from './render.js';
+
+export const PERFIS = ['Gestor', 'Imprensa', 'Publicações'];
+
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
+
+const t = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+const slugOk = (s) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 80;
+const dataOk = (v) => { const d = new Date(v); return typeof v === 'string' && v && !isNaN(d) ? d.toISOString() : null; };
+
+async function slugLivre(q, tabela, base) {
+  const usados = new Set((await q(`select slug from ${tabela} where slug = $1 or slug like $2`, [base, `${base}-%`])).map((r) => r.slug));
+  let slug = base;
+  for (let i = 2; usados.has(slug); i++) slug = `${base}-${i}`;
+  return slug;
+}
+
+const comUnico = async (fn) => {
+  try { return await fn(); } catch (e) {
+    if (e && e.code === '23505') return json({ erro: 'Já existe um registro com esse valor (endereço ou e-mail).' }, 409);
+    throw e;
+  }
+};
+
+async function haOutroGestor(q, exceto) {
+  const [r] = await q(`select count(*)::int n from usuarios where ativo and 'Gestor' = any(perfis) and id <> $1`, [exceto]);
+  return r.n > 0;
+}
+
+export async function api(request, env, url, q) {
+  const metodo = request.method;
+  const m = url.pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
+  const origem = request.headers.get('origin');
+  if (metodo !== 'GET' && origem) {
+    let ok = false; try { ok = new URL(origem).host === url.host; } catch (e) { /* inválida */ }
+    if (!ok) return json({ erro: 'Origem inválida' }, 403);
+  }
+  const corpo = async () => { try { return await request.json(); } catch (e) { return {}; } };
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  const id = m[1] && /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : null;
+
+  // ---------- sem login: instalação e entrada
+  if (m[0] === 'setup') {
+    const [{ n }] = await q('select count(*)::int n from usuarios');
+    if (metodo === 'GET') return json({ precisaSetup: n === 0 });
+    if (metodo === 'POST') {
+      if (n > 0) return json({ erro: 'A instalação já foi feita.' }, 409);
+      if (!env.SETUP_TOKEN) return json({ erro: 'SETUP_TOKEN não está configurado no Worker.' }, 503);
+      const [{ f }] = await q(`select count(*)::int f from login_falhas where email = '(setup)' and em > now() - interval '15 minutes'`);
+      if (f >= 5) return json({ erro: 'Muitas tentativas. Aguarde 15 minutos.' }, 429);
+      const b = await corpo();
+      if (!(await iguais(String(b.token || ''), env.SETUP_TOKEN))) {
+        await q(`insert into login_falhas (email, ip) values ('(setup)', $1)`, [ip]);
+        return json({ erro: 'Token de instalação inválido.' }, 403);
+      }
+      const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
+      if (!nome || !emailOk(email) || senha.length < 10) return json({ erro: 'Informe nome, e-mail válido e senha com 10 caracteres ou mais.' }, 400);
+      const [u] = await q(`insert into usuarios (nome, email, senha_hash, perfis) values ($1,$2,$3,$4) returning id`, [nome, email, await hashSenha(senha), PERFIS]);
+      return json({ ok: true }, 201, { 'set-cookie': cookieSessao(await criarSessao(q, u.id)) });
+    }
+  }
+
+  if (m[0] === 'login' && metodo === 'POST') {
+    const b = await corpo();
+    const email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
+    const [lim] = await q(`select count(*) filter (where lower(email) = $1)::int por_email, count(*) filter (where ip = $2)::int por_ip from login_falhas where em > now() - interval '15 minutes'`, [email, ip]);
+    if (lim.por_email >= 5 || lim.por_ip >= 20) return json({ erro: 'Muitas tentativas. Aguarde 15 minutos.' }, 429);
+    const [usr] = await q('select * from usuarios where lower(email) = $1 and ativo', [email]);
+    const ok = usr ? await confereSenha(senha, usr.senha_hash) : (await hashSenha(senha), false);
+    if (!ok) {
+      await q('insert into login_falhas (email, ip) values ($1, $2)', [email, ip]);
+      await q(`delete from login_falhas where em < now() - interval '1 day'`);
+      return json({ erro: 'E-mail ou senha inválidos.' }, 401);
+    }
+    await q('delete from login_falhas where lower(email) = $1', [email]);
+    await q('update usuarios set ultimo_acesso = now() where id = $1', [usr.id]);
+    return json({ ok: true, usuario: { id: usr.id, nome: usr.nome, email: usr.email, perfis: usr.perfis } }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, usr.id)) });
+  }
+
+  if (m[0] === 'logout' && metodo === 'POST') {
+    const tk = lerCookie(request);
+    if (tk) await q('delete from sessoes where token_hash = $1', [await sha256hex(tk)]);
+    return json({ ok: true }, 200, { 'set-cookie': cookieSessao('', 0) });
+  }
+
+  // ---------- com login
+  const u = await usuarioAtual(request, q);
+  if (!u) return json({ erro: 'Não autorizado' }, 401);
+  const exige = (...p) => (temPerfil(u, ...p) ? null : json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403));
+
+  if (m[0] === 'eu' && !m[1] && metodo === 'GET') return json(u);
+
+  if (m[0] === 'eu' && m[1] === 'senha' && metodo === 'PUT') {
+    const b = await corpo();
+    const [r] = await q('select senha_hash from usuarios where id = $1', [u.id]);
+    if (!(await confereSenha(String(b.atual || ''), r.senha_hash))) return json({ erro: 'Senha atual incorreta.' }, 400);
+    if (String(b.nova || '').length < 10) return json({ erro: 'A nova senha precisa ter 10 caracteres ou mais.' }, 400);
+    await q('update usuarios set senha_hash = $2 where id = $1', [u.id, await hashSenha(String(b.nova))]);
+    await q('delete from sessoes where usuario_id = $1', [u.id]);
+    return json({ ok: true }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, u.id)) });
+  }
+
+  if (m[0] === 'dashboard' && metodo === 'GET') {
+    const dias = parseInt(url.searchParams.get('dias') || '0', 10);
+    const desde = dias > 0 ? new Date(Date.now() - dias * 864e5).toISOString() : '1970-01-01T00:00:00Z';
+    const [r] = await q(
+      `select (select count(*) from noticias)::int noticias,
+              (select count(*) from noticias where criado_em > now() - interval '30 days')::int noticias_mes,
+              (select count(*) from noticias where status = 'publicada')::int publicadas,
+              (select count(*) from paginas)::int paginas,
+              (select count(*) from visualizacoes where em >= $1::timestamptz)::int visualizacoes`, [desde]);
+    r.top = await q('select caminho, count(*)::int n from visualizacoes where em >= $1::timestamptz group by caminho order by n desc limit 50', [desde]);
+    return json(r);
+  }
+
+  // ---------- categorias
+  if (m[0] === 'categorias') {
+    const x = exige('Imprensa'); if (x) return x;
+    if (metodo === 'GET') return json(await q('select id, nome from categorias order by nome'));
+    if (metodo === 'POST') {
+      const nome = t((await corpo()).nome, 60);
+      if (!nome) return json({ erro: 'Informe o nome.' }, 400);
+      await q('insert into categorias (nome) values ($1) on conflict do nothing', [nome]);
+      return json({ ok: true, nome }, 201);
+    }
+    if (metodo === 'PUT' && id) {
+      const nome = t((await corpo()).nome, 60);
+      if (!nome) return json({ erro: 'Informe o nome.' }, 400);
+      return comUnico(async () => {
+        const [antes] = await q('select nome from categorias where id = $1', [id]);
+        if (!antes) return json({ erro: 'Não encontrada' }, 404);
+        await q('update categorias set nome = $2 where id = $1', [id, nome]);
+        await q('update noticias set categoria = $2 where categoria = $1', [antes.nome, nome]);
+        return json({ ok: true, nome });
+      });
+    }
+  }
+
+  // ---------- notícias
+  if (m[0] === 'noticias') {
+    const x = exige('Imprensa'); if (x) return x;
+    if (metodo === 'GET' && !m[1])
+      return json(await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, u.nome as criado_por from noticias n left join usuarios u on u.id = n.criado_por order by coalesce(n.publicada_em, n.criado_em) desc limit 500`));
+    if (metodo === 'GET' && id) {
+      const [n] = await q('select * from noticias where id = $1', [id]);
+      return n ? json(n) : json({ erro: 'Não encontrada' }, 404);
+    }
+    if (metodo === 'DELETE' && id) { await q('delete from noticias where id = $1', [id]); return json({ ok: true }); }
+
+    if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
+      const b = await corpo();
+      const d = {
+        titulo: t(b.titulo, 200), subtitulo: t(b.subtitulo, 500), palavras: t(b.palavras_chave, 300),
+        categoria: t(b.categoria, 60) || null, texto: t(b.autoria_texto, 120) || null, fotos: t(b.autoria_fotos, 120) || null,
+        destaque: !!b.destaque, status: b.publicado === true ? 'publicada' : 'rascunho', data: dataOk(b.publicada_em),
+        blocos: limparBlocos(b.blocos),
+      };
+      if (!d.titulo) return json({ erro: 'Informe o título.' }, 400);
+      const capa = capaDe(d.blocos);
+      if (d.categoria) await q('insert into categorias (nome) values ($1) on conflict do nothing', [d.categoria]);
+      const comuns = [d.titulo, d.subtitulo, d.palavras, d.categoria, d.texto, d.fotos, d.destaque, d.status, d.data, JSON.stringify(d.blocos), capa.id, capa.legenda];
+      return comUnico(async () => {
+        if (metodo === 'POST') {
+          const slug = await slugLivre(q, 'noticias', slugify(d.titulo));
+          const [n] = await q(
+            `insert into noticias (slug, titulo, subtitulo, palavras_chave, categoria, autoria_texto, autoria_fotos, destaque, status, publicada_em, blocos, imagem_drive_id, imagem_legenda, criado_por)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9, case when $9 = 'publicada' then coalesce($10::timestamptz, now()) else $10::timestamptz end, $11::jsonb, $12, $13, $14) returning id, slug`,
+            [slug, ...comuns, u.id]);
+          return json(n, 201);
+        }
+        const novoSlug = typeof b.slug === 'string' && slugOk(b.slug.trim()) ? b.slug.trim() : null;
+        const r = await q(
+          `update noticias set titulo=$2, subtitulo=$3, palavras_chave=$4, categoria=$5, autoria_texto=$6, autoria_fotos=$7, destaque=$8, status=$9,
+             publicada_em = case when $9 = 'publicada' then coalesce($10::timestamptz, publicada_em, now()) else coalesce($10::timestamptz, publicada_em) end,
+             blocos=$11::jsonb, imagem_drive_id=$12, imagem_legenda=$13, slug = coalesce($14, slug), atualizado_em = now()
+           where id = $1 returning id, slug, publicada_em`,
+          [id, ...comuns, novoSlug]);
+        return r.length ? json(r[0]) : json({ erro: 'Não encontrada' }, 404);
+      });
+    }
+  }
+
+  // ---------- páginas dinâmicas
+  if (m[0] === 'paginas') {
+    const x = exige('Publicações'); if (x) return x;
+    if (metodo === 'GET' && !m[1])
+      return json(await q(`select p.id, p.slug, p.titulo, p.status, p.criado_em, p.atualizado_em, u.nome as criado_por from paginas p left join usuarios u on u.id = p.criado_por order by p.id desc limit 500`));
+    if (metodo === 'GET' && id) {
+      const [p] = await q('select * from paginas where id = $1', [id]);
+      return p ? json(p) : json({ erro: 'Não encontrada' }, 404);
+    }
+    if (metodo === 'DELETE' && id) { await q('delete from paginas where id = $1', [id]); return json({ ok: true }); }
+    if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
+      const b = await corpo();
+      const titulo = t(b.titulo, 200);
+      if (!titulo) return json({ erro: 'Informe o título.' }, 400);
+      const status = b.publicado === true ? 'publicada' : 'rascunho';
+      const blocos = JSON.stringify(limparBlocos(b.blocos));
+      return comUnico(async () => {
+        if (metodo === 'POST') {
+          const slug = await slugLivre(q, 'paginas', slugify(titulo));
+          const [p] = await q('insert into paginas (slug, titulo, blocos, status, criado_por) values ($1,$2,$3::jsonb,$4,$5) returning id, slug', [slug, titulo, blocos, status, u.id]);
+          return json(p, 201);
+        }
+        const novoSlug = typeof b.slug === 'string' && slugOk(b.slug.trim()) ? b.slug.trim() : null;
+        const r = await q('update paginas set titulo=$2, blocos=$3::jsonb, status=$4, slug=coalesce($5, slug), atualizado_em=now() where id=$1 returning id, slug', [id, titulo, blocos, status, novoSlug]);
+        return r.length ? json(r[0]) : json({ erro: 'Não encontrada' }, 404);
+      });
+    }
+  }
+
+  // ---------- usuários (só Gestor)
+  if (m[0] === 'usuarios') {
+    const x = exige(); if (x) return x; // sem perfis extras: só Gestor passa
+    if (metodo === 'GET' && !m[1]) return json(await q('select id, nome, email, perfis, ativo, ultimo_acesso from usuarios order by id'));
+    if (metodo === 'GET' && id) {
+      const [r] = await q('select id, nome, email, perfis, ativo from usuarios where id = $1', [id]);
+      return r ? json(r) : json({ erro: 'Não encontrado' }, 404);
+    }
+    if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
+      const b = await corpo();
+      const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
+      const perfis = PERFIS.filter((p) => Array.isArray(b.perfis) && b.perfis.includes(p));
+      const ativo = b.ativo !== false;
+      if (!nome || !emailOk(email)) return json({ erro: 'Informe nome e e-mail válido.' }, 400);
+      if (metodo === 'POST' && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
+      if (metodo === 'PUT' && senha && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
+      return comUnico(async () => {
+        if (metodo === 'POST') {
+          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo) values ($1,$2,$3,$4,$5) returning id', [nome, email, await hashSenha(senha), perfis, ativo]);
+          return json(r, 201);
+        }
+        if (id === u.id && (!ativo || !perfis.includes('Gestor'))) return json({ erro: 'Você não pode remover seu próprio acesso de Gestor nem se desativar.' }, 400);
+        if ((!ativo || !perfis.includes('Gestor')) && !(await haOutroGestor(q, id))) return json({ erro: 'É preciso manter ao menos um Gestor ativo.' }, 400);
+        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5 where id=$1 returning id', [id, nome, email, perfis, ativo]);
+        if (!r.length) return json({ erro: 'Não encontrado' }, 404);
+        if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
+        if (senha || !ativo) await q('delete from sessoes where usuario_id = $1', [id]);
+        return json(r[0]);
+      });
+    }
+    if (metodo === 'DELETE' && id) {
+      if (id === u.id) return json({ erro: 'Você não pode excluir o próprio usuário.' }, 400);
+      if (!(await haOutroGestor(q, id)) && (await q(`select 1 from usuarios where id = $1 and 'Gestor' = any(perfis)`, [id])).length) return json({ erro: 'É preciso manter ao menos um Gestor.' }, 400);
+      await q('delete from usuarios where id = $1', [id]);
+      return json({ ok: true });
+    }
+  }
+
+  // ---------- imagens da pasta do Drive
+  if (m[0] === 'drive' && metodo === 'GET') {
+    if (!env.GOOGLE_API_KEY) return json({ erro: 'GOOGLE_API_KEY não configurada: cole o link ou ID do arquivo do Drive.' }, 501);
+    const pasta = driveId(url.searchParams.get('pasta') || env.DRIVE_FOLDER_ID || '');
+    if (!validDriveId(pasta)) return json({ erro: 'Informe o link ou ID da pasta do Drive.' }, 400);
+    const g = new URL('https://www.googleapis.com/drive/v3/files');
+    g.searchParams.set('q', `'${pasta}' in parents and mimeType contains 'image/' and trashed = false`);
+    g.searchParams.set('fields', 'files(id,name,createdTime)');
+    g.searchParams.set('orderBy', 'createdTime desc');
+    g.searchParams.set('pageSize', '100');
+    g.searchParams.set('key', env.GOOGLE_API_KEY);
+    const r = await fetch(g);
+    if (!r.ok) return json({ erro: 'O Drive recusou a consulta (a pasta precisa estar compartilhada por link).' }, 502);
+    return json((await r.json()).files || []);
+  }
+
+  return json({ erro: 'Rota não encontrada' }, 404);
+}

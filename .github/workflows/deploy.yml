@@ -1,0 +1,41 @@
+name: Deploy Worker seligacontador
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-seligacontador
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+
+      # Publica o Worker (cria na primeira vez), aplica o domínio de wrangler.jsonc
+      # e atualiza os segredos do Worker a partir dos segredos do repositório.
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          secrets: |
+            NEON_URL
+            SETUP_TOKEN
+            GOOGLE_API_KEY
+        env:
+          NEON_URL: ${{ secrets.NEON_URL }}
+          SETUP_TOKEN: ${{ secrets.SETUP_TOKEN }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}

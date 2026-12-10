@@ -1,0 +1,24 @@
+{
+  "name": "seligacontador",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  // Domínio personalizado (a zona seligacontador.com.br precisa estar neste mesmo Cloudflare).
+  // O Cloudflare cria o DNS e o certificado sozinho; apague registros A/AAAA/CNAME antigos desses nomes.
+  "routes": [
+    { "pattern": "seligacontador.com.br", "custom_domain": true },
+    { "pattern": "www.seligacontador.com.br", "custom_domain": true }
+  ],
+  "vars": {
+    "SITE_URL": "https://seligacontador.com.br",
+    "SITE_NAME": "Se Liga Contador",
+    // Opcional: pasta do Drive com as imagens (ID da pasta) usada pelo seletor do painel.
+    "DRIVE_FOLDER_ID": ""
+  },
+  "observability": { "enabled": true }
+  // Segredos (não ficam aqui): NEON_URL, SETUP_TOKEN, GOOGLE_API_KEY (opcional, só para listar a pasta do Drive)
+}

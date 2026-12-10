@@ -1,0 +1,171 @@
+import { neon } from '@neondatabase/serverless';
+import { esc, validDriveId, pageLista, pageNoticia, pagePagina, page404 } from './render.js';
+import { api } from './api.js';
+import { usuarioAtual } from './auth.js';
+
+const POR_PAGINA = 12;
+const LARGURAS = [400, 800, 1200, 1600];
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|monitor|curl|wget|headless|uptime/i;
+
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+const html = (body, status = 200, cache = 'public, max-age=60, s-maxage=300', extra = {}) =>
+  new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache, 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', ...extra } });
+
+const xml = (body) => new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+
+function db(env) {
+  const sql = neon(env.NEON_URL);
+  return (text, params = []) => sql.query(text, params);
+}
+
+async function categorias(q) {
+  const r = await q(`select distinct categoria from noticias where status = 'publicada' and publicada_em <= now() and categoria is not null and categoria <> '' order by categoria`);
+  return r.map((x) => x.categoria);
+}
+
+function registrar(ctx, q, request, caminho) {
+  if (request.method !== 'GET' || BOT.test(request.headers.get('user-agent') || '')) return;
+  ctx.waitUntil(q('insert into visualizacoes (caminho) values ($1)', [caminho.slice(0, 300)]).catch(() => {}));
+}
+
+// Imagens do Google Drive (o arquivo precisa estar compartilhado como "qualquer pessoa com o link")
+async function imagemDrive(env, ctx, id, url) {
+  if (!validDriveId(id)) return new Response('Not found', { status: 404 });
+  const w0 = parseInt(url.searchParams.get('w') || '800', 10);
+  const w = LARGURAS.find((x) => x >= w0) || 1600;
+  const cache = caches.default;
+  const chave = new Request(`${url.origin}/img/${id}?w=${w}`);
+  const hit = await cache.match(chave);
+  if (hit) return hit;
+
+  let up = await fetch(`https://drive.google.com/thumbnail?id=${id}&sz=w${w}`, { redirect: 'follow' });
+  let tipo = up.headers.get('content-type') || '';
+  if ((!up.ok || !tipo.startsWith('image/')) && env.GOOGLE_API_KEY) {
+    up = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(env.GOOGLE_API_KEY)}`);
+    tipo = up.headers.get('content-type') || '';
+  }
+  if (!up.ok || !tipo.startsWith('image/'))
+    return new Response('Imagem indisponível (confira se o arquivo do Drive está compartilhado por link)', { status: 404, headers: { 'cache-control': 'public, max-age=60' } });
+  const resp = new Response(up.body, { status: 200, headers: { 'content-type': tipo, 'cache-control': 'public, max-age=86400, s-maxage=604800', 'x-content-type-options': 'nosniff' } });
+  ctx.waitUntil(cache.put(chave, resp.clone()));
+  return resp;
+}
+
+function rss(env, itens) {
+  const site = env.SITE_URL;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>${esc(env.SITE_NAME)}</title><link>${esc(site)}</link><description>Notícias para contadores e empresários</description><language>pt-BR</language>
+${itens.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noticia/${esc(n.slug)}</link><guid>${esc(site)}/noticia/${esc(n.slug)}</guid><pubDate>${new Date(n.publicada_em).toUTCString()}</pubDate><description>${esc(n.subtitulo)}</description></item>`).join('\n')}
+</channel></rss>`;
+}
+
+function sitemap(env, noticias, paginas, cats) {
+  const site = env.SITE_URL;
+  const u = (loc, mod) => `<url><loc>${esc(site + loc)}</loc>${mod ? `<lastmod>${new Date(mod).toISOString()}</lastmod>` : ''}</url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.slug}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.slice(4);
+      return Response.redirect(url.toString(), 301);
+    }
+
+    try {
+      if (pathname.startsWith('/assets/')) return env.ASSETS.fetch(request);
+
+      if (pathname === '/admin' || pathname === '/admin/') {
+        const r = await env.ASSETS.fetch(new Request(new URL('/admin/', url), request));
+        const h = new Headers(r.headers);
+        h.set('x-robots-tag', 'noindex'); h.set('content-security-policy', CSP); h.set('cache-control', 'no-store');
+        return new Response(r.body, { status: r.status, headers: h });
+      }
+
+      const q = db(env);
+
+      if (pathname.startsWith('/api/admin')) return await api(request, env, url, q);
+
+      // Pré-visualização de rascunhos (exige login)
+      const mp = pathname.match(/^\/admin-preview\/(noticia|pagina)\/(\d+)$/);
+      if (mp) {
+        const u = await usuarioAtual(request, q);
+        if (!u) return new Response('Não autorizado', { status: 401 });
+        const cats = await categorias(q);
+        const noindex = { 'x-robots-tag': 'noindex' };
+        if (mp[1] === 'noticia') {
+          const [n] = await q('select * from noticias where id = $1', [mp[2]]);
+          if (!n) return html(page404(env, cats), 404, 'no-store', noindex);
+          n.publicada_em = n.publicada_em || new Date();
+          return html(pageNoticia(env, { n, categorias: cats }), 200, 'no-store', noindex);
+        }
+        const [p] = await q('select * from paginas where id = $1', [mp[2]]);
+        if (!p) return html(page404(env, cats), 404, 'no-store', noindex);
+        return html(pagePagina(env, { p, categorias: cats }), 200, 'no-store', noindex);
+      }
+
+      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405 });
+
+      const mi = pathname.match(/^\/img\/([^/]+)$/);
+      if (mi) return await imagemDrive(env, ctx, decodeURIComponent(mi[1]), url);
+
+      if (pathname === '/robots.txt')
+        return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /admin-preview\nDisallow: /api/\nSitemap: ${env.SITE_URL}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+
+      const pub = `status = 'publicada' and publicada_em <= now()`;
+
+      if (pathname === '/rss.xml') return xml(rss(env, await q(`select slug, titulo, subtitulo, publicada_em from noticias where ${pub} order by publicada_em desc limit 30`)));
+      if (pathname === '/sitemap.xml') {
+        const [ns, ps, cs] = await Promise.all([
+          q(`select slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
+          q(`select slug, atualizado_em from paginas where status = 'publicada' limit 5000`),
+          categorias(q),
+        ]);
+        return xml(sitemap(env, ns, ps, cs));
+      }
+
+      const cats = await categorias(q);
+
+      if (pathname === '/' || /^\/categoria\/[^/]+$/.test(pathname)) {
+        const cat = pathname === '/' ? null : decodeURIComponent(pathname.split('/')[2]);
+        const pagina = Math.max(1, parseInt(url.searchParams.get('p') || '1', 10) || 1);
+        const lista = await q(
+          `select slug, titulo, subtitulo, categoria, imagem_drive_id, imagem_legenda, publicada_em, destaque from noticias
+           where ${pub} and ($1::text is null or categoria = $1) order by publicada_em desc limit $2 offset $3`,
+          [cat, POR_PAGINA + 1, (pagina - 1) * POR_PAGINA],
+        );
+        if (cat && !lista.length && pagina === 1) return html(page404(env, cats), 404);
+        const pagina1 = lista.slice(0, POR_PAGINA);
+        const k = pagina === 1 && !cat ? pagina1.findIndex((n) => n.destaque) : -1;
+        if (k > 0) pagina1.unshift(pagina1.splice(k, 1)[0]);
+        registrar(ctx, q, request, url.pathname + (pagina > 1 ? `?p=${pagina}` : ''));
+        return html(pageLista(env, { noticias: pagina1, categorias: cats, categoria: cat, pagina, temMais: lista.length > POR_PAGINA }));
+      }
+
+      const mn = pathname.match(/^\/noticia\/([a-z0-9-]+)$/);
+      if (mn) {
+        const [n] = await q(`select * from noticias where slug = $1 and ${pub}`, [mn[1]]);
+        if (!n) return html(page404(env, cats), 404);
+        registrar(ctx, q, request, pathname);
+        return html(pageNoticia(env, { n, categorias: cats }));
+      }
+
+      const mg = pathname.match(/^\/p\/([a-z0-9-]+)$/);
+      if (mg) {
+        const [p] = await q(`select * from paginas where slug = $1 and status = 'publicada'`, [mg[1]]);
+        if (!p) return html(page404(env, cats), 404);
+        registrar(ctx, q, request, pathname);
+        return html(pagePagina(env, { p, categorias: cats }));
+      }
+
+      return html(page404(env, cats), 404);
+    } catch (e) {
+      console.error('erro', e && e.message);
+      return html('<!doctype html><meta charset="utf-8"><title>Erro</title><p>Algo deu errado. Tente novamente em instantes.</p>', 500, 'no-store');
+    }
+  },
+};

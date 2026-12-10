@@ -1,0 +1,26 @@
+-- Se Liga Contador — esquema do banco Neon (já aplicado no projeto seligacontador)
+create table if not exists usuarios(
+  id serial primary key, nome text not null, email text not null, senha_hash text not null,
+  perfis text[] not null default '{}', ativo boolean not null default true,
+  criado_em timestamptz not null default now(), ultimo_acesso timestamptz);
+create unique index if not exists usuarios_email_uq on usuarios(lower(email));
+create table if not exists sessoes(
+  token_hash text primary key, usuario_id int not null references usuarios(id) on delete cascade,
+  criada_em timestamptz not null default now(), expira_em timestamptz not null);
+create table if not exists login_falhas(id bigserial primary key, email text, ip text, em timestamptz not null default now());
+create table if not exists categorias(id serial primary key, nome text not null unique);
+create table if not exists noticias(
+  id bigserial primary key, slug text not null unique, titulo text not null, subtitulo text, palavras_chave text,
+  categoria text, autoria_texto text, autoria_fotos text, destaque boolean not null default false,
+  status text not null default 'rascunho' check (status in ('rascunho','publicada')), publicada_em timestamptz,
+  blocos jsonb not null default '[]', imagem_drive_id text, imagem_legenda text,
+  criado_por int references usuarios(id) on delete set null,
+  criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now());
+create index if not exists noticias_pub on noticias(status, publicada_em desc);
+create table if not exists paginas(
+  id serial primary key, slug text not null unique, titulo text not null, blocos jsonb not null default '[]',
+  status text not null default 'rascunho' check (status in ('rascunho','publicada')),
+  criado_por int references usuarios(id) on delete set null,
+  criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now());
+create table if not exists visualizacoes(id bigserial primary key, caminho text not null, em timestamptz not null default now());
+create index if not exists visualizacoes_em on visualizacoes(em);
