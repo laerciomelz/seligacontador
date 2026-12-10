@@ -13,8 +13,12 @@ const b64url = (buf) => {
 };
 const txt = (s) => new TextEncoder().encode(s);
 
+// Dois modos: (1) conta de serviço (GDRIVE_SA_JSON + DRIVE_TABELAS_PASTA) ou
+// (2) Apps Script publicado como aplicativo da web (GDRIVE_APPS_URL + GDRIVE_APPS_TOKEN), que grava com a conta de quem o publicou.
+const modoApps = (env) => !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN);
+
 export function driveConfigurado(env) {
-  return !!(env.GDRIVE_SA_JSON && env.DRIVE_TABELAS_PASTA);
+  return modoApps(env) || !!(env.GDRIVE_SA_JSON && env.DRIVE_TABELAS_PASTA);
 }
 
 async function chave(pem) {
@@ -43,6 +47,12 @@ export async function tokenDrive(env) {
 
 // Envia um arquivo de texto (ex.: SVG) para a pasta. Devolve o ID do arquivo no Drive.
 export async function enviarArquivo(env, { nome, mime, conteudo }) {
+  if (modoApps(env)) {
+    const r = await fetch(env.GDRIVE_APPS_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: env.GDRIVE_APPS_TOKEN, nome, mime, conteudo }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id) throw new Error(`Drive (Apps Script): falha ao enviar arquivo (${r.status}${j.erro ? ' ' + j.erro : ''})`);
+    return j.id;
+  }
   const token = await tokenDrive(env);
   const limite = `sc${crypto.randomUUID().replace(/-/g, '')}`;
   const meta = JSON.stringify({ name: nome, mimeType: mime, parents: [env.DRIVE_TABELAS_PASTA] });
@@ -59,6 +69,7 @@ export async function enviarArquivo(env, { nome, mime, conteudo }) {
 
 // Baixa um arquivo da conta de serviço (usado para exibir SVG, que a miniatura do Drive nem sempre gera).
 export async function baixarArquivo(env, id) {
+  if (modoApps(env)) return fetch(`https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download`, { redirect: 'follow' });
   const token = await tokenDrive(env);
   return fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { authorization: `Bearer ${token}` } });
 }
