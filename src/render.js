@@ -60,7 +60,9 @@ export function layout(env, { title, desc, path = '/', image, type = 'website', 
   const description = desc || 'Notícias e conteúdos para contadores e empresários.';
   const canonical = site + path;
   const ogImg = image ? site + image : '';
-  const nav = categorias.map((c) => `<a href="/categoria/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');
+  const atual = (href, pref) => (path === href || (pref && path.startsWith(pref)) ? ' aria-current="page"' : '');
+  const nav = `<a href="/"${atual('/')}>Início</a><a href="/noticias"${atual('/noticias', '/noticia')}>Notícias</a><a href="/secoes"${atual('/secoes', '/categoria')}>Seções</a><a href="/autores"${atual('/autores', '/autor')}>Autores</a><a href="/p/sobre"${atual('/p/sobre')}>Sobre</a>`;
+  const navSecoes = categorias.map((c) => `<a href="/categoria/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -88,7 +90,8 @@ ${extraHead}
 <header class="topo">
   <div class="wrap topo-in">
     <a class="marca" href="/"><span class="marca-nome">${esc(name)}</span></a>
-    <nav class="menu" aria-label="Categorias"><a href="/">Início</a>${nav}</nav>
+    <nav class="menu" aria-label="Principal">${nav}</nav>
+    <form class="busca-topo" action="/busca" method="get" role="search"><input type="search" name="q" placeholder="Buscar" aria-label="Buscar no site" maxlength="80"><button type="submit">Buscar</button></form>
     <button id="tema" class="tema" type="button" aria-label="Alternar tema claro/escuro">◐</button>
   </div>
 </header>
@@ -96,9 +99,10 @@ ${extraHead}
 ${body}
 </main>
 <footer class="rodape">
-  <div class="wrap">
-    <p><strong>${esc(name)}</strong> · informação para contadores e empresários · projeto de extensão da UNEMAT.</p>
-    <p><a href="/rss.xml">RSS</a></p>
+  <div class="wrap rodape-cols">
+    <div><strong>${esc(name)}</strong><p>Informação para contadores e empresários. Projeto de extensão da UNEMAT.</p></div>
+    <div><h3>Navegue</h3><a href="/noticias">Notícias</a><a href="/secoes">Seções</a><a href="/autores">Autores</a><a href="/p/sobre">Sobre o projeto</a><a href="/rss.xml">RSS</a></div>
+    ${navSecoes ? `<div><h3>Seções</h3>${navSecoes}</div>` : ''}
   </div>
 </footer>
 </body>
@@ -115,25 +119,85 @@ ${img}
 ${n.categoria ? `<a class="tag" href="/categoria/${encodeURIComponent(n.categoria)}">${esc(n.categoria)}</a>` : ''}
 <h2><a href="/noticia/${esc(n.slug)}">${esc(n.titulo)}</a></h2>
 ${n.subtitulo ? `<p>${esc(n.subtitulo)}</p>` : ''}
-<time datetime="${esc(new Date(n.publicada_em).toISOString())}">${esc(fmtDate(n.publicada_em))}</time>
+<p class="meta">${n.autoria_texto ? `Por ${esc(n.autoria_texto)} · ` : ''}<time datetime="${esc(new Date(n.publicada_em).toISOString())}">${esc(fmtDate(n.publicada_em))}</time></p>
 </div>
 </article>`;
 }
 
+const chips = (cats, ativa) => (cats.length
+  ? `<nav class="chips" aria-label="Seções"><a href="/noticias"${!ativa ? ' aria-current="page"' : ''}>Todas</a>${cats.map((c) => `<a href="/categoria/${encodeURIComponent(c)}"${c === ativa ? ' aria-current="page"' : ''}>${esc(c)}</a>`).join('')}</nav>`
+  : '');
+
+const grade = (lista) => `<section class="grade">${lista.map((n) => card(n)).join('')}</section>`;
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
 export function pageLista(env, { noticias, categorias, categoria, pagina, temMais }) {
-  let body;
+  const titulo = categoria || 'Notícias';
+  let corpo;
   if (!noticias.length) {
-    body = `<p class="vazio">Nenhuma notícia publicada ${categoria ? `em “${esc(categoria)}”` : 'ainda'}.</p>`;
+    corpo = `<p class="vazio">Nenhuma notícia publicada ${categoria ? `em “${esc(categoria)}”` : 'ainda'}.</p>`;
   } else {
     const [primeira, ...resto] = noticias;
-    const destaque = pagina === 1 ? card(primeira, true) : card(primeira);
-    body = `${categoria ? `<h1 class="titulo-pagina">${esc(categoria)}</h1>` : ''}
-<section class="grade">${destaque}${resto.map((n) => card(n)).join('')}</section>
+    corpo = `<section class="grade">${card(primeira, pagina === 1)}${resto.map((n) => card(n)).join('')}</section>
 <nav class="paginas">${pagina > 1 ? `<a href="?p=${pagina - 1}">← Mais recentes</a>` : '<span></span>'}${temMais ? `<a href="?p=${pagina + 1}">Mais antigas →</a>` : ''}</nav>`;
   }
-  const path = categoria ? `/categoria/${encodeURIComponent(categoria)}` : '/';
-  return layout(env, { title: categoria || '', path: pagina > 1 ? `${path}?p=${pagina}` : path, body, categorias,
-    desc: categoria ? `Notícias de ${categoria}.` : '' });
+  const body = `<h1 class="titulo-pagina">${esc(titulo)}</h1>${chips(categorias, categoria)}${corpo}`;
+  const path = categoria ? `/categoria/${encodeURIComponent(categoria)}` : '/noticias';
+  return layout(env, { title: titulo, path: pagina > 1 ? `${path}?p=${pagina}` : path, body, categorias,
+    desc: categoria ? `Matérias da seção ${categoria}.` : 'Todas as notícias e matérias publicadas.' });
+}
+
+const formBusca = (q = '') => `<form class="busca" action="/busca" method="get" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="Buscar por assunto, seção ou autor" aria-label="Buscar no site" maxlength="80"><button class="botao" type="submit">Buscar</button></form>`;
+
+export function pageHome(env, { destaque, recentes, secoes, autores, total, categorias }) {
+  const hero = `<section class="hero">
+<p class="hero-sup">Projeto de extensão · UNEMAT</p>
+<h1>Informação para contadores e empresários</h1>
+<p class="hero-sub">Matérias sobre contabilidade, gestão e atualidades, escritas pelos estudantes do projeto e revisadas por líderes de equipe.</p>
+${formBusca()}
+<p class="hero-links"><a class="botao" href="/noticias">Ver todas as notícias</a><a class="botao sec" href="/p/sobre">Conheça o projeto</a></p>
+</section>`;
+  let miolo = '';
+  if (destaque) {
+    miolo += `<section class="bloco-home"><h2 class="secao-titulo">Em destaque</h2>${card(destaque, true)}</section>`;
+    if (recentes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Últimas matérias</h2>${grade(recentes)}<p class="ver-mais"><a href="/noticias">Ver todas as notícias →</a></p></section>`;
+  } else {
+    miolo += '<p class="vazio">Em breve, as primeiras matérias serão publicadas aqui.</p>';
+  }
+  if (secoes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Seções</h2><div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div></section>`;
+  if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${encodeURIComponent(a.nome)}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
+  const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
+  return layout(env, { title: '', path: '/', body: hero + stats + miolo, categorias,
+    desc: 'Notícias e conteúdos sobre contabilidade e gestão para contadores e empresários. Projeto de extensão da UNEMAT.' });
+}
+
+export function pageSecoes(env, { secoes, categorias }) {
+  const corpo = secoes.length
+    ? `<div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div>`
+    : '<p class="vazio">As seções aparecem aqui quando houver matérias publicadas.</p>';
+  return layout(env, { title: 'Seções', path: '/secoes', body: `<h1 class="titulo-pagina">Seções</h1>${corpo}`, categorias, desc: 'Seções temáticas do Se Liga Contador.' });
+}
+
+export function pageAutores(env, { autores, categorias }) {
+  const corpo = autores.length
+    ? `<div class="secoes">${autores.map((a) => `<a class="secao-card" href="/autor/${encodeURIComponent(a.nome)}"><strong>${esc(a.nome)}</strong><span>${plural(a.n, 'matéria', 'matérias')}</span></a>`).join('')}</div>`
+    : '<p class="vazio">Os autores aparecem aqui quando houver matérias publicadas.</p>';
+  return layout(env, { title: 'Autores', path: '/autores', body: `<h1 class="titulo-pagina">Autores</h1><p class="intro">Estudantes do projeto que escrevem as matérias do site.</p>${corpo}`, categorias, desc: 'Autores das matérias do Se Liga Contador.' });
+}
+
+export function pageAutor(env, { nome, noticias, categorias }) {
+  const body = `<h1 class="titulo-pagina">${esc(nome)}</h1><p class="intro">${plural(noticias.length, 'matéria publicada', 'matérias publicadas')}.</p>${grade(noticias)}<p class="ver-mais"><a href="/autores">← Todos os autores</a></p>`;
+  return layout(env, { title: nome, path: `/autor/${encodeURIComponent(nome)}`, body, categorias, desc: `Matérias escritas por ${nome}.` });
+}
+
+export function pageBusca(env, { termo, noticias, categorias }) {
+  let corpo = '';
+  if (termo.length >= 2) corpo = noticias.length
+    ? `<p class="intro">${plural(noticias.length, 'resultado', 'resultados')} para “${esc(termo)}”.</p>${grade(noticias)}`
+    : `<p class="vazio">Nada encontrado para “${esc(termo)}”. Tente outra palavra.</p>`;
+  else if (termo) corpo = '<p class="vazio">Digite ao menos 2 letras.</p>';
+  const r = layout(env, { title: termo ? `Busca: ${termo}` : 'Buscar', path: '/busca', body: `<h1 class="titulo-pagina">Buscar</h1>${formBusca(termo)}${corpo}`, categorias });
+  return r.replace('<head>', '<head>\n<meta name="robots" content="noindex">');
 }
 
 const ytValido = (id) => /^[A-Za-z0-9_-]{11}$/.test(id || '');

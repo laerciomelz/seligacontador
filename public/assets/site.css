@@ -9,7 +9,7 @@ img{max-width:100%;height:auto;display:block}
 .topo{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,var(--pri),var(--acc)) 1;position:sticky;top:0;background:var(--bg);z-index:5}
 .topo-in{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
 .marca{text-decoration:none;color:var(--pri);font-weight:800;font-size:1.25rem;letter-spacing:-.01em}
-.menu{display:flex;gap:16px;flex:1;overflow-x:auto;white-space:nowrap}
+.menu{display:flex;gap:18px;flex:1;overflow-x:auto;white-space:nowrap}
 .menu a{color:var(--fg);text-decoration:none;font-size:.95rem;padding:4px 0;border-bottom:2px solid transparent}
 .menu a:hover{border-color:var(--acc)}
 .tema{background:none;border:1px solid var(--lin);color:var(--fg);border-radius:8px;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
@@ -72,3 +72,46 @@ body.manut{min-height:100vh;display:flex;align-items:center;justify-content:cent
 .manut-marca{margin:.8rem 0 0;font-weight:800;color:var(--pri);letter-spacing:-.01em}
 .manut-caixa h1{margin:.4rem 0 1rem;font-size:1.7rem}
 .manut-caixa p{color:var(--mut);margin:.5rem 0}
+
+/* menu, busca e rodapé */
+.menu a[aria-current=page]{border-color:var(--pri);font-weight:700}
+.busca-topo{display:flex;gap:6px}
+.busca-topo input,.busca input{border:1px solid var(--lin);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 10px;font:inherit;font-size:.9rem;min-width:0}
+.busca-topo input{width:150px}
+.busca-topo button{border:1px solid var(--lin);background:var(--card);color:var(--fg);border-radius:8px;padding:0 12px;font:inherit;font-size:.85rem;cursor:pointer}
+@media(max-width:700px){.busca-topo{order:5;width:100%}.busca-topo input{flex:1;width:auto}}
+.rodape-cols{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:28px}
+.rodape-cols h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fg);margin:0 0 8px}
+.rodape-cols a{display:block;color:var(--mut);text-decoration:none;padding:2px 0}
+.rodape-cols a:hover{color:var(--pri)}
+@media(max-width:700px){.rodape-cols{grid-template-columns:1fr}}
+
+/* página inicial */
+.hero{background:linear-gradient(135deg,#1e1b3a 0%,#3b1d52 55%,#7a1346 100%);color:#fff;border-radius:16px;padding:40px 32px;margin-bottom:24px}
+.hero-sup{margin:0;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f9a8d4}
+.hero h1{font-size:2.2rem;line-height:1.15;margin:8px 0 12px;max-width:640px}
+.hero-sub{max-width:620px;margin:0 0 18px;color:#e5def0}
+.busca{display:flex;gap:8px;max-width:520px;margin-bottom:6px}
+.busca input{flex:1;padding:10px 12px;font-size:1rem}
+.hero .busca input{background:#fff;color:#1e1b3a;border-color:#fff}
+.busca .botao{margin:0;border:0;cursor:pointer;font:inherit;font-weight:600}
+.hero-links{margin:14px 0 0}
+.hero .botao{background:#f472b6;color:#1a0a14}
+.hero .botao.sec{background:transparent;color:#fff;border:1px solid #fff}
+@media(max-width:700px){.hero{padding:28px 20px}.hero h1{font-size:1.65rem}}
+.stats{list-style:none;display:flex;gap:28px;flex-wrap:wrap;padding:0;margin:0 0 8px;color:var(--mut)}
+.stats b{color:var(--pri);font-size:1.4rem;margin-right:4px}
+.bloco-home{margin-top:36px}
+.secao-titulo{font-size:1.35rem;margin:0 0 14px;padding-left:10px;border-left:4px solid var(--pri)}
+.secoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.secao-card{display:flex;flex-direction:column;gap:2px;padding:16px 18px;background:var(--card);border:1px solid var(--lin);border-radius:12px;text-decoration:none;color:var(--fg)}
+.secao-card:hover{border-color:var(--acc)}
+.secao-card strong{color:var(--pri)}
+.secao-card span{color:var(--mut);font-size:.88rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.chips a{padding:4px 12px;border:1px solid var(--lin);border-radius:99px;text-decoration:none;color:var(--fg);font-size:.9rem;background:var(--card)}
+.chips a:hover{border-color:var(--acc)}
+.chips a[aria-current=page]{background:var(--pri);color:var(--pri-fg);border-color:var(--pri)}
+.chips small{color:var(--mut)}
+.intro{color:var(--mut);margin:-8px 0 18px}
+.ver-mais{margin:14px 0 0;text-align:right}

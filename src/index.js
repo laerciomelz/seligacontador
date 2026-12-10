@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { esc, validDriveId, pageLista, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
+import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageAutores, pageAutor, pageBusca, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
 import { api } from './api.js';
 import { usuarioAtual, temPerfil } from './auth.js';
 
@@ -60,10 +60,10 @@ ${itens.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noti
 </channel></rss>`;
 }
 
-function sitemap(env, noticias, paginas, cats) {
+function sitemap(env, noticias, paginas, cats, autores = []) {
   const site = env.SITE_URL;
   const u = (loc, mod) => `<url><loc>${esc(site + loc)}</loc>${mod ? `<lastmod>${new Date(mod).toISOString()}</lastmod>` : ''}</url>`;
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.slug}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${u('/noticias')}${u('/secoes')}${u('/autores')}${autores.map((a) => u(`/autor/${encodeURIComponent(a)}`)).join('')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.slug}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
 }
 
 export default {
@@ -119,27 +119,73 @@ export default {
       if (mi) return await imagemDrive(env, ctx, decodeURIComponent(mi[1]), url);
 
       if (pathname === '/robots.txt')
-        return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /admin-preview\nDisallow: /api/\nSitemap: ${env.SITE_URL}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+        return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /admin-preview\nDisallow: /api/\nDisallow: /busca\nSitemap: ${env.SITE_URL}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
       const pub = `status = 'publicada' and publicada_em <= now()`;
 
       if (pathname === '/rss.xml') return xml(rss(env, await q(`select slug, titulo, subtitulo, publicada_em from noticias where ${pub} order by publicada_em desc limit 30`)));
       if (pathname === '/sitemap.xml') {
-        const [ns, ps, cs] = await Promise.all([
+        const [ns, ps, cs, as] = await Promise.all([
           q(`select slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
           q(`select slug, atualizado_em from paginas where status = 'publicada' limit 5000`),
           categorias(q),
+          q(`select distinct autoria_texto from noticias where ${pub} and coalesce(autoria_texto,'') <> ''`),
         ]);
-        return xml(sitemap(env, ns, ps, cs));
+        return xml(sitemap(env, ns, ps, cs, as.map((x) => x.autoria_texto)));
       }
 
       const cats = await categorias(q);
 
-      if (pathname === '/' || /^\/categoria\/[^/]+$/.test(pathname)) {
-        const cat = pathname === '/' ? null : decodeURIComponent(pathname.split('/')[2]);
+      const CAMPOS = 'slug, titulo, subtitulo, categoria, autoria_texto, imagem_drive_id, imagem_legenda, publicada_em, destaque';
+
+      if (pathname === '/') {
+        const [dest] = await q(`select ${CAMPOS} from noticias where ${pub} order by destaque desc, publicada_em desc limit 1`);
+        const [recentes, secoes, autores, [{ n: total }]] = await Promise.all([
+          q(`select ${CAMPOS} from noticias where ${pub} and ($1::text is null or slug <> $1) order by publicada_em desc limit 6`, [dest ? dest.slug : null]),
+          q(`select categoria, count(*)::int n from noticias where ${pub} and coalesce(categoria,'') <> '' group by 1 order by n desc, 1`),
+          q(`select autoria_texto nome, count(*)::int n from noticias where ${pub} and coalesce(autoria_texto,'') <> '' group by 1 order by n desc, 1`),
+          q(`select count(*)::int n from noticias where ${pub}`),
+        ]);
+        registrar(ctx, q, request, '/');
+        return html(pageHome(env, { destaque: dest, recentes, secoes, autores, total, categorias: cats }));
+      }
+
+      if (pathname === '/secoes') {
+        const secoes = await q(`select categoria, count(*)::int n from noticias where ${pub} and coalesce(categoria,'') <> '' group by 1 order by 1`);
+        return html(pageSecoes(env, { secoes, categorias: cats }));
+      }
+
+      if (pathname === '/autores') {
+        const autores = await q(`select autoria_texto nome, count(*)::int n from noticias where ${pub} and coalesce(autoria_texto,'') <> '' group by 1 order by 1`);
+        return html(pageAutores(env, { autores, categorias: cats }));
+      }
+
+      const ma = pathname.match(/^\/autor\/([^/]+)$/);
+      if (ma) {
+        const nome = decodeURIComponent(ma[1]);
+        const lista = await q(`select ${CAMPOS} from noticias where ${pub} and autoria_texto = $1 order by publicada_em desc limit 60`, [nome]);
+        if (!lista.length) return html(page404(env, cats), 404);
+        registrar(ctx, q, request, pathname);
+        return html(pageAutor(env, { nome, noticias: lista, categorias: cats }));
+      }
+
+      if (pathname === '/busca') {
+        const termo = (url.searchParams.get('q') || '').trim().slice(0, 80);
+        let lista = [];
+        if (termo.length >= 2) {
+          const pad = '%' + termo.replace(/[\\%_]/g, (m) => '\\' + m) + '%';
+          lista = await q(
+            `select ${CAMPOS} from noticias where ${pub} and (titulo ilike $1 or coalesce(subtitulo,'') ilike $1 or coalesce(palavras_chave,'') ilike $1
+             or coalesce(autoria_texto,'') ilike $1 or coalesce(categoria,'') ilike $1 or blocos::text ilike $1) order by publicada_em desc limit 30`, [pad]);
+        }
+        return html(pageBusca(env, { termo, noticias: lista, categorias: cats }), 200, 'public, max-age=0, s-maxage=60');
+      }
+
+      if (pathname === '/noticias' || /^\/categoria\/[^/]+$/.test(pathname)) {
+        const cat = pathname === '/noticias' ? null : decodeURIComponent(pathname.split('/')[2]);
         const pagina = Math.max(1, parseInt(url.searchParams.get('p') || '1', 10) || 1);
         const lista = await q(
-          `select slug, titulo, subtitulo, categoria, imagem_drive_id, imagem_legenda, publicada_em, destaque from noticias
+          `select ${CAMPOS} from noticias
            where ${pub} and ($1::text is null or categoria = $1) order by publicada_em desc limit $2 offset $3`,
           [cat, POR_PAGINA + 1, (pagina - 1) * POR_PAGINA],
         );
