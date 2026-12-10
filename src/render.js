@@ -192,3 +192,8 @@ export function page404(env, categorias = []) {
   return layout(env, { title: 'Página não encontrada', path: '/404', categorias,
     body: `<h1 class="titulo-pagina">Página não encontrada</h1><p><a href="/">Voltar para o início</a></p>` });
 }
+
+export function pageManutencao(env) {
+  const nome = esc(env.SITE_NAME || 'Se Liga Contador');
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Em manutenção | ${nome}</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><script src="/assets/site.js"></script><link rel="stylesheet" href="/assets/site.css"></head><body class="manut"><main class="manut-caixa"><div class="manut-icone" aria-hidden="true">🛠</div><p class="manut-marca">${nome}</p><h1>Estamos em manutenção</h1><p>Estamos preparando novidades para você: notícias e conteúdos para contadores e empresários.</p><p>Voltamos em breve. Obrigado pela paciência!</p></main></body></html>`;
+}

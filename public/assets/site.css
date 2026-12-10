@@ -63,3 +63,11 @@ figcaption{color:var(--mut);font-size:.85rem;margin-top:6px}
 .botao.sec{background:transparent;color:inherit;border:1px solid currentColor}
 .bloco-citacao cite{display:block;margin-top:.4rem;font-size:.9rem;font-style:normal;opacity:.8}
 h4{font-size:1.05rem;margin:1.2rem 0 .4rem}
+
+/* página de manutenção */
+body.manut{min-height:100vh;display:flex;align-items:center;justify-content:center;margin:0;padding:24px;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.manut-caixa{max-width:520px;text-align:center;padding:40px 28px;border:1px solid var(--lin);border-radius:16px;background:var(--card)}
+.manut-icone{font-size:3rem;line-height:1}
+.manut-marca{margin:.8rem 0 0;font-weight:800;color:var(--pri);letter-spacing:-.01em}
+.manut-caixa h1{margin:.4rem 0 1rem;font-size:1.7rem}
+.manut-caixa p{color:var(--mut);margin:.5rem 0}

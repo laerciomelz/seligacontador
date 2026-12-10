@@ -17,7 +17,8 @@
     "SITE_URL": "https://seligacontador.com.br",
     "SITE_NAME": "Se Liga Contador",
     // Opcional: pasta do Drive com as imagens (ID da pasta) usada pelo seletor do painel.
-    "DRIVE_FOLDER_ID": ""
+    "DRIVE_FOLDER_ID": "",
+    "MANUTENCAO": "1"
   },
   "observability": { "enabled": true }
   // Segredos (não ficam aqui): NEON_URL, SETUP_TOKEN, GOOGLE_API_KEY (opcional, só para listar a pasta do Drive)

@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { esc, validDriveId, pageLista, pageNoticia, pagePagina, page404 } from './render.js';
+import { esc, validDriveId, pageLista, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
 import { api } from './api.js';
 import { usuarioAtual } from './auth.js';
 
@@ -109,6 +109,9 @@ export default {
       }
 
       if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405 });
+
+      if (env.MANUTENCAO === '1' && pathname !== '/robots.txt')
+        return new Response(pageManutencao(env), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '3600', 'cache-control': 'no-store', 'content-security-policy': CSP } });
 
       const mi = pathname.match(/^\/img\/([^/]+)$/);
       if (mi) return await imagemDrive(env, ctx, decodeURIComponent(mi[1]), url);

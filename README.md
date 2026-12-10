@@ -3,6 +3,7 @@
 Site de notícias em **Cloudflare Worker** + **Neon** (textos, usuários, sessões) + **Google Drive** (imagens).
 
 - Site público: `/`, `/categoria/:nome`, `/noticia/:slug`, `/p/:slug`, `/rss.xml`, `/sitemap.xml`
+- Manutenção: `MANUTENCAO` em `wrangler.jsonc` ("1" liga a página de manutenção no site público; "0" desliga; o painel continua acessível)
 - Painel: `/admin` (login por e-mail e senha gravados no Neon; perfis Gestor, Imprensa, Publicações)
 - Esquema do banco: `schema.sql`
 
