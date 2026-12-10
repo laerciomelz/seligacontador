@@ -34,8 +34,6 @@ jobs:
           secrets: |
             NEON_URL
             SETUP_TOKEN
-            GOOGLE_API_KEY
         env:
           NEON_URL: ${{ secrets.NEON_URL }}
           SETUP_TOKEN: ${{ secrets.SETUP_TOKEN }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
