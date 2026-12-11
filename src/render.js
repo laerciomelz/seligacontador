@@ -289,7 +289,7 @@ export function pageAutores(env, { autores, categorias }) {
 export function pageAutor(env, { nome, noticias, categorias, perfil }) {
   const foto = perfil && perfil.foto_drive_id && validDriveId(perfil.foto_drive_id) ? `<img class="autor-foto" src="${imgUrl(perfil.foto_drive_id, 400)}" alt="Foto de ${esc(nome)}" width="120" height="120" loading="lazy">` : '';
   const bio = perfil && perfil.bio ? `<p class="autor-bio">${esc(perfil.bio).replace(/\n/g, '<br>')}</p>` : '';
-  const cab = foto || bio ? `<div class="autor-cab">${foto}<div><h1 class="titulo-pagina">${esc(nome)}</h1>${bio}</div></div>` : `<h1 class="titulo-pagina">${esc(nome)}</h1>`;
+  const cab = foto || bio ? `<div class="autor-cab"><div class="autor-texto"><h1 class="titulo-pagina">${esc(nome)}</h1>${bio}</div>${foto}</div>` : `<h1 class="titulo-pagina">${esc(nome)}</h1>`;
   const body = `${cab}<p class="intro">${plural(noticias.length, 'matéria publicada', 'matérias publicadas')}.</p>${grade(noticias)}<p class="ver-mais"><a href="/autores">← Todos os autores</a></p>`;
   return layout(env, { title: nome, path: `/autor/${encodeURIComponent(nome)}`, body, categorias, desc: `Matérias escritas por ${nome}.` });
 }
