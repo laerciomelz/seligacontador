@@ -22,7 +22,7 @@
     "DRIVE_FOLDER_ID": "1oddrBerkiNddN1VAdMHvSL8g7R9c4quJ",
     // Pasta pública do Drive onde o painel guarda as imagens das tabelas (a conta de serviço precisa ser Editor dela).
     "DRIVE_TABELAS_PASTA": "1oddrBerkiNddN1VAdMHvSL8g7R9c4quJ",
-    "MANUTENCAO": "1"
+    "MANUTENCAO": "0"
   },
   "observability": { "enabled": true }
   // Segredos (não ficam aqui): NEON_URL, SETUP_TOKEN, GOOGLE_API_KEY (opcional, só para listar a pasta do Drive), GDRIVE_SA_JSON (conta de serviço) ou GDRIVE_APPS_URL + GDRIVE_APPS_TOKEN (Apps Script), para enviar tabelas ao Drive
