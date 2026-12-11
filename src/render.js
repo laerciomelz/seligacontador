@@ -321,6 +321,12 @@ export function renderBlocos(blocos) {
     if (b.tipo === 'documento' && validDriveId(b.drive_id))
       return `<p class="bloco-doc"><a class="botao sec" href="https://drive.google.com/file/d/${b.drive_id}/view" target="_blank" rel="noopener noreferrer">${esc(b.titulo || 'Abrir documento')}</a></p>`;
     if (b.tipo === 'citacao') return `<blockquote class="bloco-citacao"><p>${esc(b.texto).replace(/\n/g, '<br>')}</p>${b.autor ? `<cite>${esc(b.autor)}</cite>` : ''}</blockquote>`;
+    if (b.tipo === 'numeros')
+      return `<div class="numeros">${(b.itens || []).filter((i) => i && i.valor && i.rotulo).map((i) => `<div class="numero"><b>${esc(i.valor)}</b><span>${esc(i.rotulo)}</span></div>`).join('')}</div>`;
+    if (b.tipo === 'linha_tempo')
+      return `<ol class="linha-tempo">${(b.itens || []).filter((i) => i && i.quando).map((i) => `<li><span class="lt-quando">${esc(i.quando)}</span>${i.titulo ? `<strong>${esc(i.titulo)}</strong>` : ''}${i.texto ? `<p>${esc(i.texto)}</p>` : ''}</li>`).join('')}</ol>`;
+    if (b.tipo === 'sanfona')
+      return `<div class="sanfona">${(b.itens || []).filter((i) => i && i.titulo && i.texto).map((i) => `<details${i.aberto ? ' open' : ''}><summary>${esc(i.titulo)}</summary><div class="bloco-texto">${mdToHtml(i.texto)}</div></details>`).join('')}</div>`;
     if (b.tipo === 'cartoes') {
       const ok = (l) => /^\/p\/\d+$/.test(l) || /^https?:\/\//i.test(l);
       const its = (b.itens || []).filter((i) => i && i.titulo && ok(i.link || ''));

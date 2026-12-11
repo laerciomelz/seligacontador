@@ -177,3 +177,19 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 .cartao strong{font-size:1.05rem;color:var(--pri)}
 .cartao span{font-size:.9rem;line-height:1.45;opacity:.85;flex:1}
 .cartao em{font-style:normal;font-weight:600;font-size:.85rem}
+
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:20px 0}
+.numero{background:linear-gradient(135deg,var(--card),var(--bg));border:1px solid var(--lin);border-radius:12px;padding:18px 14px;text-align:center}
+.numero b{display:block;font-size:2rem;line-height:1.1;color:var(--pri);font-weight:800}
+.numero span{display:block;margin-top:6px;font-size:.85rem;opacity:.85}
+.linha-tempo{list-style:none;margin:22px 0;padding:0 0 0 22px;border-left:3px solid var(--acc)}
+.linha-tempo li{position:relative;margin:0 0 22px;padding-left:12px}
+.linha-tempo li::before{content:"";position:absolute;left:-31px;top:6px;width:13px;height:13px;border-radius:50%;background:var(--pri);border:3px solid var(--bg)}
+.lt-quando{display:inline-block;font-weight:800;color:var(--pri);margin-right:8px}
+.linha-tempo strong{font-size:1.02rem}
+.linha-tempo p{margin:.35rem 0 0;line-height:1.55}
+.sanfona{margin:18px 0}
+.sanfona details{border:1px solid var(--lin);border-radius:10px;margin-bottom:10px;background:var(--card);overflow:hidden}
+.sanfona summary{cursor:pointer;padding:13px 16px;font-weight:700;color:var(--pri)}
+.sanfona details[open] summary{border-bottom:1px solid var(--lin)}
+.sanfona details>div{padding:6px 18px 14px}

@@ -1,4 +1,4 @@
-// Blocos de conteúdo (notícias e páginas): validação no servidor. Tipos: texto, imagem, video, documento, citacao, botao, cartoes.
+// Blocos de conteúdo (notícias e páginas): validação no servidor. Tipos: texto, imagem, video, documento, citacao, botao, cartoes, numeros, linha_tempo, sanfona.
 
 const ID = /^[A-Za-z0-9_-]{10,80}$/;
 const s = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -46,6 +46,19 @@ export function limparBlocos(entrada) {
         return { titulo: s(i?.titulo, 120), resumo: s(i?.resumo, 400), link: /^\/p\/\d{1,9}$/.test(link) ? link : urlOk(link) };
       }).filter((i) => i.titulo && i.link);
       if (itens.length) out.push({ tipo: 'cartoes', itens });
+    } else if (b.tipo === 'numeros') {
+      const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 12)
+        .map((i) => ({ valor: s(i?.valor, 20), rotulo: s(i?.rotulo, 80) })).filter((i) => i.valor && i.rotulo);
+      if (itens.length) out.push({ tipo: 'numeros', itens });
+    } else if (b.tipo === 'linha_tempo') {
+      const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 60)
+        .map((i) => ({ quando: s(i?.quando, 40), titulo: s(i?.titulo, 160), texto: s(i?.texto, 2000) })).filter((i) => i.quando && (i.titulo || i.texto));
+      if (itens.length) out.push({ tipo: 'linha_tempo', itens });
+    } else if (b.tipo === 'sanfona') {
+      const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 30)
+        .map((i) => ({ titulo: s(i?.titulo, 160), texto: typeof i?.texto === 'string' ? i.texto.slice(0, 30000) : '', aberto: !!i?.aberto }))
+        .filter((i) => i.titulo && i.texto.trim());
+      if (itens.length) out.push({ tipo: 'sanfona', itens });
     } else if (b.tipo === 'botao') {
       const url = urlOk(b.url);
       if (url) out.push({ tipo: 'botao', rotulo: s(b.rotulo, 80) || 'Saiba mais', url });

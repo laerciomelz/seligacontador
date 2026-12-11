@@ -538,6 +538,32 @@
       var ur = h('input', { type: 'text', placeholder: 'https://...', value: b.url || '' });
       return blocoCasca('Botão', [ro, ur], c, function () { return { tipo: 'botao', rotulo: ro.value, url: ur.value }; });
     },
+    numeros: function (b, c) {
+      var tx = h('textarea', { rows: 5, placeholder: 'Um número por linha: Valor | Rótulo (ex.: 3.000 h | Carga horária total)', value: (b.itens || []).map(function (i) { return [i.valor, i.rotulo].join(' | '); }).join('\n') });
+      return blocoCasca('Números em destaque', [tx], c, function () {
+        return { tipo: 'numeros', itens: tx.value.split('\n').map(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); return { valor: p[0] || '', rotulo: p[1] || '' }; }).filter(function (i) { return i.valor && i.rotulo; }) };
+      });
+    },
+    linha_tempo: function (b, c) {
+      var tx = h('textarea', { rows: 8, placeholder: 'Um marco por linha: Quando | Título | Texto', value: (b.itens || []).map(function (i) { return [i.quando, i.titulo, i.texto].join(' | '); }).join('\n') });
+      return blocoCasca('Linha do tempo', [tx], c, function () {
+        return { tipo: 'linha_tempo', itens: tx.value.split('\n').map(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); return { quando: p[0] || '', titulo: p[1] || '', texto: p.slice(2).join(' | ') }; }).filter(function (i) { return i.quando && (i.titulo || i.texto); }) };
+      });
+    },
+    sanfona: function (b, c) {
+      var itens = h('div'); var lista = (b.itens && b.itens.length ? b.itens : [{ titulo: '', texto: '' }]);
+      function linha(i) {
+        var t = h('input', { type: 'text', placeholder: 'Título da seção', value: i.titulo || '' });
+        var x = h('textarea', { rows: 5, placeholder: 'Texto (Markdown)', value: i.texto || '' });
+        var a = h('input', { type: 'checkbox' }); a.checked = !!i.aberto;
+        var el = h('div', { class: 'caixa' }, [t, x, h('label', {}, [a, ' Começa aberta']), h('button', { class: 'btn sec', type: 'button', onclick: function () { el.remove(); } }, 'Remover seção')]);
+        el._get = function () { return { titulo: t.value, texto: x.value, aberto: a.checked }; };
+        return el;
+      }
+      lista.forEach(function (i) { itens.appendChild(linha(i)); });
+      var mais = h('button', { class: 'btn sec', type: 'button', onclick: function () { itens.appendChild(linha({})); } }, '+ Seção');
+      return blocoCasca('Seções sanfona', [itens, mais], c, function () { return { tipo: 'sanfona', itens: [].slice.call(itens.children).map(function (e) { return e._get(); }) }; });
+    },
     cartoes: function (b, c) {
       var tx = h('textarea', { rows: 8, placeholder: 'Um cartão por linha: Título | Resumo | /p/3 ou https://...', value: (b.itens || []).map(function (i) { return [i.titulo, i.resumo, i.link].join(' | '); }).join('\n') });
       return blocoCasca('Cartões', [tx], c, function () {
@@ -545,7 +571,7 @@
       });
     },
   };
-  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões' };
+  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões', numeros: 'Números', linha_tempo: 'Linha do tempo', sanfona: 'Sanfona' };
 
   function editorBlocos(iniciais) {
     var lista = h('div');
@@ -1031,7 +1057,7 @@
           h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Publicada'), h('span', {}, 'A página fica acessível em /p/número')]), publicado])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), (holder = h('div', {}, [editor.el]))]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Avançado: conteúdo em JSON'),
-          h('p', { class: 'aviso' }, 'Edite ou cole a lista de blocos em JSON (tipos: texto, imagem, video, documento, citacao, botao, cartoes). "Mostrar JSON" copia os blocos atuais; "Aplicar JSON" substitui o conteúdo acima. Blocos inválidos são descartados ao salvar.'),
+          h('p', { class: 'aviso' }, 'Edite ou cole a lista de blocos em JSON (tipos: texto, imagem, video, documento, citacao, botao, cartoes, numeros, linha_tempo, sanfona). "Mostrar JSON" copia os blocos atuais; "Aplicar JSON" substitui o conteúdo acima. Blocos inválidos são descartados ao salvar.'),
           jsonTx, jsonMsg,
           h('div', { class: 'linha' }, [
             h('button', { class: 'btn sec', type: 'button', onclick: function () { jsonTx.value = JSON.stringify(editor.get(), null, 2); aviso(jsonMsg, 'JSON gerado a partir dos blocos atuais.', 'ok'); } }, 'Mostrar JSON'),
