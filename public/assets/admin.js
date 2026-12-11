@@ -187,7 +187,9 @@
     var info = h('span');
     var porPag = h('select', { onchange: function () { pagina = 1; desenhar(); } }, [10, 25, 50].map(function (n) { return h('option', { value: n }, 'Exibir ' + n + ' linhas por página'); }));
     var msg = h('div', { class: 'oculto' });
+    var cartoesBox = h('div');
     var conteudo = h('div', {}, [
+      cartoesBox,
       h('div', { class: 'barra' }, [cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), busca]),
       msg,
       h('table', {}, [h('thead', {}, h('tr', {}, cfg.colunas.map(function (c) { return h('th', {}, c.rotulo); }).concat(h('th')))), corpoTab]),
@@ -214,7 +216,7 @@
         ])));
       }));
     }
-    function carregar() { api('GET', cfg.api).then(function (r) { dados = r; desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
+    function carregar() { api('GET', cfg.api).then(function (r) { dados = r; if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(r)); desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
     carregar();
   }
 
@@ -587,6 +589,19 @@
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } }],
+        cartoes: function (rows) {
+          var n = function (f) { return String(rows.filter(f).length); };
+          var tem = function (p) { return function (x) { return x.perfis.indexOf(p) >= 0; }; };
+          var c = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, v), h('div', { class: 't' }, sub || '')]); };
+          return h('div', { class: 'cartoes' }, [
+            c('Usuários', String(rows.length), 'cadastrados'),
+            c('Ativos', n(function (x) { return x.ativo; }), 'com acesso liberado'),
+            c('Inativos', n(function (x) { return !x.ativo; }), 'sem acesso'),
+            c('Creditantes', n(tem('Creditante')), n(function (x) { return x.ativo && tem('Creditante')(x); }) + ' ativos'),
+            c('Líderes', n(tem('Líder')), n(function (x) { return x.ativo && tem('Líder')(x); }) + ' ativos'),
+            c('Coordenadores', n(tem('Coordenador')), n(function (x) { return x.ativo && tem('Coordenador')(x); }) + ' ativos'),
+          ]);
+        },
         extras: function (x, recarregar, msg) {
           return h('button', { class: 'btn sec mini', title: x.ativo ? 'Impedir o acesso deste usuário' : 'Liberar o acesso deste usuário', onclick: function () {
             api('POST', 'usuarios/' + x.id + '/ativo', { ativo: !x.ativo }).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
