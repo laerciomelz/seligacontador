@@ -117,7 +117,9 @@ export default {
 
       if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405 });
 
-      if (env.MANUTENCAO === '1' && pathname !== '/robots.txt')
+      let manut = env.MANUTENCAO === '1';
+      try { const [c] = await q(`select valor from configuracoes where chave = 'manutencao'`); if (c) manut = c.valor === '1'; } catch (e) { /* mantém o valor padrão */ }
+      if (manut && pathname !== '/robots.txt')
         return new Response(pageManutencao(env), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '3600', 'cache-control': 'no-store', 'content-security-policy': CSP } });
 
       const mi = pathname.match(/^\/img\/([^/]+)$/);

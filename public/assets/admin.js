@@ -458,7 +458,22 @@
     api('GET', 'configuracoes/geral').then(function (c) {
       var pasta = h('input', { type: 'text', value: c.pasta_imagens, placeholder: c.pasta_padrao ? 'Vazio = ' + c.pasta_padrao : 'Link ou ID da pasta do Drive' });
       var sim = function (v) { return v ? 'configurado' : 'não configurado'; };
+      var msgM = h('div', { class: 'oculto' });
+      var estado = h('b', {}, c.manutencao ? 'FORA DO AR (em manutenção)' : 'NO AR');
+      var botaoM = h('button', { class: c.manutencao ? 'btn' : 'btn perigo', onclick: function () {
+        var novo = !c.manutencao;
+        if (novo && !confirm('Tirar o site do ar? Os visitantes verão a tela de manutenção. O painel continua acessível.')) return;
+        api('PUT', 'configuracoes/geral', { manutencao: novo }).then(function (r) {
+          c.manutencao = r.manutencao; estado.textContent = c.manutencao ? 'FORA DO AR (em manutenção)' : 'NO AR';
+          botaoM.textContent = c.manutencao ? 'Colocar o site no ar' : 'Tirar o site do ar'; botaoM.className = c.manutencao ? 'btn' : 'btn perigo';
+          aviso(msgM, c.manutencao ? 'Site em manutenção.' : 'Site no ar.', 'ok');
+        }).catch(function (e) { aviso(msgM, e.message, 'erro'); });
+      } }, c.manutencao ? 'Colocar o site no ar' : 'Tirar o site do ar');
       corpo.replaceChildren(
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Situação do site'),
+          h('p', {}, ['Agora o site está: ', estado]),
+          h('p', { class: 'dica' }, 'Fora do ar, os visitantes veem a tela de manutenção. O painel de administração continua acessível.'),
+          h('p', {}, botaoM), msgM]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Pasta do Drive para imagens'),
           h('label', {}, 'Pasta usada no seletor de imagens das matérias'), pasta,
           h('p', { class: 'dica' }, 'Cole o link ou o ID da pasta. Deixe vazio para usar a pasta padrão do site.'),

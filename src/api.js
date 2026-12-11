@@ -297,7 +297,9 @@ export async function api(request, env, url, q) {
     { const x = exige(); if (x) return x; }
     const estado = async () => {
       const c = (await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0];
+      const mc = (await q(`select valor from configuracoes where chave = 'manutencao'`))[0];
       return {
+        manutencao: mc ? mc.valor === '1' : env.MANUTENCAO === '1',
         pasta_imagens: c ? c.valor : '', pasta_padrao: env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '',
         apps_editor: env.APPS_SCRIPT_EDITOR || '', apps_script: !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN), google_api_key: !!env.GOOGLE_API_KEY, conta_servico: !!env.GDRIVE_SA_JSON,
       };
@@ -305,6 +307,10 @@ export async function api(request, env, url, q) {
     if (metodo === 'GET') return json(await estado());
     if (metodo === 'PUT') {
       const b = await corpo();
+      if (typeof b.manutencao === 'boolean') {
+        await q(`insert into configuracoes (chave, valor) values ('manutencao', $1) on conflict (chave) do update set valor = excluded.valor`, [b.manutencao ? '1' : '0']);
+        return json(await estado());
+      }
       const pasta = b.pasta_imagens ? driveId(String(b.pasta_imagens)) : '';
       if (pasta && !validDriveId(pasta)) return json({ erro: 'Link ou ID de pasta inválido.' }, 400);
       await q(`insert into configuracoes (chave, valor) values ('drive_pasta_imagens', $1) on conflict (chave) do update set valor = excluded.valor`, [pasta]);
