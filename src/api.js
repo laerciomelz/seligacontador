@@ -386,7 +386,8 @@ export async function api(request, env, url, q) {
               (select count(*) from noticias where criado_em > now() - interval '30 days')::int noticias_mes,
               (select count(*) from noticias where status = 'publicada')::int publicadas,
               (select count(*) from paginas)::int paginas,
-              (select count(*) from visualizacoes where em >= $1::timestamptz)::int visualizacoes`, [desde]);
+              (select count(*) from visualizacoes where em >= $1::timestamptz)::int visualizacoes,
+              (select count(*) from visualizacoes where (em at time zone 'America/Cuiaba')::date = (now() at time zone 'America/Cuiaba')::date)::int visualizacoes_hoje`, [desde]);
     // meta global: 40 creditantes × meta anual (horas/créditos por ano; semestre = metade)
     const cfgC = await valoresCredito(q);
     const [mg] = await q(`select

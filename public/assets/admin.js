@@ -490,7 +490,7 @@
         var paineis = montarGuias(
           h('div', {}, [h('div', { class: 'cartoes' }, [
             c('Notícias', d.noticias, d.noticias_mes + ' no último mês'),
-            c('Notícias publicadas', d.publicadas), c('Páginas dinâmicas', d.paginas), c('Visualizações', d.visualizacoes, 'sem contar robôs'),
+            c('Notícias publicadas', d.publicadas), c('Páginas dinâmicas', d.paginas), c('Visualizações', d.visualizacoes, 'hoje: ' + d.visualizacoes_hoje + ' · sem contar robôs'),
           ]), metaGlobal(d.meta_global), graficoEvolucao(d.serie || [])]),
           h('div', { class: 'caixa' }, [h('h2', {}, 'Páginas e matérias mais vistas'), h('p', { class: 'dica' }, 'Código: N = notícia, P = página dinâmica, S = seção, A = autor (número do cadastro).'), h('table', {}, [
             h('thead', {}, h('tr', {}, [h('th', {}, 'Código'), h('th', {}, 'Título'), h('th', {}, 'Autor'), h('th', {}, 'Visualizações')])),
