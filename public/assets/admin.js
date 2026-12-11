@@ -134,6 +134,7 @@
       tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
       tem('Coordenador') ? link('organograma', 'Organograma', true) : null,
+      tem('Coordenador') ? link('acessos', 'Acesso aos menus', true) : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
       tem('Coordenador') ? link('evoluir', 'Evoluir', true) : null,
     ]);
@@ -1051,26 +1052,30 @@
   function caixaAcesso() {
     var msgA = h('div', { class: 'oculto' }), tab = h('div'), estado = null, marcas = {};
     function desenhar() {
-      var cab = [h('th', {}, 'Função')].concat(estado.perfis.map(function (p) { return h('th', { class: 'c' }, p); }));
-      var linhas = estado.areas.map(function (a) {
-        return h('tr', {}, [h('td', {}, a.rotulo)].concat(estado.perfis.map(function (p) {
+      var cab = [h('th', {}, 'Menu e função')].concat(estado.perfis.map(function (p) { return h('th', { class: 'c' }, p); }));
+      var linhas = []; var ultimo = null;
+      estado.areas.forEach(function (a) {
+        if (a.menu !== ultimo) { ultimo = a.menu; linhas.push(h('tr', { class: 'grp' }, h('td', { colspan: String(estado.perfis.length + 1) }, a.menu))); }
+        linhas.push(h('tr', {}, [h('td', {}, a.rotulo)].concat(estado.perfis.map(function (p) {
           var ck = h('input', { type: 'checkbox' }); ck.checked = estado.matriz[a.id].indexOf(p) >= 0;
           ck.addEventListener('change', function () {
             var l = estado.matriz[a.id].filter(function (x) { return x !== p; }); if (ck.checked) l.push(p); estado.matriz[a.id] = l;
           });
           return h('td', { class: 'c' }, ck);
-        })));
+        }))));
       });
       tab.replaceChildren(h('div', { class: 'rolagem' }, h('table', {}, [h('thead', {}, h('tr', {}, cab)), h('tbody', {}, linhas)])));
     }
     api('GET', 'configuracoes/acesso').then(function (r) { estado = r; desenhar(); }).catch(function (e) { aviso(msgA, e.message, 'erro'); });
-    return h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Acesso por tipo de usuário'),
+    return h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Quem vê cada menu'),
       h('p', { class: 'dica' }, 'Marque o que cada tipo de usuário pode fazer. O Coordenador sempre tem acesso a tudo, e Configurações, Usuários e Créditos de todos são só dele. A regra vale no servidor, não só no menu, e vale no próximo login do usuário.'),
       tab,
       h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
         api('PUT', 'configuracoes/acesso', { matriz: estado.matriz }).then(function () { aviso(msgA, 'Acessos salvos.', 'ok'); }).catch(function (e) { aviso(msgA, e.message, 'erro'); });
       } }, 'Salvar acessos')), msgA]);
   }
+
+  function telaAcessos() { casca('acessos', 'Acesso aos menus', caixaAcesso()); }
 
   // categorias das matérias (Configurações): listar, renomear, criar e excluir as vazias
   function caixaCategorias() {
@@ -1357,7 +1362,8 @@
             h('li', {}, 'Clique em Deploy para salvar. Só uma implantação nova no Apps Script muda a URL.'),
             h('li', {}, 'Teste: abra uma matéria e clique em Listar imagens; as imagens da pasta devem aparecer.')
           ])]),
-        caixaAcesso(),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Acesso aos menus'),
+          h('p', {}, h('a', { href: '#/acessos' }, 'Escolher quais menus cada tipo de usuário vê ›'))]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
           h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
       );
@@ -1667,6 +1673,7 @@
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
     if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma();
+    if (r[0] === 'acessos' && tem('Coordenador')) return telaAcessos();
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();

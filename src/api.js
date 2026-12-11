@@ -19,14 +19,14 @@ const dataOk = (v) => { const d = new Date(v); return typeof v === 'string' && v
 
 // ---- matriz de acesso: área (função) × tipo de usuário; o Coordenador sempre tem tudo
 export const AREAS = [
-  { id: 'escrever', rotulo: 'Escrever e enviar as próprias matérias', padrao: ['Líder', 'Creditante', 'Professor'] },
-  { id: 'noticias', rotulo: 'Editar qualquer matéria, categorias e publicar', padrao: ['Imprensa'] },
-  { id: 'revisao', rotulo: 'Revisar e aprovar matérias dos liderados', padrao: ['Líder'] },
-  { id: 'paginas', rotulo: 'Páginas dinâmicas', padrao: ['Publicações'] },
-  { id: 'imagens', rotulo: 'Escolher e enviar imagens (Drive)', padrao: ['Imprensa', 'Creditante', 'Líder', 'Professor'] },
-  { id: 'xp', rotulo: 'Ver o índice XP', padrao: ['Professor', 'Creditante', 'Líder', 'Vice-coordenador'] },
-  { id: 'tcc', rotulo: 'TCC: documentos e bancas (trabalhos que orienta)', padrao: ['Professor'] },
-  { id: 'tcc_aluno', rotulo: 'TCC: documentos do próprio trabalho (acadêmico)', padrao: ['Aluno TCC'] },
+  { id: 'paginas', menu: 'Páginas Dinâmicas', rotulo: 'Abrir e editar as páginas do site', padrao: ['Publicações'] },
+  { id: 'escrever', menu: 'Imprensa › Notícias', rotulo: 'Escrever e enviar as próprias matérias', padrao: ['Líder', 'Creditante', 'Professor'] },
+  { id: 'noticias', menu: 'Imprensa › Notícias', rotulo: 'Editar qualquer matéria, categorias e publicar', padrao: ['Imprensa'] },
+  { id: 'revisao', menu: 'Imprensa › Revisão', rotulo: 'Revisar e aprovar matérias dos liderados', padrao: ['Líder'] },
+  { id: 'tcc', menu: 'TCC › Documentos e bancas', rotulo: 'Documentos e bancas dos trabalhos que orienta', padrao: ['Professor'] },
+  { id: 'tcc_aluno', menu: 'TCC › Meus documentos', rotulo: 'Documentos do próprio trabalho (acadêmico)', padrao: ['Aluno TCC'] },
+  { id: 'imagens', menu: 'Dentro das telas', rotulo: 'Escolher e enviar imagens (Drive)', padrao: ['Imprensa', 'Creditante', 'Líder', 'Professor'] },
+  { id: 'xp', menu: 'Dentro das telas', rotulo: 'Ver o índice XP', padrao: ['Professor', 'Creditante', 'Líder', 'Vice-coordenador'] },
 ];
 async function carregarMatriz(q) {
   let salva = {};
@@ -566,7 +566,7 @@ export async function api(request, env, url, q) {
 
   if (m[0] === 'configuracoes' && m[1] === 'acesso') {
     const x = exige(); if (x) return x; // só Coordenador
-    if (metodo === 'GET') return json({ areas: AREAS.map((a) => ({ id: a.id, rotulo: a.rotulo })), perfis: PERFIS.filter((p) => p !== 'Coordenador'), matriz });
+    if (metodo === 'GET') return json({ areas: AREAS.map((a) => ({ id: a.id, menu: a.menu, rotulo: a.rotulo })), perfis: PERFIS.filter((p) => p !== 'Coordenador'), matriz });
     if (metodo === 'PUT') {
       const b = (await corpo()).matriz || {};
       const nova = Object.fromEntries(AREAS.map((a) => [a.id, (Array.isArray(b[a.id]) ? b[a.id] : matriz[a.id]).filter((p) => PERFIS.includes(p) && p !== 'Coordenador')]));
