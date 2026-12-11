@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-11T18:25:55.418Z",
+ "gerado_em": "2026-12-11T18:43:55.531Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -320,6 +320,7 @@
     ],
     "categoria": [
      "Painel › Configurações › Categorias",
+     "Painel › Créditos",
      "Painel › Notícias, Revisão e editor",
      "Site › Busca",
      "Site › Lista de matérias e seções",
@@ -329,6 +330,7 @@
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "autoria_texto": [
+     "Painel › Créditos",
      "Painel › Início",
      "Painel › Notícias, Revisão e editor",
      "Site › Autores",
@@ -370,6 +372,7 @@
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "publicada_em": [
+     "Painel › Créditos",
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Usuários e Perfil",
@@ -857,6 +860,7 @@
      "Painel › Usuários e Perfil"
     ],
     "lider_id": [
+     "Painel › Créditos",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
      "Painel › Usuários e Perfil",

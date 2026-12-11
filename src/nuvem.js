@@ -17,7 +17,7 @@ export function nuvemDe(rows, limite = 40) {
     const limpo = String(txt || '').replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/drive:\S+/g, ' ');
     for (const w of limpo.toLowerCase().match(/[a-zà-ÿ]{4,}/g) || []) {
       const k = SEM_ACENTO(w);
-      if (PARADA.has(k)) continue;
+      if (PARADA.has(k) || /^(contab|contad)/.test(k)) continue; // contábil, contabilidade, contador…: o site todo é sobre isso
       const e = cont.get(k) || { n: 0, formas: new Map() };
       e.n += peso; e.formas.set(w, (e.formas.get(w) || 0) + 1);
       cont.set(k, e);

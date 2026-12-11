@@ -571,9 +571,28 @@ export async function api(request, env, url, q) {
   if (m[0] === 'creditos' && metodo === 'GET') {
     if (m[1] === 'meu') {
       const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [u.id]);
-      return json({ saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
+      const [pr] = await q(`select u.meta_materias, (select count(*)::int from noticias n where ${DOS_AUTORES} and n.status in ('aprovada','publicada')) validadas from usuarios u where u.id = $1`, [u.id]);
+      const cfg = await valoresCredito(q);
+      return json({ saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato, validadas: pr ? pr.validadas : 0, meta_materias: pr ? pr.meta_materias : null, cfg: { autor: cfg.autor, meta_materias: cfg.meta_materias, meta_creditos: cfg.meta_creditos } });
     }
     const x = exige(); if (x) return x; // só Coordenador
+    // relatório final: resumo por autor, matérias publicadas de cada autor e quem ainda não publicou
+    if (m[1] === 'relatorio') {
+      const cfg = await valoresCredito(q);
+      const autores = await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.meta_materias, (select l.nome from usuarios l where l.id = u.lider_id) lider,
+        coalesce((select sum(c.valor) from creditos c where c.usuario_id = u.id), 0)::float8 saldo,
+        (select count(*)::int from noticias n where ${DOS_AUTORES} and n.status = 'publicada') publicadas,
+        (select count(*)::int from noticias n where ${DOS_AUTORES} and n.status in ('rascunho','enviada','aprovada')) em_andamento,
+        (select coalesce(sum(a.nota), 0)::int from avaliacoes a join noticias n on n.id = a.noticia_id where ${DOS_AUTORES} and n.status = 'publicada') estrelas_soma,
+        (select count(*)::int from avaliacoes a join noticias n on n.id = a.noticia_id where ${DOS_AUTORES} and n.status = 'publicada') estrelas_votos
+        from usuarios u where u.perfis && array['Creditante','Líder','Aluno TCC']::text[] or u.id in (select usuario_id from creditos) order by u.nome`);
+      const materias = await q(`select u.id uid, u.nome autor, n.id, n.titulo, n.categoria, n.publicada_em, n.autoria_texto,
+        coalesce((select sum(c.valor) from creditos c where c.noticia_id = n.id and c.usuario_id = u.id), 0)::float8 creditos,
+        coalesce((select sum(a.nota) from avaliacoes a where a.noticia_id = n.id), 0)::int estrelas_soma,
+        (select count(*)::int from avaliacoes a where a.noticia_id = n.id) estrelas_votos
+        from usuarios u join noticias n on n.status = 'publicada' and ${DOS_AUTORES} order by u.nome, n.publicada_em`);
+      return json({ cfg, autores, materias });
+    }
     if (m[1] === 'usuario' && m[2] && /^\d+$/.test(m[2])) {
       const [p] = await q('select id, nome, email from usuarios where id = $1', [parseInt(m[2], 10)]);
       if (!p) return json({ erro: 'Não encontrado' }, 404);

@@ -452,7 +452,9 @@
           ]));
         }).catch(function () {});
         if (autorRole()) api('GET', 'creditos/meu').then(function (c) {
-          corpo.insertBefore(h('div', { class: 'cartoes' }, h('div', { class: 'cartao' }, [h('div', { class: 't' }, 'Meus créditos'), h('div', { class: 'n' }, String(c.saldo).replace('.', ',')), h('div', { class: 't' }, c.extrato.length + ' lançamento(s)')])), corpo.firstChild);
+          var m = c.cfg ? progressoMeta({ saldo: c.saldo, validadas: c.validadas, meta_materias: c.meta_materias }, c.cfg) : { base: null };
+          corpo.insertBefore(h('div', { class: 'cartoes' }, h('div', { class: 'cartao' }, [h('div', { class: 't' }, 'Meus créditos'), h('div', { class: 'n' }, String(c.saldo).replace('.', ',')), h('div', { class: 't' }, c.extrato.length + ' lançamento(s) · ' + c.validadas + ' matéria(s) validada(s)'),
+            m.base === null ? null : h('div', { class: 'meta-cel' }, [h('progress', { max: 100, value: Math.min(100, m.base) }), h('span', { class: 't' }, 'Meta: ' + m.texto)])].filter(Boolean))), corpo.firstChild);
         }).catch(function () {});
       }).catch(function (e) { aviso(corpo, e.message, 'erro'); });
     }
@@ -1465,10 +1467,80 @@
   }
 
   // ---------- créditos
+  // ---------- planilha .xlsx gerada no navegador (zip sem compressão, texto em linha); abas: [{ nome, colunas: [{ t: título, l: largura }], linhas: [[...]] }]
+  function montarXlsx(abas) {
+    var enc = new TextEncoder();
+    var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''); };
+    var col = function (n) { var r = ''; n++; while (n > 0) { var m = (n - 1) % 26; r = String.fromCharCode(65 + m) + r; n = Math.floor((n - 1) / 26); } return r; };
+    var celula = function (v, i, j, negrito) {
+      var ref = col(j) + (i + 1), st = negrito ? ' s="1"' : '';
+      if (v === null || v === undefined || v === '') return '';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+      return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+    };
+    var arquivos = [];
+    arquivos.push(['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + abas.map(function (a, k) { return '<Override PartName="/xl/worksheets/sheet' + (k + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>']);
+    arquivos.push(['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+    arquivos.push(['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + abas.map(function (a, k) { return '<sheet name="' + esc(a.nome.slice(0, 31)) + '" sheetId="' + (k + 1) + '" r:id="rId' + (k + 1) + '"/>'; }).join('') + '</sheets></workbook>']);
+    arquivos.push(['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + abas.map(function (a, k) { return '<Relationship Id="rId' + (k + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (k + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (abas.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>']);
+    arquivos.push(['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
+    abas.forEach(function (a, k) {
+      var linhas = [a.colunas.map(function (c) { return c.t; })].concat(a.linhas);
+      arquivos.push(['xl/worksheets/sheet' + (k + 1) + '.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+        a.colunas.map(function (c, j) { return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + (c.l || 16) + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+        linhas.map(function (l, i) { return '<row r="' + (i + 1) + '">' + l.map(function (v, j) { return celula(v, i, j, i === 0); }).join('') + '</row>'; }).join('') + '</sheetData></worksheet>']);
+    });
+    var tabela = null;
+    function crc(b) {
+      if (!tabela) { tabela = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tabela[n] = c >>> 0; } }
+      var x = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) x = tabela[(x ^ b[i]) & 0xFF] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0;
+    }
+    var partes = [], central = [], desloc = 0;
+    var u16 = function (n) { return [n & 255, (n >>> 8) & 255]; }, u32 = function (n) { return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; };
+    arquivos.forEach(function (f) {
+      var nome = enc.encode(f[0]), dados = enc.encode(f[1]), c = crc(dados);
+      var cab = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c), u32(dados.length), u32(dados.length), u16(nome.length), u16(0));
+      partes.push(new Uint8Array(cab), nome, dados);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c), u32(dados.length), u32(dados.length), u16(nome.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(desloc))), nome);
+      desloc += cab.length + nome.length + dados.length;
+    });
+    var tamCentral = 0; central.forEach(function (c) { partes.push(c); tamCentral += c.length; });
+    partes.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(arquivos.length), u16(arquivos.length), u32(tamCentral), u32(desloc), u16(0))));
+    return new Blob(partes, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  // relatório final dos créditos: resumo por autor, matérias publicadas de cada autor, quem não publicou e totais
+  function baixarRelatorioCreditos(msg) {
+    aviso(msg, 'Montando o relatório…', 'ok');
+    return api('GET', 'creditos/relatorio').then(function (r) {
+      var perfisAut = function (x) { return x.perfis.filter(function (p) { return ['Líder', 'Creditante', 'Aluno TCC'].indexOf(p) >= 0; }).join(', '); };
+      var media = function (soma, votos) { return votos ? Math.round((100 * soma) / votos) / 100 : ''; };
+      var pub = r.autores.filter(function (x) { return x.publicadas > 0; }), sem = r.autores.filter(function (x) { return x.publicadas === 0 && x.ativo; });
+      var metaDe = function (x) { return x.meta_materias != null ? x.meta_materias : (r.cfg.meta_materias || ''); };
+      var unicas = {}; r.materias.forEach(function (m) { unicas[m.id] = 1; });
+      var totalCred = r.autores.reduce(function (a, x) { return a + x.saldo; }, 0);
+      var abas = [
+        { nome: 'Resumo', colunas: [{ t: 'Indicador', l: 46 }, { t: 'Valor', l: 20 }], linhas: [
+          ['Autores com matéria publicada', pub.length], ['Autores ativos sem matéria publicada', sem.length], ['Matérias publicadas (sem repetir)', Object.keys(unicas).length],
+          ['Créditos lançados', Math.round(totalCred * 100) / 100], ['Gerado em', fmt(new Date().toISOString())]] },
+        { nome: 'Por autor', colunas: [{ t: 'Autor', l: 36 }, { t: 'Perfil', l: 18 }, { t: 'Líder', l: 30 }, { t: 'Situação', l: 10 }, { t: 'Matérias publicadas', l: 12 }, { t: 'Em andamento', l: 12 }, { t: 'Meta (matérias)', l: 12 }, { t: '% da meta', l: 10 }, { t: 'Créditos', l: 10 }, { t: 'Estrelas (média)', l: 12 }, { t: 'Votos', l: 8 }],
+          linhas: r.autores.map(function (x) { var mt = metaDe(x); return [x.nome, perfisAut(x), x.lider || '', x.ativo ? 'Ativo' : 'Inativo', x.publicadas, x.em_andamento, mt, mt ? Math.round(100 * x.publicadas / mt) : '', Math.round(x.saldo * 100) / 100, media(x.estrelas_soma, x.estrelas_votos), x.estrelas_votos]; }) },
+        { nome: 'Matérias por autor', colunas: [{ t: 'Autor', l: 36 }, { t: 'ID', l: 6 }, { t: 'Título', l: 70 }, { t: 'Seção', l: 30 }, { t: 'Publicada em', l: 18 }, { t: 'Autoria completa', l: 50 }, { t: 'Créditos do autor', l: 12 }, { t: 'Estrelas (média)', l: 12 }, { t: 'Votos', l: 8 }],
+          linhas: r.materias.map(function (m) { return [m.autor, m.id, m.titulo, m.categoria || '', fmt(m.publicada_em), m.autoria_texto || '', Math.round(m.creditos * 100) / 100, media(m.estrelas_soma, m.estrelas_votos), m.estrelas_votos]; }) },
+        { nome: 'Sem publicação', colunas: [{ t: 'Autor', l: 36 }, { t: 'Perfil', l: 18 }, { t: 'Líder', l: 30 }, { t: 'Em andamento', l: 12 }, { t: 'E-mail', l: 34 }],
+          linhas: sem.map(function (x) { return [x.nome, perfisAut(x), x.lider || '', x.em_andamento, x.email]; }) },
+      ];
+      var blob = montarXlsx(abas), a = h('a', { href: URL.createObjectURL(blob), download: 'relatorio-creditos-' + new Date().toISOString().slice(0, 10) + '.xlsx' });
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      aviso(msg, 'Relatório baixado: ' + pub.length + ' autor(es) com matéria publicada, ' + sem.length + ' ativo(s) sem publicação, ' + r.materias.length + ' matéria(s) detalhada(s).', 'ok');
+    }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+  }
+
   function telaCreditos(uid) {
     var corpo = h('div');
     var coord = tem('Coordenador');
-    casca('creditos', coord ? 'Créditos' : 'Meus créditos', corpo);
+    var msgRel = h('div', { class: 'oculto' });
+    casca('creditos', coord ? 'Créditos' : 'Meus créditos', h('div', {}, [msgRel, corpo]), coord && !uid ? h('button', { class: 'btn', type: 'button', title: 'Baixar planilha Excel com o resumo por autor, as matérias de cada autor e quem não publicou', onclick: function () { baixarRelatorioCreditos(msgRel); } }, '⬇ Baixar relatório (Excel)') : null);
     var num = function (v) { return String(v).replace('.', ','); };
     var rotuloPapel = { autor: 'Autor da matéria', lider: 'Líder (aprovação)' };
     function tabelaExtrato(ext) {
