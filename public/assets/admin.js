@@ -864,9 +864,20 @@
             c.apps_editor ? h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: c.apps_editor }, 'Abrir Google Apps Script') : null,
             ' ', h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: 'https://dash.cloudflare.com/?to=/:account/workers/services/view/seligacontador/production/settings' }, 'Abrir variáveis do Cloudflare'),
           ])]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Script do Apps Script (Code.gs)'),
+          h('p', { class: 'dica' }, 'Recebe imagens de tabelas e fotos de usuários e lista as imagens da pasta. Usa a pasta configurada acima. O TOKEN fica só nas propriedades do script, não neste código.'),
+          (function () {
+            var area = h('textarea', { rows: 12, readonly: true, class: 'codigo', placeholder: 'Clique em "Mostrar" para carregar o código.' }), m2 = h('div', { class: 'oculto' });
+            var carregar = function () { return area.value ? Promise.resolve(area.value) : api('GET', 'configuracoes/script').then(function (r) { area.value = r.codigo; return r.codigo; }); };
+            return h('div', {}, [area, m2, h('p', {}, [
+              h('button', { class: 'btn', type: 'button', onclick: function () {
+                carregar().then(copiarTexto).then(function () { aviso(m2, 'Script copiado. Cole no editor do Apps Script (Ctrl+V).', 'ok'); }).catch(function (e) { aviso(m2, e.message || 'Não foi possível copiar; selecione o texto e copie.', 'erro'); });
+              } }, 'Copiar script'), ' ',
+              h('button', { class: 'btn sec', type: 'button', onclick: function () { carregar().catch(function (e) { aviso(m2, e.message, 'erro'); }); } }, 'Mostrar')])]);
+          })()]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Como conectar o Drive pelo Apps Script'),
           h('ol', {}, [
-            h('li', {}, 'Abra o Apps Script (botão acima) e cole o código atualizado do arquivo apps-script-tabelas.gs.'),
+            h('li', {}, 'Clique em "Copiar script" (abaixo), abra o Apps Script (botão acima), apague o código antigo e cole este.'),
             h('li', {}, 'Em Implantar > Gerenciar implantações, edite a implantação, escolha Nova versão e implante. Assim a URL não muda.'),
             h('li', {}, 'Em Configurações do projeto > Propriedades do script, confirme que existe a propriedade TOKEN (um texto longo e secreto).'),
             h('li', {}, 'Abra as variáveis do Cloudflare (botão acima), em Variables and Secrets.'),

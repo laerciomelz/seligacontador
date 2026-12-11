@@ -3,6 +3,7 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
+import { APPS_SCRIPT } from './appsscript.js';
 import { listarImagens, enviarFoto, driveConfigurado } from './drive.js';
 
 export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
@@ -408,6 +409,14 @@ export async function api(request, env, url, q) {
       from usuarios u left join creditos c on c.usuario_id = u.id
       where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
   }
+  if (m[0] === 'configuracoes' && m[1] === 'script' && metodo === 'GET') {
+    const x = exige(); if (x) return x;
+    const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
+    const pasta = driveId(cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
+    const codigo = validDriveId(pasta) ? APPS_SCRIPT.replace(/const PASTA = '[^']*';/, `const PASTA = '${pasta}';`) : APPS_SCRIPT;
+    return json({ codigo });
+  }
+
   if (m[0] === 'configuracoes' && m[1] === 'geral') {
     { const x = exige(); if (x) return x; }
     const estado = async () => {

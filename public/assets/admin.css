@@ -109,3 +109,4 @@ th.ord:hover{color:var(--pri,#be185d)}
 .foto-perfil.vazia{display:flex;align-items:center;justify-content:center;color:var(--mut);background:var(--card)}
 .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:16px}
 .faixa-visao .btn{background:#fff;color:#7c2d12;border-color:#fff}
+textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;white-space:pre}
