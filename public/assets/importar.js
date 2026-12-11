@@ -111,13 +111,14 @@
         var rd = new DOMParser().parseFromString(r[1], 'application/xml'), rs = rd.getElementsByTagName('Relationship');
         for (var i = 0; i < rs.length; i++) if (/^https?:/i.test(rs[i].getAttribute('Target') || '')) rels[rs[i].getAttribute('Id')] = rs[i].getAttribute('Target');
       }
-      var body = dom.getElementsByTagNameNS(W, 'body')[0], cb = Construtor(), titulo = '', primeiro = true, imagens = 0;
+      var body = dom.getElementsByTagNameNS(W, 'body')[0], cb = Construtor(), titulo = '', subtitulo = '', primeiro = true, imagens = 0;
       function paragrafo(p) {
         if (p.getElementsByTagNameNS(W, 'drawing').length || p.getElementsByTagNameNS(W, 'pict').length) imagens++;
         var ppr = um(p, 'pPr'), est = ppr && um(ppr, 'pStyle') ? atr(um(ppr, 'pStyle'), 'val') || '' : '';
         var plano = limpa(textoPar(p, rels, false));
         if (!plano) return;
         var md = limpa(textoPar(p, rels, true)).replace(/^\*\*(.+)\*\*$/, function (_, x) { return /^(heading|t[ií]tulo|ttulo)/i.test(est) ? x : '**' + x + '**'; });
+        if (/^(subtitle|subt[ií]tulo|subttulo)$/i.test(est) && !subtitulo) { subtitulo = plano; primeiro = false; return; }
         var tit = /^(title|t[ií]tulo|ttulo)$/i.test(est), mh = /^(heading|t[ií]tulo|ttulo)\s*(\d)/i.exec(est);
         if (tit || (mh && mh[2] === '1' && !titulo && primeiro)) { if (!titulo) { titulo = plano; primeiro = false; return; } }
         primeiro = false;
@@ -138,7 +139,7 @@
         if (c.localName === 'p') paragrafo(c); else if (c.localName === 'tbl') tabela(c);
       }
       if (imagens) avisos.push('O arquivo tem ' + imagens + ' imagem(ns), que não foram importadas: adicione-as pelo bloco Imagem.');
-      return { titulo: titulo, blocos: cb.fim(), avisos: avisos };
+      return { titulo: titulo, subtitulo: subtitulo, blocos: cb.fim(), avisos: avisos };
     });
   }
 
@@ -173,6 +174,7 @@
       if (/^#{1,6}\s/.test(t)) { fecha(); cb.par('#' + t.replace(/^#+/, '#').replace(/^#(?!#)/, '##')); continue; }
       // linha curta, sem pontuação final, isolada por linhas em branco = subtítulo
       var ant = i === 0 || !linhas[i - 1].trim(), dep = i + 1 >= linhas.length || !linhas[i + 1].trim();
+      if (/^(subt[ií]tulo|palavras[\s-]*chave)\s*:/i.test(t)) { fecha(); cb.par(t); continue; }
       if (ant && dep && t.length <= 90 && !/[.;:,]$/.test(t) && !/^[-*•]\s/.test(t)) { fecha(); cb.par('## ' + t); continue; }
       if (/^[-*•]\s/.test(t)) { fecha(); cb.par('- ' + t.replace(/^[-*•]\s+/, '')); continue; }
       par.push(t);
@@ -275,6 +277,25 @@
     });
   }
 
+  // procura nos textos as linhas "Subtítulo: ..." e "Palavras-chave: ..." e as tira do corpo
+  function extrairMeta(r) {
+    var sub = r.subtitulo || '', pal = '';
+    var reS = /^\**\s*subt[ií]tulo\s*\**\s*:\s*\**\s*(.+?)\s*$/i, reP = /^\**\s*palavras[\s-]*chave\s*\**\s*:\s*\**\s*(.+?)\s*$/i;
+    r.blocos = r.blocos.map(function (b) {
+      if (b.tipo !== 'texto') return b;
+      var partes = b.texto.split(/\n{2,}/).filter(function (par) {
+        var t = par.trim(), m;
+        if (!pal && (m = reP.exec(t))) { pal = m[1]; return false; }
+        if (!sub && (m = reS.exec(t))) { sub = m[1].replace(/\*+/g, ''); return false; }
+        return true;
+      });
+      return { tipo: 'texto', texto: partes.join('\n\n') };
+    }).filter(function (b) { return b.tipo !== 'texto' || b.texto.trim(); });
+    r.subtitulo = sub.slice(0, 500);
+    r.palavras = pal.replace(/\*+/g, '').split(/\s*[;·|]\s*|\s*,\s*/).map(function (x) { return x.replace(/\.$/, '').trim(); }).filter(Boolean).slice(0, 12).join('; ');
+    return r;
+  }
+
   // ---------- entrada
   window.ImportarDoc = {
     ler: function (arq) {
@@ -286,7 +307,7 @@
         if (/\.(txt|md)$/.test(nome)) return lerTxt(buf);
         if (/\.doc$/.test(nome)) throw new Error('O formato .doc antigo não é aceito: salve o arquivo como .docx no Word e envie de novo.');
         throw new Error('Formato não aceito. Envie um arquivo DOCX, TXT ou PDF.');
-      }).then(function (r) { r.avisos = r.avisos || []; if (!r.blocos.length) throw new Error('O arquivo não tem texto para importar.'); return r; });
+      }).then(extrairMeta).then(function (r) { r.avisos = r.avisos || []; if (!r.blocos.length) throw new Error('O arquivo não tem texto para importar.'); return r; });
     },
   };
 })();

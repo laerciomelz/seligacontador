@@ -859,7 +859,7 @@
 
   var noticiaAtualId = null;
   // importa um arquivo (DOCX, TXT, PDF, MD) e transforma em blocos da notícia; as tabelas viram blocos "Tabela"
-  function botaoImportar(campoTitulo, editor) {
+  function botaoImportar(campoTitulo, editor, campos) {
     var inp = h('input', { type: 'file', accept: '.docx,.txt,.md,.pdf', class: 'oculto' });
     var info = h('div', { class: 'oculto' });
     var btn = h('button', { class: 'btn sec', type: 'button', title: 'Subir um arquivo DOCX, TXT ou PDF e transformar o conteúdo no texto da notícia', onclick: function () { inp.click(); } }, '📄 Importar arquivo (DOCX, TXT, PDF)');
@@ -871,8 +871,11 @@
       carregar.then(function () { return window.ImportarDoc.ler(arq); }).then(function (r) {
         editor().importar(r.blocos);
         if (r.titulo && !campoTitulo.value.trim()) campoTitulo.value = r.titulo;
+        var preenchidos = [r.titulo ? 'título' : null];
+        if (r.subtitulo && !campos.subtitulo.value.trim()) { campos.subtitulo.value = r.subtitulo; preenchidos.push('subtítulo'); }
+        if (r.palavras && !campos.palavras_chave.value.trim()) { campos.palavras_chave.value = r.palavras; preenchidos.push('palavras-chave'); }
         var nt = r.blocos.filter(function (b) { return b.tipo === 'tabela'; }).length;
-        aviso(info, 'Arquivo lido: ' + r.blocos.length + ' bloco(s)' + (nt ? ', ' + nt + ' tabela(s)' : '') + '. Revise o texto e as tabelas antes de enviar.' + (r.avisos.length ? ' ' + r.avisos.join(' ') : ''), 'ok');
+        aviso(info, 'Arquivo lido: ' + r.blocos.length + ' bloco(s)' + (preenchidos.filter(Boolean).length ? ', campos preenchidos: ' + preenchidos.filter(Boolean).join(', ') : '') + (nt ? ', ' + nt + ' tabela(s)' : '') + '. Revise o texto e as tabelas antes de enviar.' + (r.avisos.length ? ' ' + r.avisos.join(' ') : ''), 'ok');
       }).catch(function (e) { aviso(info, e.message || String(e), 'erro'); }).then(function () { btn.disabled = false; btn.textContent = '📄 Importar arquivo (DOCX, TXT, PDF)'; });
     });
     return h('div', {}, [btn, inp, info]);
@@ -981,7 +984,7 @@
           h('div', {}, colDir),
         ]),
         declIA ? declIA.el : null,
-        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), ro ? null : botaoImportar(f.titulo, function () { return blocos; }), blocos.el]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), ro ? null : botaoImportar(f.titulo, function () { return blocos; }, f), blocos.el]),
       ]);
       var conteudo = h('div', {}, [faixas, corpo, msg]);
       var acoes = [];
@@ -1118,6 +1121,8 @@
       '',
       'FORMATO DO ARQUIVO .DOCX (o site lê estes elementos e os converte automaticamente)',
       '- Título da matéria na primeira linha, com o estilo "Título" do Word, sem numeração.',
+      '- Logo abaixo do título: o subtítulo (uma frase de até 150 caracteres que complete o título), com o estilo "Subtítulo" do Word.',
+      '- Em seguida, uma linha no formato "Palavras-chave: termo 1; termo 2; termo 3" (de 4 a 7 termos, separados por ponto e vírgula, sem ponto final).',
       '- Abertura: um parágrafo de entrada, sem cabeçalho, que responda à pergunta do título e destaque em negrito a ideia principal.',
       '- Seções com o estilo "Título 1" (e subseções, se necessário, com "Título 2"), com títulos curtos e informativos. Nunca simule título só com negrito ou tamanho de letra.',
       '- Parágrafos curtos, em estilo "Normal". Para destaques use negrito ou itálico; para links use hiperlink do Word.',
