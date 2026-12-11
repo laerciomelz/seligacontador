@@ -321,6 +321,11 @@ export function renderBlocos(blocos) {
     if (b.tipo === 'documento' && validDriveId(b.drive_id))
       return `<p class="bloco-doc"><a class="botao sec" href="https://drive.google.com/file/d/${b.drive_id}/view" target="_blank" rel="noopener noreferrer">${esc(b.titulo || 'Abrir documento')}</a></p>`;
     if (b.tipo === 'citacao') return `<blockquote class="bloco-citacao"><p>${esc(b.texto).replace(/\n/g, '<br>')}</p>${b.autor ? `<cite>${esc(b.autor)}</cite>` : ''}</blockquote>`;
+    if (b.tipo === 'cartoes') {
+      const ok = (l) => /^\/p\/\d+$/.test(l) || /^https?:\/\//i.test(l);
+      const its = (b.itens || []).filter((i) => i && i.titulo && ok(i.link || ''));
+      return `<div class="cartoes">${its.map((i) => `<a class="cartao" href="${esc(i.link)}"${i.link.startsWith('/') ? '' : ' target="_blank" rel="noopener noreferrer"'}><strong>${esc(i.titulo)}</strong><span>${esc(i.resumo || '')}</span><em>Abrir →</em></a>`).join('')}</div>`;
+    }
     if (b.tipo === 'botao' && /^https?:\/\//i.test(b.url || ''))
       return `<p class="bloco-botao"><a class="botao" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.rotulo || 'Saiba mais')}</a></p>`;
     return '';

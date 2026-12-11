@@ -170,3 +170,10 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 
 .autor-cab{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:8px}.autor-texto{flex:1;min-width:0}.autor-texto .titulo-pagina{margin-top:0}.autor-foto{width:120px;height:120px;border-radius:50%;object-fit:cover;border:1px solid var(--lin,#ddd)}.autor-bio{max-width:62ch;margin:6px 0 0;line-height:1.5}
 @media(max-width:520px){.autor-foto{width:84px;height:84px}}
+
+.cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:18px 0}
+.cartao{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--lin);border-radius:12px;padding:16px 18px;color:var(--fg);text-decoration:none;border-top:3px solid var(--acc)}
+.cartao:hover{border-color:var(--pri);transform:translateY(-2px)}
+.cartao strong{font-size:1.05rem;color:var(--pri)}
+.cartao span{font-size:.9rem;line-height:1.45;opacity:.85;flex:1}
+.cartao em{font-style:normal;font-weight:600;font-size:.85rem}

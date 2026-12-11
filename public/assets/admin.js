@@ -538,8 +538,14 @@
       var ur = h('input', { type: 'text', placeholder: 'https://...', value: b.url || '' });
       return blocoCasca('Botão', [ro, ur], c, function () { return { tipo: 'botao', rotulo: ro.value, url: ur.value }; });
     },
+    cartoes: function (b, c) {
+      var tx = h('textarea', { rows: 8, placeholder: 'Um cartão por linha: Título | Resumo | /p/3 ou https://...', value: (b.itens || []).map(function (i) { return [i.titulo, i.resumo, i.link].join(' | '); }).join('\n') });
+      return blocoCasca('Cartões', [tx], c, function () {
+        return { tipo: 'cartoes', itens: tx.value.split('\n').map(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); return { titulo: p[0] || '', resumo: p[1] || '', link: p[2] || '' }; }).filter(function (i) { return i.titulo && i.link; }) };
+      });
+    },
   };
-  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão' };
+  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões' };
 
   function editorBlocos(iniciais) {
     var lista = h('div');
