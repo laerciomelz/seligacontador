@@ -103,7 +103,8 @@ async function lancarCreditos(q, nid) {
     let autores = nomes.length ? await q(`select id, perfis from usuarios where ativo and ${SEM_ACENTO('trim(nome)')} = any($1::text[]) order by array_position($1::text[], ${SEM_ACENTO('trim(nome)')})`, [nomes]) : [];
     if (!autores.length && n.criado_por) autores = [{ id: n.criado_por, perfis: n.perfis_autor }];
     // há um só crédito de autor por matéria (índice único): vale o primeiro autor citado que tenha perfil de creditação
-    const a1 = autores.find((a) => eh(a.perfis, ...cfg.perfis_autor));
+    // Coordenador não recebe créditos (usa o índice XP)
+    const a1 = autores.find((a) => eh(a.perfis, ...cfg.perfis_autor) && !eh(a.perfis, 'Coordenador'));
     if (a1)
       await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'autor',$4) on conflict do nothing`, [a1.id, n.id, n.titulo, cfg.autor]);
   }
