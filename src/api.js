@@ -3,6 +3,7 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId } from './render.js';
 import { converterTabelas } from './tabelas.js';
+import { listarImagens } from './drive.js';
 
 export const PERFIS = ['Coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
 
@@ -387,9 +388,12 @@ export async function api(request, env, url, q) {
 
   // ---------- imagens da pasta do Drive
   if (m[0] === 'drive' && metodo === 'GET') {
-    if (!env.GOOGLE_API_KEY) return json({ erro: 'GOOGLE_API_KEY não configurada: cole o link ou ID do arquivo do Drive.' }, 501);
-    const pasta = driveId(url.searchParams.get('pasta') || env.DRIVE_FOLDER_ID || '');
+    const pasta = driveId(url.searchParams.get('pasta') || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
     if (!validDriveId(pasta)) return json({ erro: 'Informe o link ou ID da pasta do Drive.' }, 400);
+    if (env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN) {
+      try { return json(await listarImagens(env, pasta)); } catch (e) { return json({ erro: 'Apps Script: ' + e.message }, 502); }
+    }
+    if (!env.GOOGLE_API_KEY) return json({ erro: 'Configure GDRIVE_APPS_URL e GDRIVE_APPS_TOKEN (Apps Script) ou GOOGLE_API_KEY; ou cole o link/ID do arquivo do Drive.' }, 501);
     const g = new URL('https://www.googleapis.com/drive/v3/files');
     g.searchParams.set('q', `'${pasta}' in parents and mimeType contains 'image/' and trashed = false`);
     g.searchParams.set('fields', 'files(id,name,createdTime)');

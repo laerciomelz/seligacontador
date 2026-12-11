@@ -73,3 +73,11 @@ export async function baixarArquivo(env, id) {
   const token = await tokenDrive(env);
   return fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { authorization: `Bearer ${token}` } });
 }
+
+// Lista as imagens de uma pasta pelo Apps Script (sem GOOGLE_API_KEY). Devolve [{id,name,createdTime}].
+export async function listarImagens(env, pasta) {
+  const r = await fetch(env.GDRIVE_APPS_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: env.GDRIVE_APPS_TOKEN, acao: 'listar', pasta }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !Array.isArray(j.arquivos)) throw new Error(j.erro || 'Apps Script não respondeu.');
+  return j.arquivos;
+}
