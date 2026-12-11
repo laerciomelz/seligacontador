@@ -363,6 +363,15 @@ export async function api(request, env, url, q) {
         return json({ ok: true, drive_id: fid, arquivo: `${nome}.jpg` });
       } catch (e) { return json({ erro: e.message }, 502); }
     }
+    // pesquisa em qualquer campo da matéria (título, subtítulo, palavras-chave, texto, autoria, fotos, legendas, seção, situação, datas, observações, autor, endereço, número)
+    if (metodo === 'GET' && m[1] === 'busca') {
+      const termo = t(url.searchParams.get('q'), 120);
+      if (!termo) return json([]);
+      const filtro = editor ? '' : lider ? `and (n.criado_por = $2 or (n.status = 'enviada' and n.criado_por in (select id from usuarios where lider_id = $2)))` : 'and n.criado_por = $2';
+      const campos = `concat_ws(' ', n.id::text, n.slug, n.titulo, n.subtitulo, n.palavras_chave, n.categoria, n.autoria_texto, n.autoria_fotos, n.status, n.obs_revisao, n.imagem_legenda, n.blocos::text, u.nome, to_char(n.publicada_em at time zone 'America/Cuiaba', 'DD/MM/YYYY HH24:MI'), to_char(n.criado_em at time zone 'America/Cuiaba', 'DD/MM/YYYY HH24:MI'), case when n.destaque then 'destaque' end)`;
+      const rows = await q(`select n.id from noticias n left join usuarios u on u.id = n.criado_por where ${SEM_ACENTO(campos)} like '%' || ${SEM_ACENTO('$1')} || '%' ${filtro} limit 1000`, editor ? [termo] : [termo, u.id]);
+      return json(rows.map((r) => Number(r.id)));
+    }
     if (metodo === 'GET' && !m[1]) {
       const filtro = editor ? '' : lider ? `where n.criado_por = $1 or (n.status = 'enviada' and n.criado_por in (select id from usuarios where lider_id = $1))` : 'where n.criado_por = $1';
       const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por, n.autoria_texto, n.categoria, (select round(avg(a.nota)::numeric, 2)::float8 from avaliacoes a where a.noticia_id = n.id) media, (select count(*)::int from avaliacoes a where a.noticia_id = n.id) votos, (select coalesce(sum(a.nota), 0)::int from avaliacoes a where a.noticia_id = n.id) estrelas_soma from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
