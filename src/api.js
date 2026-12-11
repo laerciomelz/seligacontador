@@ -4,7 +4,7 @@ import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
 import { APPS_SCRIPT } from './appsscript.js';
-import { sincronizarFotos, pastaImagens } from './fotos.js';
+import { sincronizarFotos, pastaImagens, normNome } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado, enviarEmail } from './drive.js';
 
 export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor'];
@@ -661,6 +661,42 @@ export async function api(request, env, url, q) {
       await q('delete from usuarios where id = $1', [id]);
       return json({ ok: true });
     }
+  }
+
+  // ---------- TCC: trabalhos e emissor de documentos (Coordenador vê tudo; Professor vê os que orienta ou em que é membro)
+  if (m[0] === 'tcc') {
+    const x = exige('Professor'); if (x) return x;
+    const meu = normNome(u.nome);
+    const mesmoNome = (n) => { const k = normNome(n); return !!k && (k === meu || (meu && k.split(' ')[0] === meu.split(' ')[0] && k.split(' ').pop() === meu.split(' ').pop())); };
+    const visivel = (t) => u.perfis.includes('Coordenador') || [t.orientador, t.membro1, t.membro2, t.coorientador].some(mesmoNome);
+    const campos = 'id, fase, status, aluno, orientador, membro1, membro2, coorientador, titulo, sem_qualificacao, sem_defesa, data_qualificacao, data_banca, horario, sala';
+    if (m[1] === 'trabalhos' && metodo === 'GET') {
+      return json((await q(`select ${campos} from tcc_trabalhos order by fase, aluno`)).filter(visivel));
+    }
+    if (m[1] === 'modelos' && metodo === 'GET') return json(await q('select id, nome, tipo, fase from tcc_modelos order by id'));
+    if (m[1] === 'emitir' && metodo === 'POST') {
+      const b = await corpo();
+      const [tr] = await q('select * from tcc_trabalhos where id = $1', [parseInt(b.trabalho_id, 10) || 0]);
+      const [mo] = await q('select * from tcc_modelos where id = $1', [String(b.modelo_id || '')]);
+      if (!tr || !mo || !visivel(tr)) return json({ erro: 'Trabalho ou modelo não encontrado.' }, 404);
+      const par = Object.fromEntries((await q('select chave, valor from tcc_parametros')).map((r) => [r.chave, r.valor]));
+      const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      const hoje = new Date(Date.now() - 4 * 3600 * 1000);
+      const dataExtenso = `${hoje.getUTCDate()} de ${MESES[hoje.getUTCMonth()]} de ${hoje.getUTCFullYear()}`;
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const v = {
+        INSTITUICAO: par.INSTITUICAO, NOME_CURSO: par.NOME_CURSO, COORDENADOR_CURSO: par.COORDENADOR_CURSO, CIDADE: par.CIDADE, RESOLUCAO: par.RESOLUCAO,
+        ORIENTADOR: tr.orientador, ALUNO: tr.aluno, MATRICULA: tr.matricula, TITULO: tr.titulo, COORIENTADOR: tr.coorientador || 'não há',
+        SEMESTRE: tr.sem_defesa || tr.sem_qualificacao || tr.inicio, MEMBRO1: tr.membro1, MEMBRO2: tr.membro2,
+        DATA_DEFESA: tr.data_banca, HORARIO: tr.horario, SALA: tr.sala, DATA_EXTENSO: dataExtenso,
+        NOTA: t(b.nota, 10), DECLARANTE: t(b.declarante, 120),
+      };
+      const faltando = new Set();
+      const html = mo.html.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, k) => { const val = String(v[k] == null ? '' : v[k]).trim(); if (!val) { faltando.add(k); return '________'; } return esc(val); });
+      await q('insert into tcc_documentos (trabalho_id, modelo_id, aluno, tipo, usuario_id) values ($1,$2,$3,$4,$5)', [tr.id, mo.id, tr.aluno, mo.tipo, u.id]);
+      return json({ html, titulo: `${mo.tipo} - ${tr.aluno}`, faltando: [...faltando] });
+    }
+    return json({ erro: 'Rota não encontrada' }, 404);
   }
 
   // ---------- imagens da pasta do Drive

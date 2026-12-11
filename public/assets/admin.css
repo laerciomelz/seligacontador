@@ -110,3 +110,13 @@ th.ord:hover{color:var(--pri,#be185d)}
 .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:16px}
 .faixa-visao .btn{background:#fff;color:#7c2d12;border-color:#fff}
 textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;white-space:pre}
+
+.doc{background:#fff;color:#000;padding:28px 34px;font-family:Georgia,'Times New Roman',serif;line-height:1.55;margin-top:10px}
+.doc .c{text-align:center}.doc .j{text-align:justify}.doc .d{text-align:right}.doc .ass{margin-top:44px}
+@media print{
+  body.imprimindo>:not(.modal){display:none!important}
+  body.imprimindo .modal{position:static;background:none;padding:0;display:block}
+  body.imprimindo .modal>div{border:0;padding:0;max-height:none;width:auto;overflow:visible;background:#fff}
+  body.imprimindo .nao-imprimir{display:none!important}
+  body.imprimindo .doc{padding:0;margin:0}
+}

@@ -127,6 +127,8 @@
       (pode('Imprensa') || autorRole()) ? link('noticias', 'Notícias', true) : null,
       (tem('Líder') || tem('Coordenador')) ? link('revisao', 'Revisão', true) : null,
       pode('Publicações') ? link('paginas', 'Páginas Dinâmicas', true) : null,
+      pode('Professor') ? h('div', { class: 'grupo' }, 'Curso') : null,
+      pode('Professor') ? link('tcc', 'TCC: documentos', true) : null,
       (autorRole() && !tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
       (autorRole() && !tem('Coordenador')) ? link('creditos', 'Meus créditos', true) : null,
       tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
@@ -892,6 +894,51 @@
     carregar();
   }
 
+  // ---------- TCC: emissor de documentos (Coordenador e Professor)
+  function telaTcc() {
+    var corpo = h('div'); casca('tcc', 'TCC: emissor de documentos', corpo);
+    var msg = h('div', { class: 'oculto' });
+    var nota = h('input', { type: 'text', placeholder: 'Nota final (ata)' }), decl = h('input', { type: 'text', placeholder: 'Nome do declarante (declaração de banca)' });
+    var busca = h('input', { type: 'search', placeholder: 'Buscar por acadêmico, orientador ou título' });
+    var fase = h('select', {}, [h('option', { value: '' }, 'Todas as fases'), h('option', { value: 'TCC 1' }, 'TCC 1'), h('option', { value: 'TCC 2' }, 'TCC 2')]);
+    var sit = h('select', {}, [h('option', { value: '' }, 'Todas as situações'), h('option', { value: 'Ativo' }, 'Ativo'), h('option', { value: 'Aprovado' }, 'Aprovado'), h('option', { value: 'Inativo' }, 'Inativo'), h('option', { value: 'Desistente' }, 'Desistente')]);
+    var lista = h('div'), dados = [], modelos = [];
+    function abrir(t, mo) {
+      api('POST', 'tcc/emitir', { trabalho_id: t.id, modelo_id: mo.id, nota: nota.value, declarante: decl.value }).then(function (r) {
+        var doc = h('div', { class: 'doc' }); doc.innerHTML = r.html;
+        var fecha = function () { m.remove(); };
+        var m = modal([
+          h('div', { class: 'nao-imprimir' }, [r.faltando.length ? h('p', { class: 'msg erro' }, 'Campos sem dado (aparecem como ________): ' + r.faltando.join(', ') + '. Complete no cadastro ou preencha à mão.') : null,
+            h('p', {}, [h('button', { class: 'btn', type: 'button', onclick: function () {
+              document.body.classList.add('imprimindo'); var t0 = document.title; document.title = r.titulo;
+              setTimeout(function () { window.print(); document.body.classList.remove('imprimindo'); document.title = t0; }, 50);
+            } }, 'Imprimir / salvar em PDF'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: fecha }, 'Fechar')])]), doc]);
+      }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+    }
+    function desenhar() {
+      var q = busca.value.toLowerCase();
+      var vis = dados.filter(function (t) {
+        return (!fase.value || t.fase === fase.value) && (!sit.value || t.status === sit.value) &&
+          (!q || [t.aluno, t.orientador, t.membro1, t.membro2, t.titulo].join(' ').toLowerCase().indexOf(q) >= 0);
+      });
+      lista.replaceChildren(h('p', { class: 'dica' }, vis.length + ' de ' + dados.length + ' trabalho(s)'), h('table', {}, [
+        h('thead', {}, h('tr', {}, ['Acadêmico', 'Fase', 'Situação', 'Orientador', 'Banca', 'Gerar documento'].map(function (x) { return h('th', {}, x); }))),
+        h('tbody', {}, vis.map(function (t) {
+          return h('tr', {}, [h('td', {}, [h('b', {}, t.aluno), t.titulo ? h('div', { class: 'dica' }, t.titulo) : null]), h('td', {}, t.fase || '—'), h('td', {}, t.status || '—'),
+            h('td', {}, t.orientador || '—'), h('td', {}, [t.membro1, t.membro2].filter(Boolean).join('; ') || '—'),
+            h('td', { class: 'acoes' }, modelos.filter(function (mo) { return !mo.fase || mo.fase === t.fase; }).map(function (mo) {
+              return h('button', { class: 'btn sec mini', type: 'button', title: mo.nome, onclick: function () { abrir(t, mo); } }, mo.tipo || mo.nome);
+            }))]);
+        }))]));
+    }
+    [busca, nota, decl].forEach(function (i) { i.addEventListener('input', desenhar); });
+    [fase, sit].forEach(function (i) { i.addEventListener('change', desenhar); });
+    corpo.append(h('p', { class: 'dica' }, 'Escolha o trabalho e o documento. O modelo é preenchido com os dados do cadastro e abre para imprimir ou salvar em PDF. Coordenadores veem todos os trabalhos; professores veem os que orientam ou em que participam da banca.'),
+      msg, h('div', { class: 'barra' }, [busca, fase, sit]), h('div', { class: 'barra' }, [nota, decl]), lista);
+    Promise.all([api('GET', 'tcc/trabalhos'), api('GET', 'tcc/modelos')]).then(function (r) { dados = r[0]; modelos = r[1]; desenhar(); })
+      .catch(function (e) { aviso(msg, e.message, 'erro'); });
+  }
+
   // ---------- configurações gerais (só Coordenador)
   function telaConfiguracoes() {
     var corpo = h('div');
@@ -1219,6 +1266,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
+    if (r[0] === 'tcc' && pode('Professor')) return telaTcc();
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
