@@ -46,6 +46,22 @@
   function pode(perfil) { return tem('Coordenador') || tem(perfil); }
   function aviso(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + (tipo || 'ok'); }
   function limparAviso(el) { el.textContent = ''; el.className = 'oculto'; }
+  // progresso em relação às metas configuradas (créditos e matérias validadas)
+  function progressoMeta(r, cfg) {
+    var pct = function (v, m) { return m > 0 ? Math.round((100 * v) / m) : null; };
+    var pc = pct(r.saldo, cfg.meta_creditos), pm = pct(r.validadas, cfg.meta_materias);
+    var partes = [];
+    if (pc !== null) partes.push(pc + '% dos créditos (' + String(r.saldo).replace('.', ',') + '/' + String(cfg.meta_creditos).replace('.', ',') + ')');
+    if (pm !== null) partes.push(pm + '% das matérias (' + r.validadas + '/' + cfg.meta_materias + ')');
+    var base = pc !== null ? pc : pm;
+    return { pc: pc, pm: pm, base: base, texto: partes.length ? partes.join(' · ') : '—' };
+  }
+  function celulaMeta(r, cfg) {
+    var m = progressoMeta(r, cfg);
+    if (m.base === null) return h('span', {}, '—');
+    return h('span', { class: 'meta-cel' }, [h('progress', { max: 100, value: Math.min(100, m.base) }), h('span', { class: 'dica' }, m.texto)]);
+  }
+
   function duracao(seg) { seg = Math.round(seg || 0); if (seg < 60) return seg ? seg + ' s' : '—'; var m = Math.floor(seg / 60), hh = Math.floor(m / 60); return hh ? hh + ' h ' + (m % 60) + ' min' : m + ' min'; }
   function fmt(iso) { return iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Cuiaba' }) : '—'; }
   function paraLocal(iso) {
@@ -192,7 +208,7 @@
         );
         if (tem('Coordenador')) Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
           var rows = res[0], cfg = res[1];
-          var meta = function (r) { var p = []; if (cfg.meta_materias > 0) p.push(r.validadas + '/' + cfg.meta_materias + ' matérias'); if (cfg.meta_creditos > 0) p.push(String(r.saldo).replace('.', ',') + '/' + String(cfg.meta_creditos).replace('.', ',') + ' créditos'); return p.length ? p.join(' · ') : '—'; };
+          var meta = function (r) { return celulaMeta(r, cfg); };
           var cre = rows.filter(function (r) { return r.perfis.indexOf('Creditante') >= 0 || r.perfis.indexOf('Líder') >= 0; });
           var ativos = cre.filter(function (r) { return r.ativo; }).length;
           var tot = cre.reduce(function (s, r) { return s + r.saldo; }, 0), lanc = cre.reduce(function (s, r) { return s + r.lancamentos; }, 0);
@@ -807,11 +823,12 @@
       }).catch(falha);
     } else if (coord) {
       var lista = h('div');
-      api('GET', 'creditos').then(function (rows) {
+      Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
+        var rows = res[0], cfgC = res[1];
         lista.replaceChildren(h('table', {}, [
-          h('thead', {}, h('tr', {}, ['Nome', 'E-mail', 'Perfil', 'Lançamentos', 'Saldo', ''].map(function (c) { return h('th', {}, c); }))),
-          h('tbody', {}, rows.length ? rows.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.email), h('td', {}, r.perfis.filter(function (p) { return p === 'Líder' || p === 'Creditante'; }).join(', ')), h('td', {}, r.lancamentos), h('td', {}, num(r.saldo)),
-            h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); }) : h('tr', {}, h('td', { colspan: 6 }, 'Nenhum Creditante ou Líder cadastrado.'))),
+          h('thead', {}, h('tr', {}, ['Nome', 'E-mail', 'Perfil', 'Lançamentos', 'Saldo', 'Progresso da meta', ''].map(function (c) { return h('th', {}, c); }))),
+          h('tbody', {}, rows.length ? rows.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.email), h('td', {}, r.perfis.filter(function (p) { return p === 'Líder' || p === 'Creditante'; }).join(', ')), h('td', {}, r.lancamentos), h('td', {}, num(r.saldo)), h('td', {}, celulaMeta(r, cfgC)),
+            h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); }) : h('tr', {}, h('td', { colspan: 7 }, 'Nenhum Creditante ou Líder cadastrado.'))),
         ]));
       }).catch(falha);
       corpo.replaceChildren(
