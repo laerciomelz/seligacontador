@@ -277,6 +277,21 @@ export async function api(request, env, url, q) {
     const [alvo] = await q('select id, nome from usuarios where id = $1', [id]);
     return alvo ? salvarFoto(alvo, await corpo()) : json({ erro: 'Não encontrado' }, 404);
   }
+  // define só o líder (arrastar e soltar no organograma); null tira o usuário da equipe
+  if (m[0] === 'usuarios' && id && m[2] === 'lider' && metodo === 'PUT') {
+    const x = exige(); if (x) return x;
+    const b = await corpo();
+    const liderId = b.lider_id === '' || b.lider_id == null ? null : parseInt(b.lider_id, 10);
+    if (liderId !== null) {
+      if (!Number.isInteger(liderId) || liderId === id) return json({ erro: 'Líder inválido.' }, 400);
+      if (!(await q(`select 1 from usuarios where id = $1 and ativo and ('Líder' = any(perfis) or 'Coordenador' = any(perfis) or 'Vice-coordenador' = any(perfis))`, [liderId])).length) return json({ erro: 'O líder escolhido precisa estar ativo e ter o perfil Líder, Vice-coordenador ou Coordenador.' }, 400);
+      // evita ciclo: o novo líder não pode ser liderado, direta ou indiretamente, por este usuário
+      const [ciclo] = await q(`with recursive c as (select id, lider_id from usuarios where id = $1 union select u.id, u.lider_id from usuarios u join c on c.lider_id = u.id) select 1 x from c where id = $2`, [liderId, id]);
+      if (ciclo) return json({ erro: 'Essa escolha criaria um ciclo na hierarquia.' }, 400);
+    }
+    const r = await q('update usuarios set lider_id = $2 where id = $1 returning id, nome, lider_id', [id, liderId]);
+    return r.length ? json(r[0]) : json({ erro: 'Não encontrado' }, 404);
+  }
   if (m[0] === 'usuarios' && id && m[2] === 'bio' && metodo === 'PUT') {
     const x = exige(); if (x) return x;
     const r = await q('update usuarios set bio = $2 where id = $1 returning id', [id, t((await corpo()).bio, 800) || null]);

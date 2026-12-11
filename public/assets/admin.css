@@ -158,3 +158,4 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
 .marca{display:flex;align-items:center;gap:8px}.marca img{flex:0 0 auto;border-radius:4px}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.6}
 .org-cx .qtd{font-style:normal;font-size:.78em;color:var(--pri);margin-top:2px}.membro{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left}.membro .qtd{font-style:normal;font-size:.9em;color:var(--pri);flex:0 0 auto}.total-equipe{padding:5px 8px;font-size:.78em;font-weight:700;text-align:center;color:var(--pri);border-top:1px solid var(--lin);background:var(--card);border-radius:0 0 8px 8px}
+.membro[draggable=true]{cursor:grab}.arrastando{opacity:.4}.alvo{outline:3px dashed var(--pri);outline-offset:3px;border-radius:8px}
