@@ -124,3 +124,5 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
 }
 
 .rolagem{overflow-x:auto}.caixa th.c,.caixa td.c{text-align:center}
+
+.perfil-topo{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}.perfil-topo .caixa{flex:0 0 auto;max-width:340px}.perfil-id{flex:1 1 220px;min-width:200px}.perfil-id h2{margin:8px 0 4px}

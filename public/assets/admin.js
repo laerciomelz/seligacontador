@@ -352,7 +352,8 @@
           h('table', {}, [h('thead', {}, h('tr', {}, ['Data', 'Matéria', 'Papel', 'Créditos'].map(function (x) { return h('th', {}, x); }))),
             h('tbody', {}, cre.extrato.length ? cre.extrato.map(function (x) { return h('tr', {}, [h('td', {}, fmt(x.criado_em)), h('td', {}, x.noticia_titulo || '—'), h('td', {}, rotP[x.papel] || x.papel), h('td', {}, nm(x.valor))]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Nenhum crédito lançado ainda.')))])]);
       }
-      corpo.replaceChildren.apply(corpo, [cartoes, painelRev, xpBox, h('div', { class: 'duas' }, [caixaFoto, caixaDados]), extBox, tabela].filter(Boolean));
+      var topo = h('div', { class: 'perfil-topo' }, [caixaFoto, h('div', { class: 'perfil-id' }, [h('h2', {}, p.nome), h('p', { class: 'dica' }, (p.perfis || []).join(' · ')), p.lider_nome ? h('p', { class: 'dica' }, 'Líder: ' + p.lider_nome) : null].filter(Boolean))]);
+      corpo.replaceChildren.apply(corpo, [topo, cartoes, painelRev, xpBox, caixaDados, extBox, tabela].filter(Boolean));
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 
