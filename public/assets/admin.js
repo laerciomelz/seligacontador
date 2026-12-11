@@ -444,7 +444,7 @@
       montar(n);
       f.titulo.value = n.titulo || ''; f.subtitulo.value = n.subtitulo || ''; f.palavras_chave.value = n.palavras_chave || '';
       f.autoria_texto.value = n.autoria_texto || (id || ehEditor ? '' : eu.nome); f.autoria_fotos.value = n.autoria_fotos || '';
-      f.publicado.checked = n.status === 'publicada'; f.destaque.checked = !!n.destaque; f.data.value = paraLocal(n.publicada_em);
+      f.publicado.checked = n.status === 'publicada'; f.destaque.checked = !!n.destaque; f.data.value = paraLocal(n.publicada_em || new Date().toISOString());
       atual.slug = n.slug || ''; slug.inp.value = n.slug || '';
       return carregarCategorias(n.categoria || '');
     }).catch(function (e) { raiz.textContent = e.message; });
