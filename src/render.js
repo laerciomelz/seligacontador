@@ -165,6 +165,7 @@ ${ogImg ? `<meta property="og:image" content="${esc(ogImg)}">` : ''}
 ${publishedTime ? `<meta property="article:published_time" content="${esc(publishedTime)}">` : ''}
 <meta name="twitter:card" content="${ogImg ? 'summary_large_image' : 'summary'}">
 <script src="/assets/site.js"></script>
+${env.GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(env.GA_ID)}"></script><script src="/assets/ga.js" data-id="${esc(env.GA_ID)}"></script>` : ''}
 <link rel="stylesheet" href="/assets/site.css">
 ${extraHead}
 </head>

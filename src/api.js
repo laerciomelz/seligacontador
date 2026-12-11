@@ -315,6 +315,7 @@ export async function api(request, env, url, q) {
       const mc = (await q(`select valor from configuracoes where chave = 'manutencao'`))[0];
       return {
         manutencao: mc ? mc.valor === '1' : env.MANUTENCAO === '1',
+        ga_id: ((await q(`select valor from configuracoes where chave = 'ga_id'`))[0] || {}).valor || '',
         pasta_imagens: c ? c.valor : '', pasta_padrao: env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '',
         apps_editor: env.APPS_SCRIPT_EDITOR || '', apps_script: !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN), google_api_key: !!env.GOOGLE_API_KEY, conta_servico: !!env.GDRIVE_SA_JSON,
       };
@@ -324,6 +325,12 @@ export async function api(request, env, url, q) {
       const b = await corpo();
       if (typeof b.manutencao === 'boolean') {
         await q(`insert into configuracoes (chave, valor) values ('manutencao', $1) on conflict (chave) do update set valor = excluded.valor`, [b.manutencao ? '1' : '0']);
+        return json(await estado());
+      }
+      if (typeof b.ga_id === 'string') {
+        const id = b.ga_id.trim().toUpperCase();
+        if (id && !/^G-[A-Z0-9]{4,14}$/.test(id)) return json({ erro: 'ID inválido. Use o ID de métricas do GA4, no formato G-XXXXXXXXXX.' }, 400);
+        await q(`insert into configuracoes (chave, valor) values ('ga_id', $1) on conflict (chave) do update set valor = excluded.valor`, [id]);
         return json(await estado());
       }
       const pasta = b.pasta_imagens ? driveId(String(b.pasta_imagens)) : '';

@@ -9,7 +9,9 @@ const POR_PAGINA = 12;
 const LARGURAS = [400, 800, 1200, 1600];
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|monitor|curl|wget|headless|uptime/i;
 
-const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const GOOGLE = 'https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com';
+const CSP_ADMIN = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = `default-src 'self'; img-src 'self' data: ${GOOGLE}; style-src 'self'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' ${GOOGLE}; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 
 const html = (body, status = 200, cache = 'public, max-age=60, s-maxage=300', extra = {}) =>
   new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache, 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', ...extra } });
@@ -90,7 +92,7 @@ export default {
       if (pathname === '/admin' || pathname === '/admin/') {
         const r = await env.ASSETS.fetch(new Request(new URL('/admin/', url), request));
         const h = new Headers(r.headers);
-        h.set('x-robots-tag', 'noindex'); h.set('content-security-policy', CSP); h.set('cache-control', 'no-store');
+        h.set('x-robots-tag', 'noindex'); h.set('content-security-policy', CSP_ADMIN); h.set('cache-control', 'no-store');
         return new Response(r.body, { status: r.status, headers: h });
       }
 
@@ -121,7 +123,12 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405 });
 
       let manut = env.MANUTENCAO === '1';
-      try { const [c] = await q(`select valor from configuracoes where chave = 'manutencao'`); if (c) manut = c.valor === '1'; } catch (e) { /* mantém o valor padrão */ }
+      try {
+        for (const c of await q(`select chave, valor from configuracoes where chave in ('manutencao', 'ga_id')`)) {
+          if (c.chave === 'manutencao') manut = c.valor === '1';
+          if (c.chave === 'ga_id' && /^G-[A-Z0-9]{4,14}$/.test(c.valor)) env = { ...env, GA_ID: c.valor }; // Google Analytics (opcional)
+        }
+      } catch (e) { /* mantém o valor padrão */ }
       if (manut && pathname !== '/robots.txt')
         return new Response(pageManutencao(env), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '3600', 'cache-control': 'no-store', 'content-security-policy': CSP } });
 

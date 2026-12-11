@@ -709,7 +709,8 @@
     api('GET', 'configuracoes/geral').then(function (c) {
       var pasta = h('input', { type: 'text', value: c.pasta_imagens, placeholder: c.pasta_padrao ? 'Vazio = ' + c.pasta_padrao : 'Link ou ID da pasta do Drive' });
       var sim = function (v) { return v ? 'configurado' : 'não configurado'; };
-      var msgM = h('div', { class: 'oculto' });
+      var msgM = h('div', { class: 'oculto' }), msgGa = h('div', { class: 'oculto' });
+      var gaId = h('input', { type: 'text', value: c.ga_id || '', placeholder: 'G-XXXXXXXXXX' });
       var estado = h('b', {}, c.manutencao ? 'FORA DO AR (em manutenção)' : 'NO AR');
       var botaoM = h('button', { class: c.manutencao ? 'btn' : 'btn perigo', onclick: function () {
         var novo = !c.manutencao;
@@ -725,6 +726,14 @@
           h('p', {}, ['Agora o site está: ', estado]),
           h('p', { class: 'dica' }, 'Fora do ar, os visitantes veem a tela de manutenção. O painel de administração continua acessível.'),
           h('p', {}, botaoM), msgM]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Google Analytics'),
+          h('label', {}, 'ID de métricas do GA4'), gaId,
+          h('p', { class: 'dica' }, 'Formato G-XXXXXXXXXX (Google Analytics › Administrador › Fluxos de dados › seu site). Vazio = Analytics desligado. Vale só para o site público, não para o painel.'),
+          h('p', {}, h('button', { class: 'btn', onclick: function () {
+            api('PUT', 'configuracoes/geral', { ga_id: gaId.value })
+              .then(function (r) { gaId.value = r.ga_id; aviso(msgGa, r.ga_id ? 'Analytics ativado.' : 'Analytics desligado.', 'ok'); })
+              .catch(function (e) { aviso(msgGa, e.message, 'erro'); });
+          } }, 'Salvar')), msgGa]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Pasta do Drive para imagens'),
           h('label', {}, 'Pasta usada no seletor de imagens das matérias'), pasta,
           h('p', { class: 'dica' }, 'Cole o link ou o ID da pasta. Deixe vazio para usar a pasta padrão do site.'),
