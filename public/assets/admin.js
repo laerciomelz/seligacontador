@@ -1537,8 +1537,8 @@
         h('p', { class: 'dica' }, 'Total do site: ' + qtd(Object.keys(rows.reduce(function (a, r) { (r.pub || []).forEach(function (i) { a[i] = 1; }); return a; }, {})).length) + '. Uma matéria com mais de um autor conta para cada autor, mas só uma vez no total da equipe.'),
         h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro.'),
         raizes.length ? h('div', { class: 'org' }, arvore(raizes)) : h('p', { class: 'dica' }, 'Nenhum usuário tem função definida ainda. Edite um usuário e preencha "Função no organograma".'),
-        soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('div', { class: 'equipe solta' }, soltos.map(function (y) {
-          return h('button', { type: 'button', class: 'membro', onclick: abrir(y) }, y.nome);
+        soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('p', { class: 'dica' }, 'Número ao lado do nome = matérias publicadas.'), h('div', { class: 'equipe solta' }, soltos.map(function (y) {
+          return h('button', { type: 'button', class: 'membro', title: y.andamento ? y.andamento + ' em andamento' : '', onclick: abrir(y) }, [h('span', {}, y.nome), h('em', { class: 'qtd' }, String((y.pub || []).length))]);
         }))]) : null].filter(Boolean));
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
