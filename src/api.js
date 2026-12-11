@@ -287,7 +287,7 @@ export async function api(request, env, url, q) {
 
   // ---------- categorias
   if (m[0] === 'categorias') {
-    if (metodo === 'GET') return json(await q('select id, nome from categorias order by nome'));
+    if (metodo === 'GET') return json(await q('select c.id, c.nome, (select count(*)::int from noticias n where n.categoria = c.nome) as materias from categorias c order by c.nome'));
     const x = exige('Imprensa'); if (x) return x;
     if (metodo === 'POST') {
       const nome = t((await corpo()).nome, 60);
@@ -305,6 +305,14 @@ export async function api(request, env, url, q) {
         await q('update noticias set categoria = $2 where categoria = $1', [antes.nome, nome]);
         return json({ ok: true, nome });
       });
+    }
+    if (metodo === 'DELETE' && id) {
+      const [c] = await q('select nome from categorias where id = $1', [id]);
+      if (!c) return json({ erro: 'Não encontrada' }, 404);
+      const [{ n }] = await q('select count(*)::int n from noticias where categoria = $1', [c.nome]);
+      if (n) return json({ erro: `Há ${n} matéria(s) nesta categoria. Renomeie-a ou mude as matérias antes de excluir.` }, 400);
+      await q('delete from categorias where id = $1', [id]);
+      return json({ ok: true });
     }
   }
 

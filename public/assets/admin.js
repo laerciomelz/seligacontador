@@ -958,6 +958,34 @@
   }
 
   // ---------- índice XP
+  // categorias das matérias (Configurações): listar, renomear, criar e excluir as vazias
+  function caixaCategorias() {
+    var msgC = h('div', { class: 'oculto' }), lista = h('div'), novo = h('input', { type: 'text', placeholder: 'Nome da nova categoria', maxlength: 60 });
+    function carregar() {
+      api('GET', 'categorias').then(function (cs) {
+        lista.replaceChildren.apply(lista, cs.map(function (c) {
+          var nm = h('input', { type: 'text', value: c.nome, maxlength: 60 });
+          return h('div', { class: 'barra' }, [nm, h('span', { class: 'dica' }, c.materias + ' matéria(s)'),
+            h('button', { class: 'btn sec mini', type: 'button', onclick: function () {
+              var v = nm.value.trim(); if (!v || v === c.nome) return;
+              api('PUT', 'categorias/' + c.id, { nome: v }).then(function () { aviso(msgC, 'Renomeada. As ' + c.materias + ' matéria(s) foram atualizadas.', 'ok'); carregar(); }).catch(function (e) { aviso(msgC, e.message, 'erro'); });
+            } }, 'Salvar nome'),
+            h('button', { class: 'btn sec mini', type: 'button', disabled: c.materias > 0, title: c.materias ? 'Só categorias sem matérias podem ser excluídas' : 'Excluir', onclick: function () {
+              if (!confirm('Excluir a categoria "' + c.nome + '"?')) return;
+              api('DELETE', 'categorias/' + c.id).then(function () { carregar(); }).catch(function (e) { aviso(msgC, e.message, 'erro'); });
+            } }, 'Excluir')]);
+        }));
+      }).catch(function (e) { aviso(msgC, e.message, 'erro'); });
+    }
+    carregar();
+    return h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Categorias das matérias'), lista,
+      h('div', { class: 'barra' }, [novo, h('button', { class: 'btn', type: 'button', onclick: function () {
+        if (!novo.value.trim()) return;
+        api('POST', 'categorias', { nome: novo.value }).then(function () { novo.value = ''; aviso(msgC, 'Categoria criada.', 'ok'); carregar(); }).catch(function (e) { aviso(msgC, e.message, 'erro'); });
+      } }, 'Adicionar categoria')]),
+      h('p', { class: 'dica' }, 'Renomear atualiza todas as matérias da categoria. A Imprensa também pode criar e renomear dentro da matéria.'), msgC]);
+  }
+
   // pesos do índice XP (ficam em Configurações; só o Coordenador altera)
   function caixaPesosXp() {
     var msgX = h('div', { class: 'oculto' }), pm = h('input', { type: 'number', min: 0 }), ps = h('input', { type: 'number', min: 0 }), pa = h('input', { type: 'number', min: 0 });
@@ -1171,6 +1199,7 @@
               .then(function (r) { gaId.value = r.ga_id; aviso(msgGa, r.ga_id ? 'Analytics ativado.' : 'Analytics desligado.', 'ok'); })
               .catch(function (e) { aviso(msgGa, e.message, 'erro'); });
           } }, 'Salvar')), msgGa]),
+        caixaCategorias(),
         caixaPesosXp(),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Pasta do Drive para imagens'),
           h('label', {}, 'Pasta usada no seletor de imagens das matérias'), pasta,
