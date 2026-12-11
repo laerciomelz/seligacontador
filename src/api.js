@@ -708,6 +708,7 @@ export async function api(request, env, url, q) {
   if (m[0] === 'usuarios') {
     const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
     if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso, u.meta_materias, u.lider_id, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome,
+      (u.foto_drive_id is not null and u.foto_drive_id <> '') as tem_foto, (u.bio is not null and btrim(u.bio) <> '') as tem_bio,
       (select count(*) from acessos a where a.usuario_id = u.id)::int as acessos,
       (select coalesce(sum(extract(epoch from a.fim - a.inicio)), 0)::int from acessos a where a.usuario_id = u.id) as segundos,
       (select max(a.fim) from acessos a where a.usuario_id = u.id) as ultima_atividade

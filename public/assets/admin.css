@@ -162,3 +162,4 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .solta-lista{display:flex;flex-direction:column;gap:6px;max-width:640px}.solta-linha{display:flex;gap:10px;align-items:center}.solta-linha .btn{flex:0 0 auto}.solta-linha .membro{flex:1 1 55%;border:1px solid var(--lin);border-radius:6px;padding:6px 10px}.solta-linha select{flex:1 1 45%}
 .aviso-inicial{border-left:3px solid var(--pri);padding-left:10px;margin-top:14px}.aviso-inicial:empty{display:none}
 .caixa tr.grp td{background:var(--card2,rgba(127,127,127,.15));font-weight:700;padding:6px 8px}
+.nome-ic{display:inline-flex;align-items:center;gap:4px}.nome-ic .ic{display:inline-block;width:1.3em;text-align:center}

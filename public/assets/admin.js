@@ -1687,7 +1687,12 @@
     if (r[0] === 'usuarios' && tem('Coordenador')) {
       if (novo || id) return telaUsuario(id);
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
-        { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
+        { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', ord: function (x) { return x.nome; }, f: function (x) {
+          return h('span', { class: 'nome-ic' }, [
+            h('span', { class: 'ic' + (x.tem_foto ? '' : ' off'), title: x.tem_foto ? 'Tem foto gravada' : 'Sem foto' }, x.tem_foto ? '👤' : ''),
+            h('span', { class: 'ic' + (x.tem_bio ? '' : ' off'), title: x.tem_bio ? 'Tem biografia gravada' : 'Sem biografia' }, x.tem_bio ? '📄' : ''),
+            x.nome + (x.ativo ? '' : ' (inativo)')]);
+        } },
         { rotulo: 'Líder (revisor)', f: function (x) { return x.lider_nome || '—'; } },
         { rotulo: 'Meta (matérias)', f: function (x) { return x.meta_materias == null ? '—' : String(x.meta_materias); }, ord: function (x) { return x.meta_materias == null ? '' : x.meta_materias; } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
