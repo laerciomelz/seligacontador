@@ -134,7 +134,6 @@
       tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
       tem('Coordenador') ? link('organograma', 'Organograma', true) : null,
-      tem('Coordenador') ? link('acessos', 'Acesso aos menus', true) : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
@@ -1118,8 +1117,6 @@
       } }, 'Salvar acessos')), msgA]);
   }
 
-  function telaAcessos() { casca('acessos', 'Acesso aos menus', caixaAcesso()); }
-
   // categorias das matérias (Configurações): listar, renomear, criar e excluir as vazias
   function caixaCategorias() {
     var msgC = h('div', { class: 'oculto' }), lista = h('div'), novo = h('input', { type: 'text', placeholder: 'Nome da nova categoria', maxlength: 60 });
@@ -1323,16 +1320,26 @@
 
   // ---------- configurações gerais (só Coordenador)
   function telaConfiguracoes(guiaInicial) {
-    var corpo = h('div'), painelEvo = h('div', { class: 'oculto' }), evoCarregado = false;
-    var gGeral = h('button', { type: 'button', class: 'guia ativa' }, 'Geral'), gEvo = h('button', { type: 'button', class: 'guia' }, 'Evoluir');
+    var corpo = h('div');
+    // guias: Geral (conteúdo abaixo), Acesso aos menus e Evoluir; as duas últimas carregam ao abrir
+    var GUIAS = [
+      { id: 'geral', rotulo: 'Geral', painel: corpo },
+      { id: 'acessos', rotulo: 'Acesso aos menus', painel: h('div', { class: 'oculto' }), montar: function (el) { el.appendChild(caixaAcesso()); } },
+      { id: 'evoluir', rotulo: 'Evoluir', painel: h('div', { class: 'oculto' }), montar: telaEvoluir },
+    ];
+    GUIAS.forEach(function (g) {
+      g.botao = h('button', { type: 'button', class: 'guia' }, g.rotulo);
+      g.botao.addEventListener('click', function () { mostrarGuia(g.id); });
+    });
     function mostrarGuia(qual) {
-      gGeral.className = 'guia' + (qual === 'geral' ? ' ativa' : ''); gEvo.className = 'guia' + (qual === 'evoluir' ? ' ativa' : '');
-      corpo.hidden = qual !== 'geral'; painelEvo.className = qual === 'evoluir' ? '' : 'oculto';
-      if (qual === 'evoluir' && !evoCarregado) { evoCarregado = true; telaEvoluir(painelEvo); }
+      GUIAS.forEach(function (g) {
+        g.botao.className = 'guia' + (g.id === qual ? ' ativa' : '');
+        if (g.id === 'geral') corpo.hidden = qual !== 'geral'; else g.painel.className = g.id === qual ? '' : 'oculto';
+        if (g.id === qual && g.montar && !g.pronto) { g.pronto = true; g.montar(g.painel); }
+      });
     }
-    gGeral.addEventListener('click', function () { mostrarGuia('geral'); }); gEvo.addEventListener('click', function () { mostrarGuia('evoluir'); });
-    casca('configuracoes', 'Configurações', h('div', {}, [h('div', { class: 'guias' }, [gGeral, gEvo]), corpo, painelEvo]));
-    if (guiaInicial === 'evoluir') mostrarGuia('evoluir');
+    casca('configuracoes', 'Configurações', h('div', {}, [h('div', { class: 'guias' }, GUIAS.map(function (g) { return g.botao; })), corpo].concat(GUIAS.slice(1).map(function (g) { return g.painel; }))));
+    mostrarGuia(guiaInicial || 'geral');
     var msg = h('div', { class: 'oculto' });
     api('GET', 'configuracoes/geral').then(function (c) {
       var pasta = h('input', { type: 'text', value: c.pasta_imagens, placeholder: c.pasta_padrao ? 'Vazio = ' + c.pasta_padrao : 'Link ou ID da pasta do Drive' });
@@ -1413,8 +1420,6 @@
             h('li', {}, 'Clique em Deploy para salvar. Só uma implantação nova no Apps Script muda a URL.'),
             h('li', {}, 'Teste: abra uma matéria e clique em Listar imagens; as imagens da pasta devem aparecer.')
           ])]),
-        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Acesso aos menus'),
-          h('p', {}, h('a', { href: '#/acessos' }, 'Escolher quais menus cada tipo de usuário vê ›'))]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
           h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
       );
@@ -1837,7 +1842,7 @@
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
     if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma();
-    if (r[0] === 'acessos' && tem('Coordenador')) return telaAcessos();
+    if (r[0] === 'acessos' && tem('Coordenador')) return telaConfiguracoes('acessos');
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaConfiguracoes('evoluir');
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
