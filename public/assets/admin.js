@@ -124,8 +124,6 @@
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
       link('', 'Início'),
-      h('div', { class: 'grupo' }, 'Minha conta'),
-      link('perfil', 'Meu perfil', true),
       (area('noticias') || area('paginas') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
       (area('noticias') || area('escrever')) ? link('noticias', 'Notícias', true) : null,
       area('revisao') ? link('revisao', 'Revisão', true) : null,
@@ -142,7 +140,7 @@
     var lateral = h('aside', { class: 'lateral' }, [
       h('div', { class: 'marca' }, 'Se Liga Contador'), nav,
       h('div', { class: 'rodape-lat' }, [
-        h('span', { class: 'quem', title: eu.email }, eu.nome),
+        h('a', { class: 'quem' + (ativo === 'perfil' ? ' ativo' : ''), href: '#/perfil', title: 'Abrir meu perfil (' + eu.email + ')' }, eu.nome),
         h('button', { class: 'icone', type: 'button', title: 'Trocar minha senha', onclick: trocarSenha }, '🔑'),
         tema,
         h('button', { class: 'icone', type: 'button', title: 'Sair', onclick: function () {

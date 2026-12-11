@@ -150,3 +150,4 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
 .membro:last-child{border-bottom:0}
 .inativo{opacity:.55;text-decoration:line-through}
 .equipe.solta{flex-direction:row;flex-wrap:wrap;gap:6px}.equipe.solta .membro{border:1px solid var(--lin);border-radius:6px}
+.rodape-lat a.quem{text-decoration:none;cursor:pointer}.rodape-lat a.quem:hover,.rodape-lat a.quem.ativo{color:var(--pri);text-decoration:underline}
