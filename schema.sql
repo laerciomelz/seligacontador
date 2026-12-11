@@ -40,3 +40,4 @@ create table if not exists sugestoes(id serial primary key, usuario_id int refer
 create table if not exists melhorias(id serial primary key, titulo text not null, descricao text, sugestao_id int references sugestoes(id) on delete set null, criado_em timestamptz not null default now());
 create table if not exists acessos(id bigserial primary key, usuario_id int not null references usuarios(id) on delete cascade, inicio timestamptz not null default now(), fim timestamptz not null default now(), ultima_pagina text);
 create index if not exists acessos_usuario_fim on acessos(usuario_id, fim desc);
+alter table usuarios add column if not exists meta_materias int check (meta_materias is null or (meta_materias >= 0 and meta_materias <= 1000));

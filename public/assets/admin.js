@@ -49,10 +49,14 @@
   // progresso em relação às metas configuradas (créditos e matérias validadas)
   function progressoMeta(r, cfg) {
     var pct = function (v, m) { return m > 0 ? Math.round((100 * v) / m) : null; };
-    var pc = pct(r.saldo, cfg.meta_creditos), pm = pct(r.validadas, cfg.meta_materias);
+    // meta individual (matérias) tem prioridade; os créditos da meta = matérias × valor do autor
+    var temInd = r.meta_materias != null;
+    var metaM = temInd ? r.meta_materias : cfg.meta_materias;
+    var metaC = temInd && cfg.autor > 0 ? r.meta_materias * cfg.autor : cfg.meta_creditos;
+    var pc = pct(r.saldo, metaC), pm = pct(r.validadas, metaM);
     var partes = [];
-    if (pc !== null) partes.push(pc + '% dos créditos (' + String(r.saldo).replace('.', ',') + '/' + String(cfg.meta_creditos).replace('.', ',') + ')');
-    if (pm !== null) partes.push(pm + '% das matérias (' + r.validadas + '/' + cfg.meta_materias + ')');
+    if (pm !== null) partes.push(pm + '% das matérias (' + r.validadas + '/' + metaM + ')');
+    if (pc !== null) partes.push(pc + '% dos créditos (' + String(r.saldo).replace('.', ',') + '/' + String(metaC).replace('.', ',') + ')');
     var base = pc !== null ? pc : pm;
     return { pc: pc, pm: pm, base: base, texto: partes.length ? partes.join(' · ') : '—' };
   }
@@ -882,6 +886,7 @@
   function telaUsuario(id) {
     var nome = h('input', { type: 'text' }), email = h('input', { type: 'email' }), senha = h('input', { type: 'password', autocomplete: 'new-password' });
     var ativo = h('input', { type: 'checkbox', checked: true });
+    var meta = h('input', { type: 'number', min: 0, max: 1000, step: 1, placeholder: 'Sem meta individual' });
     var perfis = PERFIS.map(function (p) { return { p: p, i: h('input', { type: 'checkbox' }) }; });
     var msg = h('div', { class: 'oculto' });
     function montar() {
@@ -890,6 +895,8 @@
         h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
         h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
         h('p', { class: 'dica' }, 'Coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
+        h('label', {}, 'Meta individual (matérias validadas)'), meta,
+        h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),
         h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Ativo'), h('span', {}, 'Usuário inativo não consegue entrar')]), ativo]),
         msg,
         h('div', { class: 'linha' }, [
@@ -899,11 +906,11 @@
       ]));
     }
     function salvar() {
-      var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
+      var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
       api(id ? 'PUT' : 'POST', 'usuarios' + (id ? '/' + id : ''), corpo).then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
     (id ? api('GET', 'usuarios/' + id) : Promise.resolve({ perfis: ['Imprensa'], ativo: true })).then(function (u) {
-      montar(); nome.value = u.nome || ''; email.value = u.email || ''; ativo.checked = u.ativo !== false;
+      montar(); nome.value = u.nome || ''; email.value = u.email || ''; meta.value = u.meta_materias == null ? '' : u.meta_materias; ativo.checked = u.ativo !== false;
       perfis.forEach(function (x) { x.i.checked = (u.perfis || []).indexOf(x.p) >= 0; });
     }).catch(function (e) { raiz.textContent = e.message; });
   }
@@ -967,6 +974,7 @@
       if (novo || id) return telaUsuario(id);
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
+        { rotulo: 'Meta (matérias)', f: function (x) { return x.meta_materias == null ? '—' : String(x.meta_materias); }, ord: function (x) { return x.meta_materias == null ? '' : x.meta_materias; } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
         { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
         { rotulo: 'Tempo de uso', f: function (x) { return duracao(x.segundos); }, ord: function (x) { return x.segundos || 0; } },

@@ -297,7 +297,7 @@ export async function api(request, env, url, q) {
       const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [p.id]);
       return json({ usuario: p, saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
     }
-    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos,
+    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.meta_materias, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos,
       (select count(*)::int from noticias n where n.criado_por = u.id and n.status in ('enviada','aprovada','publicada')) enviadas,
       (select count(*)::int from noticias n where n.criado_por = u.id and n.status in ('aprovada','publicada')) validadas
       from usuarios u left join creditos c on c.usuario_id = u.id
@@ -415,13 +415,13 @@ export async function api(request, env, url, q) {
 
   if (m[0] === 'usuarios') {
     const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
-    if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso,
+    if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso, u.meta_materias,
       (select count(*) from acessos a where a.usuario_id = u.id)::int as acessos,
       (select coalesce(sum(extract(epoch from a.fim - a.inicio)), 0)::int from acessos a where a.usuario_id = u.id) as segundos,
       (select max(a.fim) from acessos a where a.usuario_id = u.id) as ultima_atividade
       from usuarios u order by u.id`));
     if (metodo === 'GET' && id) {
-      const [r] = await q('select id, nome, email, perfis, ativo from usuarios where id = $1', [id]);
+      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias from usuarios where id = $1', [id]);
       return r ? json(r) : json({ erro: 'Não encontrado' }, 404);
     }
     if (metodo === 'POST' && id && m[2] === 'ativo') {
@@ -439,17 +439,19 @@ export async function api(request, env, url, q) {
       const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
       const perfis = PERFIS.filter((p) => Array.isArray(b.perfis) && b.perfis.includes(p));
       const ativo = b.ativo !== false;
+      const mm = b.meta_materias === '' || b.meta_materias == null ? null : Math.round(Number(b.meta_materias));
+      if (mm !== null && !(mm >= 0 && mm <= 1000)) return json({ erro: 'A meta de matérias deve ser um número entre 0 e 1000.' }, 400);
       if (!nome || !emailOk(email)) return json({ erro: 'Informe nome e e-mail válido.' }, 400);
       if (metodo === 'POST' && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
       if (metodo === 'PUT' && senha && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
       return comUnico(async () => {
         if (metodo === 'POST') {
-          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo) values ($1,$2,$3,$4,$5) returning id', [nome, email, await hashSenha(senha), perfis, ativo]);
+          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo, meta_materias) values ($1,$2,$3,$4,$5,$6) returning id', [nome, email, await hashSenha(senha), perfis, ativo, mm]);
           return json(r, 201);
         }
         if (id === u.id && (!ativo || !perfis.includes('Coordenador'))) return json({ erro: 'Você não pode remover seu próprio acesso de Coordenador nem se desativar.' }, 400);
         if ((!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
-        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5 where id=$1 returning id', [id, nome, email, perfis, ativo]);
+        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6 where id=$1 returning id', [id, nome, email, perfis, ativo, mm]);
         if (!r.length) return json({ erro: 'Não encontrado' }, 404);
         if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
         if (senha || !ativo) await q('delete from sessoes where usuario_id = $1', [id]);
