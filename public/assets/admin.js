@@ -533,19 +533,20 @@
     },
     imagem: function (b, c) {
       var lista = h('div');
-      function linha(id, leg) {
+      function linha(id, leg, fonte) {
         var di = h('input', { type: 'text', placeholder: 'Link ou ID do arquivo no Drive', value: id || '' });
         var le = h('input', { type: 'text', placeholder: 'Legenda', value: leg || '' });
+        var fo = h('input', { type: 'text', placeholder: 'Fonte da imagem (nome do autor ou link)', value: fonte || '' });
         var im = h('img', { alt: '' });
         function prev() { var x = driveId(di.value); if (/^[A-Za-z0-9_-]{10,80}$/.test(x)) im.src = '/img/' + x + '?w=400'; else im.removeAttribute('src'); }
         di.addEventListener('change', prev); prev();
-        var row = h('div', { class: 'img-item' }, [im, di, le, h('button', { class: 'icone', type: 'button', onclick: function () { row.remove(); } }, '×')]);
-        row._get = function () { return { drive_id: driveId(di.value), legenda: le.value }; };
+        var row = h('div', { class: 'img-item' }, [im, di, le, fo, h('button', { class: 'icone', type: 'button', onclick: function () { row.remove(); } }, '×')]);
+        row._get = function () { return { drive_id: driveId(di.value), legenda: le.value, fonte: fo.value }; };
         row._set = function (v) { di.value = v; prev(); };
         lista.appendChild(row);
         return row;
       }
-      (b.itens && b.itens.length ? b.itens : [{}]).forEach(function (i) { linha(i.drive_id, i.legenda); });
+      (b.itens && b.itens.length ? b.itens : [{}]).forEach(function (i) { linha(i.drive_id, i.legenda, i.fonte); });
       var msgUp = h('div', { class: 'oculto' }), arqUp = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, class: 'oculto' });
       function enviarArquivos(fs) {
         if (!noticiaAtualId) { aviso(msgUp, 'Salve a matéria como rascunho antes de enviar imagens: o nome do arquivo usa o número dela.', 'erro'); return; }

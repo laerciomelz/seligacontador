@@ -204,3 +204,5 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 .est-desce{color:#b91c1c;font-size:.85rem;font-weight:600}
 [data-tema=escuro] .est-sobe{color:#4ade80}
 [data-tema=escuro] .est-desce{color:#f87171}
+
+figure .fonte{display:block;color:var(--mut,#5b6672);font-size:.75rem;margin-top:2px}

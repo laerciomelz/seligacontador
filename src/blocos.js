@@ -29,7 +29,7 @@ export function limparBlocos(entrada) {
       if (texto.trim()) out.push({ tipo: 'texto', texto });
     } else if (b.tipo === 'imagem') {
       const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 40)
-        .map((i) => ({ drive_id: driveId(i?.drive_id), legenda: s(i?.legenda, 300) })).filter((i) => i.drive_id);
+        .map((i) => ({ drive_id: driveId(i?.drive_id), legenda: s(i?.legenda, 300), fonte: s(i?.fonte, 300) })).filter((i) => i.drive_id);
       if (itens.length) out.push({ tipo: 'imagem', itens });
     } else if (b.tipo === 'video') {
       const yt = ytId(b.url);
