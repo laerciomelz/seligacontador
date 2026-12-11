@@ -181,3 +181,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .ia-det{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 2px 22px;align-items:center}.ia-ferr{font-weight:400}.ia-det input[type=text]{max-width:260px}
 
 .rodape-foto{margin-top:14px;padding-top:12px;border-top:1px solid var(--lin)}
+
+/* botão desativado legível: fundo neutro e texto escuro (antes ficava texto branco sobre rosa claro) */
+.btn:disabled,.btn[disabled],.btn.sec:disabled{background:var(--card);color:var(--mut);border-color:var(--lin);cursor:not-allowed;opacity:1}
+/* a classe .mini das miniaturas de imagem pintava o fundo do botão pequeno com a cor do cartão: texto claro sobre fundo claro (tema claro) e escuro sobre escuro (tema escuro) */
+.btn.mini:not(.sec):not(.perigo){background:var(--pri);color:var(--pri-fg);border-color:var(--pri)}
+.btn.mini:disabled,.btn.mini[disabled]{background:var(--card);color:var(--mut);border-color:var(--lin)}
