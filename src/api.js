@@ -318,7 +318,7 @@ export async function api(request, env, url, q) {
       if (!['enviada', 'aprovada'].includes(n.status)) return { id: nid, ok: false, erro: 'Só matérias enviadas ou aprovadas podem ser publicadas.' };
       const bl = typeof n.blocos === 'string' ? JSON.parse(n.blocos) : n.blocos;
       if (!Array.isArray(bl) || !bl.length) return { id: nid, ok: false, erro: 'A matéria não tem conteúdo.' };
-      await q(`update noticias set status = 'publicada', publicada_em = coalesce(publicada_em, now()), atualizado_em = now() where id = $1`, [nid]);
+      await q(`update noticias set status = 'publicada', publicada_em = coalesce(publicada_em, now()), enviada_em = coalesce(enviada_em, now()), atualizado_em = now() where id = $1`, [nid]);
       await lancarCreditos(q, nid);
       return { id: nid, ok: true };
     };
@@ -377,7 +377,7 @@ export async function api(request, env, url, q) {
       if (n.status !== 'rascunho') return json({ erro: 'Só rascunhos podem ser enviados para revisão.' }, 400);
       const bl = typeof n.blocos === 'string' ? JSON.parse(n.blocos) : n.blocos;
       if (!Array.isArray(bl) || !bl.some((b) => b && b.tipo === 'texto' && String(b.texto || '').trim())) return json({ erro: 'A matéria ainda não tem conteúdo.' }, 400);
-      await q(`update noticias set status = 'enviada', atualizado_em = now() where id = $1`, [id]);
+      await q(`update noticias set status = 'enviada', enviada_em = now(), atualizado_em = now() where id = $1`, [id]);
       return json({ ok: true, status: 'enviada' });
     }
     if (metodo === 'POST' && id && (m[2] === 'aprovar' || m[2] === 'devolver')) {

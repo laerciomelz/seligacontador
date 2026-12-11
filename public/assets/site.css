@@ -193,3 +193,11 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 .sanfona summary{cursor:pointer;padding:13px 16px;font-weight:700;color:var(--pri)}
 .sanfona details[open] summary{border-bottom:1px solid var(--lin)}
 .sanfona details>div{padding:6px 18px 14px}
+
+.estatisticas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:20px 0}
+.est-card{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--borda,#d9dee7);border-radius:12px;background:var(--fundo-card,#fff)}
+.est-card b{font-size:2rem;line-height:1.1}
+.est-rot{font-size:.85rem;font-weight:600}
+.est-sub,.est-neutro{font-size:.8rem;opacity:.8}
+.est-sobe{color:#0a7a3d;font-size:.85rem;font-weight:600}
+.est-desce{color:#b3261e;font-size:.85rem;font-weight:600}

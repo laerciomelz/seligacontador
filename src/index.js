@@ -1,4 +1,5 @@
 import { comSlugs } from './autores.js';
+import { estatisticas } from './estatisticas.js';
 import { nuvemDe } from './nuvem.js';
 import { neon } from '@neondatabase/serverless';
 import { driveConfigurado, baixarArquivo } from './drive.js';
@@ -276,6 +277,11 @@ export default {
         if (!p) return html(page404(env, cats), 404);
         if (!porId) return new Response(null, { status: 301, headers: { location: `/p/${p.id}` } }); // endereço antigo (slug)
         registrar(ctx, q, request, pathname);
+        const bl = typeof p.blocos === 'string' ? JSON.parse(p.blocos) : p.blocos;
+        if (Array.isArray(bl) && bl.some((b) => b && b.tipo === 'estatisticas')) {
+          const dados = await estatisticas(q);
+          p.blocos = bl.map((b) => (b && b.tipo === 'estatisticas' ? { ...b, dados } : b));
+        }
         return html(pagePagina(env, { p, categorias: cats }));
       }
 

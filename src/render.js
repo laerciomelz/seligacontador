@@ -323,6 +323,15 @@ export function renderBlocos(blocos) {
     if (b.tipo === 'citacao') return `<blockquote class="bloco-citacao"><p>${esc(b.texto).replace(/\n/g, '<br>')}</p>${b.autor ? `<cite>${esc(b.autor)}</cite>` : ''}</blockquote>`;
     if (b.tipo === 'numeros')
       return `<div class="numeros">${(b.itens || []).filter((i) => i && i.valor && i.rotulo).map((i) => `<div class="numero"><b>${esc(i.valor)}</b><span>${esc(i.rotulo)}</span></div>`).join('')}</div>`;
+    if (b.tipo === 'estatisticas' && b.dados) {
+      const fmtN = (v) => (Number.isInteger(v) ? String(v) : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }));
+      const d = b.dados;
+      return `<div class="estatisticas">${d.itens.map((i) => {
+        const dif = i.anterior > 0 ? Math.round(((i.atual - i.anterior) / i.anterior) * 100) : null;
+        const comp = dif === null ? `<span class="est-neutro">sem base no semestre anterior</span>` : `<span class="${dif >= 0 ? 'est-sobe' : 'est-desce'}">${dif >= 0 ? '▲' : '▼'} ${Math.abs(dif)}% sobre ${esc(d.anterior)}</span>`;
+        return `<div class="est-card"><span class="est-rot">${esc(i.rotulo)}</span><b>${fmtN(i.total)}</b><span class="est-sub">${esc(d.semestre)}: ${fmtN(i.atual)} · ${esc(d.anterior)}: ${fmtN(i.anterior)}</span>${comp}</div>`;
+      }).join('')}</div>`;
+    }
     if (b.tipo === 'linha_tempo')
       return `<ol class="linha-tempo">${(b.itens || []).filter((i) => i && i.quando).map((i) => `<li><span class="lt-quando">${esc(i.quando)}</span>${i.titulo ? `<strong>${esc(i.titulo)}</strong>` : ''}${i.texto ? `<p>${esc(i.texto)}</p>` : ''}</li>`).join('')}</ol>`;
     if (b.tipo === 'sanfona')
