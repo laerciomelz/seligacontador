@@ -421,27 +421,39 @@
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
     var ga = h('a', { class: 'btn sec', href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer', title: 'Abrir o Google Analytics em outra aba (entre com a conta do Google que administra o site)' }, '📊 Google Analytics');
     casca('', 'Início', corpo, h('div', { class: 'linha' }, [ga, periodo]));
+    // guias do Início: Resumo, Mais vistas e, para o Coordenador, Ranking de XP e Créditos por Creditante
+    var guiaAtual = 'resumo';
+    function montarGuias(resumo, vistas) {
+      var xp = h('div'), cred = h('div');
+      var defs = [{ id: 'resumo', r: 'Resumo', p: resumo }, { id: 'vistas', r: 'Mais vistas', p: vistas }]
+        .concat(tem('Coordenador') ? [{ id: 'xp', r: 'Ranking de XP', p: xp }, { id: 'cred', r: 'Créditos por Creditante', p: cred }] : []);
+      var ir = function (id) { guiaAtual = id; defs.forEach(function (g) { g.b.className = 'guia' + (g.id === id ? ' ativa' : ''); g.p.hidden = g.id !== id; }); };
+      defs.forEach(function (g) { g.b = h('button', { type: 'button', class: 'guia', onclick: function () { ir(g.id); } }, g.r); });
+      corpo.replaceChildren.apply(corpo, [h('div', { class: 'guias' }, defs.map(function (g) { return g.b; }))].concat(defs.map(function (g) { return g.p; })));
+      ir(defs.some(function (g) { return g.id === guiaAtual; }) ? guiaAtual : 'resumo');
+      return { resumo: resumo, xp: xp, cred: cred };
+    }
     function carregar() {
       api('GET', 'dashboard?dias=' + periodo.value).then(function (d) {
         var c = function (t, n, s) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, s || '')]); };
-        corpo.replaceChildren(
-          h('div', { class: 'cartoes' }, [
+        var paineis = montarGuias(
+          h('div', {}, h('div', { class: 'cartoes' }, [
             c('Notícias', d.noticias, d.noticias_mes + ' no último mês'),
             c('Notícias publicadas', d.publicadas), c('Páginas dinâmicas', d.paginas), c('Visualizações', d.visualizacoes, 'sem contar robôs'),
-          ]),
+          ])),
           h('div', { class: 'caixa' }, [h('h2', {}, 'Páginas e matérias mais vistas'), h('p', { class: 'dica' }, 'Código: N = notícia, P = página dinâmica, S = seção, A = autor (número do cadastro).'), h('table', {}, [
             h('thead', {}, h('tr', {}, [h('th', {}, 'Código'), h('th', {}, 'Título'), h('th', {}, 'Autor'), h('th', {}, 'Visualizações')])),
             h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.ref || (r.noticia_id ? String(r.noticia_id) : r.caminho)), h('td', {}, r.titulo || (function () { try { return decodeURIComponent(r.caminho); } catch (e) { return r.caminho; } })()), h('td', {}, r.autoria || '—'), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Ainda não há visualizações.'))),
           ])])
         );
-        if (tem('Coordenador')) corpo.appendChild(caixaXp());
+        if (tem('Coordenador')) paineis.xp.appendChild(caixaXp());
         if (tem('Coordenador')) Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
           var rows = res[0], cfg = res[1];
           var meta = function (r) { return celulaMeta(r, cfg); };
           var cre = rows.filter(function (r) { return r.perfis.indexOf('Creditante') >= 0 || r.perfis.indexOf('Líder') >= 0; });
           var ativos = cre.filter(function (r) { return r.ativo; }).length;
           var tot = cre.reduce(function (s, r) { return s + r.saldo; }, 0), lanc = cre.reduce(function (s, r) { return s + r.lancamentos; }, 0);
-          corpo.appendChild(h('div', { class: 'caixa' }, [
+          paineis.cred.appendChild(h('div', { class: 'caixa' }, [
             h('h2', {}, 'Créditos por Creditante'),
             h('p', {}, ativos + ' ativo(s) de ' + cre.length + ' · ' + cre.reduce(function (s, r) { return s + r.enviadas; }, 0) + ' enviada(s) · ' + cre.reduce(function (s, r) { return s + r.validadas; }, 0) + ' validada(s) · ' + lanc + ' lançamento(s) · ' + String(tot).replace('.', ',') + ' crédito(s) no total'),
             h('table', {}, [
@@ -453,8 +465,8 @@
         }).catch(function () {});
         if (autorRole()) api('GET', 'creditos/meu').then(function (c) {
           var m = c.cfg ? progressoMeta({ saldo: c.saldo, validadas: c.validadas, meta_materias: c.meta_materias }, c.cfg) : { base: null };
-          corpo.insertBefore(h('div', { class: 'cartoes' }, h('div', { class: 'cartao' }, [h('div', { class: 't' }, 'Meus créditos'), h('div', { class: 'n' }, String(c.saldo).replace('.', ',')), h('div', { class: 't' }, c.extrato.length + ' lançamento(s) · ' + c.validadas + ' matéria(s) validada(s)'),
-            m.base === null ? null : h('div', { class: 'meta-cel' }, [h('progress', { max: 100, value: Math.min(100, m.base) }), h('span', { class: 't' }, 'Meta: ' + m.texto)])].filter(Boolean))), corpo.firstChild);
+          paineis.resumo.insertBefore(h('div', { class: 'cartoes' }, h('div', { class: 'cartao' }, [h('div', { class: 't' }, 'Meus créditos'), h('div', { class: 'n' }, String(c.saldo).replace('.', ',')), h('div', { class: 't' }, c.extrato.length + ' lançamento(s) · ' + c.validadas + ' matéria(s) validada(s)'),
+            m.base === null ? null : h('div', { class: 'meta-cel' }, [h('progress', { max: 100, value: Math.min(100, m.base) }), h('span', { class: 't' }, 'Meta: ' + m.texto)])].filter(Boolean))), paineis.resumo.firstChild);
         }).catch(function () {});
       }).catch(function (e) { aviso(corpo, e.message, 'erro'); });
     }
