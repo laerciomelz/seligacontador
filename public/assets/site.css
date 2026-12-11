@@ -152,3 +152,15 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 .nuvem .p3{font-size:1.5rem;color:var(--acc)}
 .nuvem .p4{font-size:1.95rem;color:var(--pri)}
 .nuvem .p5{font-size:2.5rem;color:var(--pri);font-weight:800}
+
+.avaliacao{max-width:740px;margin:40px auto 0;padding:22px;border:1px solid var(--borda,#2a2540);border-radius:14px;text-align:center}
+.avaliacao h2{font-size:1.15rem;margin:0 0 10px}
+.estrelas{display:inline-flex;gap:4px}
+.estrela{background:none;border:0;cursor:pointer;font-size:2.2rem;line-height:1;color:#5b5675;padding:2px 4px;transition:color .15s,transform .15s}
+.estrela.cheia{color:#f5b301}
+.estrelas:hover .estrela{color:#f5b301}
+.estrelas .estrela:hover~.estrela{color:#5b5675}
+.estrela:hover{transform:scale(1.15)}
+.estrela:focus-visible{outline:2px solid #ff4fa3;outline-offset:2px;border-radius:6px}
+.resumo-nota{margin:8px 0 0;opacity:.85}
+.aviso-nota{margin:8px 0 0;font-weight:600;color:#6fd58a}

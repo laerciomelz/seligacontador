@@ -28,6 +28,28 @@ async function categorias(q) {
   return r.map((x) => x.categoria);
 }
 
+// Avaliação dos leitores (1 a 5 estrelas): 1 voto por visitante e matéria, que pode ser alterado.
+// O visitante é um código embaralhado (hash com sal secreto) de IP + navegador; o IP em si não é guardado.
+async function avaliar(env, request, url, q, nid) {
+  const origem = request.headers.get('origin');
+  if (origem) { try { if (new URL(origem).host !== url.host) return new Response('Origem não permitida', { status: 403 }); } catch (e) { return new Response('Origem inválida', { status: 403 }); } }
+  const volta = (qs) => new Response(null, { status: 303, headers: { location: `/noticia/${nid}${qs}#avaliar`, 'cache-control': 'no-store' } });
+  let nota = 0;
+  try { nota = parseInt((await request.formData()).get('nota'), 10); } catch (e) { /* formulário inválido */ }
+  if (!(nota >= 1 && nota <= 5)) return volta('');
+  const [n] = await q(`select id from noticias where id = $1 and status = 'publicada' and publicada_em <= now()`, [nid]);
+  if (!n) return new Response('Not found', { status: 404 });
+  let [s] = await q(`select valor from configuracoes where chave = 'salt_avaliacao'`);
+  if (!s) {
+    await q(`insert into configuracoes (chave, valor) values ('salt_avaliacao', $1) on conflict do nothing`, [crypto.randomUUID() + crypto.randomUUID()]);
+    [s] = await q(`select valor from configuracoes where chave = 'salt_avaliacao'`);
+  }
+  const bruto = new TextEncoder().encode(`${s.valor}|${request.headers.get('cf-connecting-ip') || ''}|${request.headers.get('user-agent') || ''}`);
+  const visitante = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bruto))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+  await q(`insert into avaliacoes (noticia_id, visitante, nota) values ($1, $2, $3) on conflict (noticia_id, visitante) do update set nota = excluded.nota, atualizado_em = now()`, [nid, visitante, nota]);
+  return volta('?avaliou=1');
+}
+
 function registrar(ctx, q, request, caminho) {
   if (request.method !== 'GET' || BOT.test(request.headers.get('user-agent') || '')) return;
   ctx.waitUntil(q('insert into visualizacoes (caminho) values ($1)', [caminho.slice(0, 300)]).catch(() => {}));
@@ -119,6 +141,9 @@ export default {
         if (!p) return html(page404(env, cats), 404, 'no-store', noindex);
         return html(pagePagina(env, { p, categorias: cats }), 200, 'no-store', noindex);
       }
+
+      const ma0 = pathname.match(/^\/avaliar\/(\d+)$/);
+      if (ma0 && request.method === 'POST') return avaliar(env, request, url, q, parseInt(ma0[1], 10));
 
       if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405 });
 
@@ -228,7 +253,9 @@ export default {
         if (!n) return html(page404(env, cats), 404);
         if (!porId) return new Response(null, { status: 301, headers: { location: `/noticia/${n.id}` } }); // endereço antigo (slug)
         registrar(ctx, q, request, pathname);
-        return html(pageNoticia(env, { n, categorias: cats }));
+        const [aval] = await q('select coalesce(avg(nota), 0)::float8 media, count(*)::int total from avaliacoes where noticia_id = $1', [n.id]);
+        const avisoNota = url.searchParams.get('avaliou') === '1' ? 'Obrigado pela sua avaliação!' : '';
+        return html(pageNoticia(env, { n, categorias: cats, aval, aviso: avisoNota }), 200, avisoNota ? 'no-store' : undefined);
       }
 
       const mg = pathname.match(/^\/p\/([a-z0-9-]+)$/);

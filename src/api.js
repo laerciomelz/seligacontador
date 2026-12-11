@@ -187,7 +187,7 @@ export async function api(request, env, url, q) {
 
     if (metodo === 'GET' && !m[1]) {
       const filtro = editor ? '' : lider ? `where n.criado_por = $1 or n.status = 'enviada'` : 'where n.criado_por = $1';
-      const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por, n.autoria_texto, n.categoria from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
+      const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por, n.autoria_texto, n.categoria, (select round(avg(a.nota)::numeric, 2)::float8 from avaliacoes a where a.noticia_id = n.id) media, (select count(*)::int from avaliacoes a where a.noticia_id = n.id) votos from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
       const st = url.searchParams.get('status');
       const sts = st ? st.split(',') : null;
       return json(sts ? rows.filter((r) => sts.includes(r.status)) : rows);

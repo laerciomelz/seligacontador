@@ -949,6 +949,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); }, ord: function (x) { return x.publicada_em || ''; } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
+        { rotulo: 'Nota dos leitores', f: function (x) { return x.votos ? '★ ' + String(x.media).replace('.', ',') + ' (' + x.votos + ')' : '—'; }, ord: function (x) { return x.votos ? x.media : ''; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
         extras: function (x, recarregar, msg) {
           if (!pode('Imprensa') || x.status !== 'rascunho') return null;

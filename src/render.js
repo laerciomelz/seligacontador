@@ -323,7 +323,17 @@ export function renderBlocos(blocos) {
   }).join('\n');
 }
 
-export function pageNoticia(env, { n, categorias }) {
+function blocoAvaliacao(n, aval = {}, aviso = '') {
+  const total = aval.total || 0, media = aval.media || 0;
+  const cheia = Math.round(media);
+  const resumo = total ? `Nota média <b>${media.toFixed(1).replace('.', ',')}</b> de 5 · ${plural(total, 'avaliação', 'avaliações')}` : 'Seja o primeiro a avaliar esta matéria.';
+  const botoes = [1, 2, 3, 4, 5].map((i) => `<button type="submit" name="nota" value="${i}" class="estrela${i <= cheia ? ' cheia' : ''}" aria-label="${i} ${i === 1 ? 'estrela' : 'estrelas'}" title="${i} ${i === 1 ? 'estrela' : 'estrelas'}">★</button>`).join('');
+  return `<section class="avaliacao" id="avaliar"><h2>O que você achou desta matéria?</h2>
+<form method="post" action="/avaliar/${n.id}" class="estrelas">${botoes}</form>
+<p class="resumo-nota">${resumo}</p>${aviso ? `<p class="aviso-nota" role="status">${esc(aviso)}</p>` : ''}</section>`;
+}
+
+export function pageNoticia(env, { n, categorias, aval, aviso }) {
   const autoria = [n.autoria_texto ? `Texto: ${esc(n.autoria_texto)}` : '', n.autoria_fotos ? `Fotos: ${esc(n.autoria_fotos)}` : ''].filter(Boolean).join(' · ');
   const ld = {
     '@context': 'https://schema.org', '@type': 'NewsArticle', headline: n.titulo,
@@ -340,7 +350,8 @@ ${n.subtitulo ? `<p class="linha-fina">${esc(n.subtitulo)}</p>` : ''}
 <p class="meta">${autoria ? `${autoria} · ` : ''}<time datetime="${esc(new Date(n.publicada_em).toISOString())}">${esc(fmtDate(n.publicada_em))}</time></p>
 </header>
 <div class="texto">${renderBlocos(n.blocos)}</div>
-</article>`;
+</article>
+${blocoAvaliacao(n, aval, aviso)}`;
   return layout(env, {
     title: n.titulo, desc: n.subtitulo, keywords: n.palavras_chave, path: `/noticia/${n.id}`, type: 'article', body, categorias,
     image: n.imagem_drive_id ? imgUrl(n.imagem_drive_id, 1200) : '', publishedTime: new Date(n.publicada_em).toISOString(),
