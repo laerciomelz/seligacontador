@@ -62,14 +62,14 @@ function rss(env, itens) {
   const site = env.SITE_URL;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>${esc(env.SITE_NAME)}</title><link>${esc(site)}</link><description>Notícias para contadores e empresários</description><language>pt-BR</language>
-${itens.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noticia/${esc(n.slug)}</link><guid>${esc(site)}/noticia/${esc(n.slug)}</guid><pubDate>${new Date(n.publicada_em).toUTCString()}</pubDate><description>${esc(n.subtitulo)}</description></item>`).join('\n')}
+${itens.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noticia/${n.id}</link><guid>${esc(site)}/noticia/${n.id}</guid><pubDate>${new Date(n.publicada_em).toUTCString()}</pubDate><description>${esc(n.subtitulo)}</description></item>`).join('\n')}
 </channel></rss>`;
 }
 
 function sitemap(env, noticias, paginas, cats, autores = []) {
   const site = env.SITE_URL;
   const u = (loc, mod) => `<url><loc>${esc(site + loc)}</loc>${mod ? `<lastmod>${new Date(mod).toISOString()}</lastmod>` : ''}</url>`;
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${u('/noticias')}${u('/secoes')}${u('/autores')}${autores.map((a) => u(`/autor/${encodeURIComponent(a)}`)).join('')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.slug}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${u('/noticias')}${u('/secoes')}${u('/autores')}${autores.map((a) => u(`/autor/${encodeURIComponent(a)}`)).join('')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.id}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
 }
 
 const cacheNuvem = { v: null, t: 0 };
@@ -133,10 +133,10 @@ export default {
 
       const pub = `status = 'publicada' and publicada_em <= now()`;
 
-      if (pathname === '/rss.xml') return xml(rss(env, await q(`select slug, titulo, subtitulo, publicada_em from noticias where ${pub} order by publicada_em desc limit 30`)));
+      if (pathname === '/rss.xml') return xml(rss(env, await q(`select id, slug, titulo, subtitulo, publicada_em from noticias where ${pub} order by publicada_em desc limit 30`)));
       if (pathname === '/sitemap.xml') {
         const [ns, ps, cs, as] = await Promise.all([
-          q(`select slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
+          q(`select id, slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
           q(`select slug, atualizado_em from paginas where status = 'publicada' limit 5000`),
           categorias(q),
           q(`select distinct trim(a) autoria_texto from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> ''`),
@@ -146,12 +146,12 @@ export default {
 
       const cats = await categorias(q);
 
-      const CAMPOS = 'slug, titulo, subtitulo, categoria, autoria_texto, imagem_drive_id, imagem_legenda, publicada_em, destaque';
+      const CAMPOS = 'id, slug, titulo, subtitulo, categoria, autoria_texto, imagem_drive_id, imagem_legenda, publicada_em, destaque';
 
       if (pathname === '/') {
         const [dest] = await q(`select ${CAMPOS} from noticias where ${pub} order by destaque desc, publicada_em desc limit 1`);
         const [recentes, secoes, autores, [{ n: total }]] = await Promise.all([
-          q(`select ${CAMPOS} from noticias where ${pub} and ($1::text is null or slug <> $1) order by publicada_em desc limit 6`, [dest ? dest.slug : null]),
+          q(`select ${CAMPOS} from noticias where ${pub} and ($1::int is null or id <> $1) order by publicada_em desc limit 6`, [dest ? dest.id : null]),
           q(`select categoria, count(*)::int n from noticias where ${pub} and coalesce(categoria,'') <> '' group by 1 order by n desc, 1`),
           q(`select trim(a) nome, count(*)::int n from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> '' group by 1 order by n desc, 1`),
           q(`select count(*)::int n from noticias where ${pub}`),
@@ -214,8 +214,12 @@ export default {
 
       const mn = pathname.match(/^\/noticia\/([a-z0-9-]+)$/);
       if (mn) {
-        const [n] = await q(`select * from noticias where slug = $1 and ${pub}`, [mn[1]]);
+        const porId = /^\d+$/.test(mn[1]);
+        const [n] = porId
+          ? await q(`select * from noticias where id = $1 and ${pub}`, [parseInt(mn[1], 10)])
+          : await q(`select * from noticias where slug = $1 and ${pub}`, [mn[1]]);
         if (!n) return html(page404(env, cats), 404);
+        if (!porId) return new Response(null, { status: 301, headers: { location: `/noticia/${n.id}` } }); // endereço antigo (slug)
         registrar(ctx, q, request, pathname);
         return html(pageNoticia(env, { n, categorias: cats }));
       }

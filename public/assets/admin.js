@@ -205,9 +205,9 @@
             c('Notícias', d.noticias, d.noticias_mes + ' no último mês'),
             c('Notícias publicadas', d.publicadas), c('Páginas dinâmicas', d.paginas), c('Visualizações', d.visualizacoes, 'sem contar robôs'),
           ]),
-          h('div', { class: 'caixa' }, [h('h2', {}, 'Páginas mais vistas'), h('table', {}, [
-            h('thead', {}, h('tr', {}, [h('th', {}, 'Página'), h('th', {}, 'Visualizações')])),
-            h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.caminho), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 2 }, 'Ainda não há visualizações.'))),
+          h('div', { class: 'caixa' }, [h('h2', {}, 'Páginas e matérias mais vistas'), h('table', {}, [
+            h('thead', {}, h('tr', {}, [h('th', {}, 'ID / Página'), h('th', {}, 'Título'), h('th', {}, 'Autor'), h('th', {}, 'Visualizações')])),
+            h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.noticia_id ? String(r.noticia_id) : r.caminho), h('td', {}, r.titulo || '—'), h('td', {}, r.autoria || '—'), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Ainda não há visualizações.'))),
           ])])
         );
         if (tem('Coordenador')) Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {

@@ -194,13 +194,13 @@ ${body}
 
 function card(n, big = false) {
   const img = n.imagem_drive_id && validDriveId(n.imagem_drive_id)
-    ? `<a class="card-img" href="/noticia/${esc(n.slug)}"><img src="${imgUrl(n.imagem_drive_id, big ? 1200 : 800)}" alt="${esc(n.imagem_legenda || n.titulo)}" loading="${big ? 'eager' : 'lazy'}"></a>`
+    ? `<a class="card-img" href="/noticia/${n.id}"><img src="${imgUrl(n.imagem_drive_id, big ? 1200 : 800)}" alt="${esc(n.imagem_legenda || n.titulo)}" loading="${big ? 'eager' : 'lazy'}"></a>`
     : '';
   return `<article class="card${big ? ' card-big' : ''}">
 ${img}
 <div class="card-txt">
 ${n.categoria ? `<a class="tag" href="/categoria/${encodeURIComponent(n.categoria)}">${esc(n.categoria)}</a>` : ''}
-<h2><a href="/noticia/${esc(n.slug)}">${esc(n.titulo)}</a></h2>
+<h2><a href="/noticia/${n.id}">${esc(n.titulo)}</a></h2>
 ${n.subtitulo ? `<p>${esc(n.subtitulo)}</p>` : ''}
 <p class="meta">${n.autoria_texto ? `Por ${esc(n.autoria_texto)} · ` : ''}<time datetime="${esc(new Date(n.publicada_em).toISOString())}">${esc(fmtDate(n.publicada_em))}</time></p>
 </div>
@@ -329,7 +329,7 @@ export function pageNoticia(env, { n, categorias }) {
     datePublished: new Date(n.publicada_em).toISOString(), dateModified: new Date(n.atualizado_em).toISOString(),
     author: n.autoria_texto ? { '@type': 'Person', name: n.autoria_texto } : undefined,
     image: n.imagem_drive_id ? [env.SITE_URL + imgUrl(n.imagem_drive_id, 1600)] : undefined,
-    mainEntityOfPage: `${env.SITE_URL}/noticia/${n.slug}`,
+    mainEntityOfPage: `${env.SITE_URL}/noticia/${n.id}`,
   };
   const body = `<article class="materia">
 <header>
@@ -341,7 +341,7 @@ ${n.subtitulo ? `<p class="linha-fina">${esc(n.subtitulo)}</p>` : ''}
 <div class="texto">${renderBlocos(n.blocos)}</div>
 </article>`;
   return layout(env, {
-    title: n.titulo, desc: n.subtitulo, keywords: n.palavras_chave, path: `/noticia/${n.slug}`, type: 'article', body, categorias,
+    title: n.titulo, desc: n.subtitulo, keywords: n.palavras_chave, path: `/noticia/${n.id}`, type: 'article', body, categorias,
     image: n.imagem_drive_id ? imgUrl(n.imagem_drive_id, 1200) : '', publishedTime: new Date(n.publicada_em).toISOString(),
     extraHead: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
   });

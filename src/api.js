@@ -141,7 +141,9 @@ export async function api(request, env, url, q) {
               (select count(*) from noticias where status = 'publicada')::int publicadas,
               (select count(*) from paginas)::int paginas,
               (select count(*) from visualizacoes where em >= $1::timestamptz)::int visualizacoes`, [desde]);
-    r.top = await q('select caminho, count(*)::int n from visualizacoes where em >= $1::timestamptz group by caminho order by n desc limit 50', [desde]);
+    r.top = await q(`select coalesce('/noticia/' || nt.id::text, v.caminho) caminho, nt.id noticia_id, nt.titulo, nt.autoria_texto autoria, count(*)::int n
+      from visualizacoes v left join noticias nt on v.caminho = '/noticia/' || nt.id::text or v.caminho = '/noticia/' || nt.slug
+      where v.em >= $1::timestamptz group by 1, 2, 3, 4 order by n desc limit 50`, [desde]);
     return json(r);
   }
 
