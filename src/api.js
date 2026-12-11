@@ -51,7 +51,9 @@ const comUnico = async (fn) => {
 
 // matéria "é do usuário" se o nome dele consta na autoria (nomes separados por ';', sem distinguir acentos/maiúsculas); sem autoria, vale quem criou
 const SEM_ACENTO = (c) => `lower(translate(${c}, 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'))`;
-const DOS_AUTORES = `(exists (select 1 from regexp_split_to_table(coalesce(n.autoria_texto, ''), '\\s*;\\s*') x where ${SEM_ACENTO('trim(x)')} = ${SEM_ACENTO('trim(u.nome)')}) or (coalesce(trim(n.autoria_texto), '') = '' and n.criado_por = u.id))`;
+const DOS_AUTORES = `(exists (select 1 from regexp_split_to_table(coalesce(n.autoria_texto, ''), '\\s*;\\s*') x where ${SEM_ACENTO('trim(x)')} = ${SEM_ACENTO('trim(u.nome)')}
+  or (position(' ' in trim(x)) > 0 and ${SEM_ACENTO('trim(u.nome)')} like ${SEM_ACENTO('trim(x)')} || ' %')
+  or (position(' ' in trim(u.nome)) > 0 and ${SEM_ACENTO('trim(x)')} like ${SEM_ACENTO('trim(u.nome)')} || ' %')) or (coalesce(trim(n.autoria_texto), '') = '' and n.criado_por = u.id))`;
 const CHAVES_CRED = ['credito_autor', 'credito_lider', 'credito_meta_materias', 'credito_meta_creditos', 'credito_perfis_autor', 'credito_perfis_lider'];
 async function valoresCredito(q) {
   const c = Object.fromEntries((await q(`select chave, valor from configuracoes where chave = any($1)`, [CHAVES_CRED])).map((r) => [r.chave, r.valor]));
@@ -745,7 +747,7 @@ export async function api(request, env, url, q) {
     }
     if (metodo !== 'GET') return json({ erro: 'Rota não encontrada' }, 404);
     const linhas = await q(`select u.id, u.nome, u.perfis,
-        (select count(*) from noticias n where n.status = 'publicada' and (case when coalesce(n.autoria_texto,'') <> '' then position(lower(u.nome) in lower(n.autoria_texto)) > 0 else n.criado_por = u.id end))::int materias,
+        (select count(*) from noticias n where n.status = 'publicada' and ${DOS_AUTORES})::int materias,
         (select count(*) from sugestoes s where s.usuario_id = u.id and s.status = 'feito')::int sugestoes,
         (select count(distinct (a.inicio at time zone 'America/Cuiaba')::date) from acessos a where a.usuario_id = u.id)::int acessos
       from usuarios u where u.ativo and u.perfis && $1::text[] order by u.nome`, [ELEGIVEIS]);
