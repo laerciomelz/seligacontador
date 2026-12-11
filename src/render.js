@@ -132,8 +132,8 @@ export function mdToHtml(src) {
 }
 
 // ---- Layout
-// Emblema: capacete alado de Hermes (pétaso); herda a cor do texto.
-export const caduceu = (cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="M15 40C15 26 23 18 33 18c10 0 17 8 17 22z" fill="currentColor" fill-opacity=".18"/><path d="M11 40h44" stroke-width="3"/><path d="M26 23c3-2 8-2 11 1" stroke-width="1.6"/><path d="M14 30C10 30 5 27 2 21c5 1 8 2 12 5M14 35C9 36 4 34 0 29c5 0 9 1 14 3" fill="currentColor" fill-opacity=".9"/><path d="M50 30c4 0 9-3 12-9-5 1-8 2-12 5M50 35c5 1 10-1 14-6-5 0-9 1-14 3" fill="currentColor" fill-opacity=".9"/></g></svg>`;
+// Emblema do projeto (arquivo enviado pelo coordenador): /assets/emblema.png
+export const caduceu = (cls = '') => `<img class="${cls}" src="/assets/emblema.png" alt="" width="96" height="104" decoding="async">`;
 
 export function layout(env, { title, desc, path = '/', image, type = 'website', body, categorias = [], extraHead = '', publishedTime, keywords = '' }) {
   const site = env.SITE_URL || '';
@@ -155,7 +155,7 @@ export function layout(env, { title, desc, path = '/', image, type = 'website', 
 ${keywords ? `<meta name="keywords" content="${esc(keywords)}">` : ''}
 <link rel="canonical" href="${esc(canonical)}">
 <link rel="alternate" type="application/rss+xml" title="${esc(name)}" href="/rss.xml">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="/assets/favicon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta property="og:type" content="${type}">
 <meta property="og:site_name" content="${esc(name)}">
 <meta property="og:title" content="${esc(title || name)}">
@@ -359,5 +359,5 @@ export function page404(env, categorias = []) {
 
 export function pageManutencao(env) {
   const nome = esc(env.SITE_NAME || 'Se Liga Contador');
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Em manutenção | ${nome}</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><script src="/assets/site.js"></script><link rel="stylesheet" href="/assets/site.css"></head><body class="manut"><main class="manut-caixa"><div class="manut-icone" aria-hidden="true">🛠</div><p class="manut-marca">${nome}</p><h1>Estamos em manutenção</h1><p>Estamos preparando novidades para você: notícias e conteúdos para contadores e empresários.</p><p>Voltamos em breve. Obrigado pela paciência!</p></main></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Em manutenção | ${nome}</title><link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="/assets/favicon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><script src="/assets/site.js"></script><link rel="stylesheet" href="/assets/site.css"></head><body class="manut"><main class="manut-caixa"><div class="manut-icone" aria-hidden="true">🛠</div><p class="manut-marca">${nome}</p><h1>Estamos em manutenção</h1><p>Estamos preparando novidades para você: notícias e conteúdos para contadores e empresários.</p><p>Voltamos em breve. Obrigado pela paciência!</p></main></body></html>`;
 }
