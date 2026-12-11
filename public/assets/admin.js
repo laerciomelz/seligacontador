@@ -157,6 +157,20 @@
             h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.caminho), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 2 }, 'Ainda não há visualizações.'))),
           ])])
         );
+        if (tem('Coordenador')) api('GET', 'creditos').then(function (rows) {
+          var cre = rows.filter(function (r) { return r.perfis.indexOf('Creditante') >= 0 || r.perfis.indexOf('Líder') >= 0; });
+          var ativos = cre.filter(function (r) { return r.ativo; }).length;
+          var tot = cre.reduce(function (s, r) { return s + r.saldo; }, 0), lanc = cre.reduce(function (s, r) { return s + r.lancamentos; }, 0);
+          corpo.appendChild(h('div', { class: 'caixa' }, [
+            h('h2', {}, 'Créditos por Creditante'),
+            h('p', {}, ativos + ' ativo(s) de ' + cre.length + ' · ' + lanc + ' lançamento(s) · ' + String(tot).replace('.', ',') + ' crédito(s) no total'),
+            h('table', {}, [
+              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Lançamentos', 'Créditos', ''].map(function (c) { return h('th', {}, c); }))),
+              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')),
+                h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); })),
+            ]),
+          ]));
+        }).catch(function () {});
         if (autorRole()) api('GET', 'creditos/meu').then(function (c) {
           corpo.insertBefore(h('div', { class: 'cartoes' }, h('div', { class: 'cartao' }, [h('div', { class: 't' }, 'Meus créditos'), h('div', { class: 'n' }, String(c.saldo).replace('.', ',')), h('div', { class: 't' }, c.extrato.length + ' lançamento(s)')])), corpo.firstChild);
         }).catch(function () {});
@@ -191,6 +205,7 @@
       info.textContent = 'Página ' + pagina + ' de ' + total + ' · ' + filtrado.length + ' registro(s)';
       corpoTab.replaceChildren.apply(corpoTab, filtrado.slice((pagina - 1) * n, pagina * n).map(function (r) {
         return h('tr', {}, cfg.colunas.map(function (c) { return h('td', {}, c.f(r)); }).concat(h('td', { class: 'acoes' }, [
+          cfg.extras ? cfg.extras(r, carregar, msg) : null, ' ',
           h('button', { class: 'btn sec mini', onclick: function () { irPara('#/' + cfg.rota + '/' + r.id); } }, 'Editar'), ' ',
           cfg.semExcluir ? null : h('button', { class: 'btn perigo mini', onclick: function () {
             if (!confirm('Excluir "' + (r.titulo || r.nome) + '" definitivamente?')) return;
@@ -571,7 +586,12 @@
       if (novo || id) return telaUsuario(id);
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
-        { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } }] });
+        { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } }],
+        extras: function (x, recarregar, msg) {
+          return h('button', { class: 'btn sec mini', title: x.ativo ? 'Impedir o acesso deste usuário' : 'Liberar o acesso deste usuário', onclick: function () {
+            api('POST', 'usuarios/' + x.id + '/ativo', { ativo: !x.ativo }).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
+          } }, x.ativo ? 'Inativar' : 'Ativar');
+        } });
     }
     telaDashboard();
   }

@@ -279,7 +279,7 @@ export async function api(request, env, url, q) {
       const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [p.id]);
       return json({ usuario: p, saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
     }
-    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos
+    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos
       from usuarios u left join creditos c on c.usuario_id = u.id
       where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
   }
@@ -332,6 +332,16 @@ export async function api(request, env, url, q) {
     if (metodo === 'GET' && id) {
       const [r] = await q('select id, nome, email, perfis, ativo from usuarios where id = $1', [id]);
       return r ? json(r) : json({ erro: 'Não encontrado' }, 404);
+    }
+    if (metodo === 'POST' && id && m[2] === 'ativo') {
+      const b = await corpo();
+      const ativo = b.ativo === true;
+      if (!ativo && id === u.id) return json({ erro: 'Você não pode desativar o próprio usuário.' }, 400);
+      if (!ativo && !(await haOutroCoordenador(q, id)) && (await q(`select 1 from usuarios where id = $1 and 'Coordenador' = any(perfis) and ativo`, [id])).length) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
+      const r = await q('update usuarios set ativo = $2 where id = $1 returning id, ativo', [id, ativo]);
+      if (!r.length) return json({ erro: 'Não encontrado' }, 404);
+      if (!ativo) await q('delete from sessoes where usuario_id = $1', [id]);
+      return json(r[0]);
     }
     if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
       const b = await corpo();
