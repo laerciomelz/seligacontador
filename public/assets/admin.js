@@ -471,7 +471,11 @@
           h('p', {}, 'Apps Script (GDRIVE_APPS_URL e GDRIVE_APPS_TOKEN): ' + sim(c.apps_script)),
           h('p', {}, 'Conta de serviço (GDRIVE_SA_JSON): ' + sim(c.conta_servico)),
           h('p', {}, 'Chave de API (GOOGLE_API_KEY): ' + sim(c.google_api_key)),
-          h('p', { class: 'dica' }, 'Esses segredos ficam no Cloudflare e não aparecem aqui.')]),
+          h('p', { class: 'dica' }, 'Esses segredos ficam no Cloudflare e não aparecem aqui.'),
+          h('p', {}, [
+            h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: 'https://drive.google.com/drive/folders/' + encodeURIComponent(c.pasta_imagens || c.pasta_padrao) }, 'Abrir pasta do Drive'), ' ',
+            c.apps_editor ? h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: c.apps_editor }, 'Abrir Google Apps Script') : null,
+          ])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
           h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
       );

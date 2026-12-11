@@ -18,6 +18,7 @@
     "SITE_URL": "https://seligacontador.com.br",
     "SITE_NAME": "Se Liga Contador",
     // Opcional: pasta do Drive com as imagens (ID da pasta) usada pelo seletor do painel.
+    "APPS_SCRIPT_EDITOR": "https://script.google.com/home/projects/1uLR6SQe8-xLnziOhBSSd5I_lN4zs374lzU-5jMNbpglGFNSNnVSYUhRN/edit",
     "DRIVE_FOLDER_ID": "1oddrBerkiNddN1VAdMHvSL8g7R9c4quJ",
     // Pasta pública do Drive onde o painel guarda as imagens das tabelas (a conta de serviço precisa ser Editor dela).
     "DRIVE_TABELAS_PASTA": "1oddrBerkiNddN1VAdMHvSL8g7R9c4quJ",

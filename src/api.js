@@ -299,7 +299,7 @@ export async function api(request, env, url, q) {
       const c = (await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0];
       return {
         pasta_imagens: c ? c.valor : '', pasta_padrao: env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '',
-        apps_script: !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN), google_api_key: !!env.GOOGLE_API_KEY, conta_servico: !!env.GDRIVE_SA_JSON,
+        apps_editor: env.APPS_SCRIPT_EDITOR || '', apps_script: !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN), google_api_key: !!env.GOOGLE_API_KEY, conta_servico: !!env.GDRIVE_SA_JSON,
       };
     };
     if (metodo === 'GET') return json(await estado());
