@@ -179,3 +179,5 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 .ia-op{display:block;margin:6px 0;font-weight:600}.ia-item{margin:8px 0;padding:6px 10px;border:1px solid var(--lin);border-radius:8px}
 .ia-det{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 2px 22px;align-items:center}.ia-ferr{font-weight:400}.ia-det input[type=text]{max-width:260px}
+
+.rodape-foto{margin-top:14px;padding-top:12px;border-top:1px solid var(--lin)}

@@ -331,11 +331,12 @@
         h('label', {}, 'Minibiografia (aparece na sua página de autor, no site)'), bio, cont,
         h('label', {}, 'E-mail'), email,
         h('label', {}, 'Senha atual (só para trocar o e-mail)'), senhaAtual, msgDados,
-        h('p', {}, [h('button', { class: 'btn', type: 'button', disabled: somenteLeitura, onclick: function () {
+        somenteLeitura ? h('p', { class: 'dica' }, 'Modo visualização: edição desativada.') : null]);
+      // Salvar e Trocar senha ficam embaixo da foto (coluna da esquerda)
+      if (!ext) caixaFoto.appendChild(h('p', { class: 'rodape-foto' }, [h('button', { class: 'btn', type: 'button', disabled: somenteLeitura, onclick: function () {
           api('PUT', 'eu/perfil', { bio: bio.value, email: email.value, senha_atual: senhaAtual.value }).then(function () { senhaAtual.value = ''; aviso(msgDados, 'Dados salvos.', 'ok'); })
             .catch(function (e) { aviso(msgDados, e.message, 'erro'); });
-        } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', disabled: somenteLeitura, onclick: trocarSenha }, 'Trocar senha')]),
-        somenteLeitura ? h('p', { class: 'dica' }, 'Modo visualização: edição desativada.') : null]);
+        } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', disabled: somenteLeitura, onclick: trocarSenha }, 'Trocar senha')]));
 
       // minhas matérias
       var linhas = p.materias.map(function (x) {
@@ -362,7 +363,9 @@
           h('table', {}, [h('thead', {}, h('tr', {}, ['Data', 'Matéria', 'Papel', 'Créditos'].map(function (x) { return h('th', {}, x); }))),
             h('tbody', {}, cre.extrato.length ? cre.extrato.map(function (x) { return h('tr', {}, [h('td', {}, fmt(x.criado_em)), h('td', {}, x.noticia_titulo || '—'), h('td', {}, rotP[x.papel] || x.papel), h('td', {}, nm(x.valor))]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Nenhum crédito lançado ainda.')))])]);
       }
-      var topo = h('div', { class: 'perfil-topo' }, [caixaFoto, ext ? caixaAdminUsuario(alvoId, p) : caixaDados]);
+      var caixaAdm = ext ? caixaAdminUsuario(alvoId, p) : null;
+      if (ext) caixaFoto.appendChild(h('p', { class: 'rodape-foto' }, [h('button', { class: 'btn', type: 'button', onclick: caixaAdm._salvar }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { irPara('#/usuarios'); } }, 'Voltar')]));
+      var topo = h('div', { class: 'perfil-topo' }, [caixaFoto, ext ? caixaAdm : caixaDados]);
       corpo.replaceChildren.apply(corpo, [topo, cartoes, painelRev, xpBox, extBox, tabela].filter(Boolean));
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
@@ -1814,7 +1817,7 @@
         .then(function () { return id ? api('PUT', 'usuarios/' + id + '/bio', { bio: bio.value }) : null; })
         .then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
-    return h('div', { class: 'caixa' }, [h('h3', {}, id ? 'Dados e acesso do usuário' : 'Novo usuário'),
+    var caixa = h('div', { class: 'caixa' }, [h('h3', {}, id ? 'Dados e acesso do usuário' : 'Novo usuário'),
       h('label', {}, 'Nome'), nome, h('label', {}, 'E-mail (usado para entrar)'), email,
       h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
       h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
@@ -1828,7 +1831,9 @@
       id ? [h('label', {}, 'Minibiografia (até 800 caracteres)'), bio] : null,
       h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Ativo'), h('span', {}, 'Usuário inativo não consegue entrar')]), ativo]),
       msg,
-      h('div', { class: 'linha' }, [h('button', { class: 'btn', onclick: salvar }, 'Salvar'), h('button', { class: 'btn sec', onclick: function () { irPara('#/usuarios'); } }, 'Voltar')])]);
+      id ? null : h('div', { class: 'linha' }, [h('button', { class: 'btn', onclick: salvar }, 'Salvar'), h('button', { class: 'btn sec', onclick: function () { irPara('#/usuarios'); } }, 'Voltar')])]);
+    if (id) caixa._salvar = salvar;
+    return caixa;
   }
   function telaUsuario(id) {
     if (id) return telaPerfil(id); // edição = a mesma tela do perfil
