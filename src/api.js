@@ -200,6 +200,16 @@ export async function api(request, env, url, q) {
     }
 
     // revisão: aprovar (Líder/Coordenador) e devolver ao autor
+    if (metodo === 'POST' && id && m[2] === 'enviar') {
+      if (!editor) return json({ erro: 'Sem permissão.' }, 403);
+      const [n] = await q('select status, blocos from noticias where id = $1', [id]);
+      if (!n) return json({ erro: 'Não encontrada' }, 404);
+      if (n.status !== 'rascunho') return json({ erro: 'Só rascunhos podem ser enviados para revisão.' }, 400);
+      const bl = typeof n.blocos === 'string' ? JSON.parse(n.blocos) : n.blocos;
+      if (!Array.isArray(bl) || !bl.some((b) => b && b.tipo === 'texto' && String(b.texto || '').trim())) return json({ erro: 'A matéria ainda não tem conteúdo.' }, 400);
+      await q(`update noticias set status = 'enviada', atualizado_em = now() where id = $1`, [id]);
+      return json({ ok: true, status: 'enviada' });
+    }
     if (metodo === 'POST' && id && (m[2] === 'aprovar' || m[2] === 'devolver')) {
       if (!lider && !coord) return json({ erro: 'Só Líder ou Coordenador revisam matérias.' }, 403);
       const [n] = await q('select criado_por, status from noticias where id = $1', [id]);
@@ -230,7 +240,7 @@ export async function api(request, env, url, q) {
         destaque: editor && !!b.destaque, data: editor ? dataOk(b.publicada_em) : null,
         blocos: limparBlocos(b.blocos),
         status: editor
-          ? (b.publicado === true ? 'publicada' : ex && ['enviada', 'aprovada'].includes(ex.status) ? ex.status : 'rascunho')
+          ? (b.publicado === true ? 'publicada' : b.acao === 'enviar' ? 'enviada' : ex && ['enviada', 'aprovada'].includes(ex.status) ? ex.status : 'rascunho')
           : (b.acao === 'enviar' ? 'enviada' : 'rascunho'),
       };
       if (!d.titulo) return json({ erro: 'Informe o título.' }, 400);

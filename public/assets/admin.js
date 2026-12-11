@@ -410,7 +410,7 @@
       if (id) acoes.push(h('button', { class: 'btn sec', onclick: function () { if (ro) window.open('/admin-preview/noticia/' + id, '_blank'); else salvar(true, false); } }, 'Preview'));
       else if (!ro) acoes.push(h('button', { class: 'btn sec', onclick: function () { salvar(true, false); } }, 'Preview'));
       if (!ro) acoes.push(h('button', { class: 'btn', onclick: function () { salvar(false, false); } }, ehEditor ? 'Salvar' : 'Salvar rascunho'));
-      if (!ro && !ehEditor) acoes.push(h('button', { class: 'btn', onclick: function () { salvar(false, true); } }, 'Enviar para revisão'));
+      if (!ro && (!ehEditor || n.status === 'rascunho')) acoes.push(h('button', { class: 'btn', onclick: function () { salvar(false, true); } }, 'Enviar para revisão'));
       if (n.pode_revisar && n.status === 'enviada') acoes.push(h('button', { class: 'btn', onclick: function () {
         api('POST', 'noticias/' + id + '/aprovar', {}).then(function () { irPara('#/' + rotaLista); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
       } }, 'Aprovar'));
@@ -736,6 +736,12 @@
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
+        extras: function (x, recarregar, msg) {
+          if (!pode('Imprensa') || x.status !== 'rascunho') return null;
+          return h('button', { class: 'btn sec mini', title: 'Mandar esta matéria para a revisão de um líder', onclick: function () {
+            api('POST', 'noticias/' + x.id + '/enviar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
+          } }, 'Enviar p/ revisão');
+        },
         cartoes: function (rows) {
           var c = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(v)), h('div', { class: 't' }, sub || '')]); };
           var conta = function (lista) {
