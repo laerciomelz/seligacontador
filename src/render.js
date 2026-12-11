@@ -339,9 +339,10 @@ export function renderBlocos(blocos) {
       const rows = b.dados, porId = new Map(rows.map((x) => [x.id, x]));
       const no = (x) => !!(x && x.funcao);
       const filhos = (x) => rows.filter((y) => y.lider_id === x.id);
+      const nomeOrg = (x) => (x.slug ? `<a href="/autor/${esc(x.slug)}" title="Ver as matérias de ${esc(x.nome)}">${esc(x.nome)}</a>` : esc(x.nome));
       const caixa = (x) => {
         const equipe = filhos(x).filter((y) => !no(y));
-        return `<div class="org-no"><div class="org-cx"><b>${esc(x.funcao)}</b>${x.tema ? `<i>${esc(x.tema)}</i>` : ''}<span>${esc(x.nome)}</span></div>${equipe.length ? `<div class="equipe">${equipe.map((y) => `<div class="membro">${esc(y.nome)}</div>`).join('')}</div>` : ''}</div>`;
+        return `<div class="org-no"><div class="org-cx"><b>${esc(x.funcao)}</b>${x.tema ? `<i>${esc(x.tema)}</i>` : ''}<span>${nomeOrg(x)}</span></div>${equipe.length ? `<div class="equipe">${equipe.map((y) => `<div class="membro">${nomeOrg(y)}</div>`).join('')}</div>` : ''}</div>`;
       };
       const arvore = (lista) => `<ul>${lista.map((x) => { const f = filhos(x).filter(no); return `<li>${caixa(x)}${f.length ? arvore(f) : ''}</li>`; }).join('')}</ul>`;
       const raizes = rows.filter((x) => no(x) && !no(porId.get(x.lider_id)));

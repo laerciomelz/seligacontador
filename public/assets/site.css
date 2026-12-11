@@ -232,3 +232,6 @@ figure .fonte a{overflow-wrap:anywhere}
 .tabela-bloco th{background:linear-gradient(90deg,var(--pri),var(--acc));color:var(--pri-fg);text-align:left;padding:10px 14px;font-weight:700;white-space:nowrap}
 .tabela-bloco td{padding:9px 14px;border-top:1px solid var(--lin);vertical-align:top}
 .tabela-bloco tbody tr:nth-child(even) td{background:var(--card)}
+
+.org .membro a,.org-cx a{color:inherit;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:3px}
+.org .membro a:hover,.org-cx a:hover{color:var(--pri)}
