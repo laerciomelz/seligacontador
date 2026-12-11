@@ -1593,47 +1593,105 @@
     casca('usuarios', 'Novo Usuário', caixaAdminUsuario(null, { perfis: ['Imprensa'], ativo: true }));
   }
 
-  // aba "Banco de dados": estrutura das tabelas do Neon e quais telas usam cada tabela e campo (mapa gerado por varredura do código)
+  // aba "Banco de dados": diagrama dos grupos de tabelas do Neon (cartões ligados por chaves e vínculos do código); clique no grupo, na tabela e no campo para ver as telas que os usam
   function telaBanco(alvo) {
     alvo.replaceChildren(h('p', { class: 'dica' }, 'Carregando a estrutura do banco…'));
     api('GET', 'banco/estrutura').then(function (r) {
-      var sel = { tabela: null, campo: null }, busca = h('input', { type: 'search', placeholder: 'Filtrar tabelas ou campos…' });
-      var lista = h('div', { class: 'bd-lista' }), detalhe = h('div', { class: 'bd-detalhe' });
+      var porNome = {}; r.tabelas.forEach(function (t) { porNome[t.nome] = t; });
+      var grupoDe = {}; r.grupos.forEach(function (g) { g.tabelas.forEach(function (n) { grupoDe[n] = g; }); });
+      var sel = { grupo: null, tabela: null, campo: null };
+      var tam = function (b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+      var milhar = function (n) { return n == null ? '?' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+      var soma = function (g, f) { return g.tabelas.reduce(function (a, n) { return a + (f(porNome[n]) || 0); }, 0); };
       var tl = function (arr) { return arr && arr.length ? h('ul', { class: 'bd-telas' }, arr.map(function (t) { return h('li', {}, t); })) : h('p', { class: 'dica' }, 'Nenhuma tela encontrada na varredura.'); };
-      function tabelaAtual() { return r.tabelas.filter(function (t) { return t.nome === sel.tabela; })[0]; }
-      function desenharLista() {
-        var f = busca.value.trim().toLowerCase();
-        lista.replaceChildren.apply(lista, r.tabelas.filter(function (t) {
-          return !f || t.nome.indexOf(f) >= 0 || t.colunas.some(function (c) { return c.nome.indexOf(f) >= 0; });
-        }).map(function (t) {
-          return h('button', { type: 'button', class: 'bd-tab' + (t.nome === sel.tabela ? ' ativa' : ''), onclick: function () { sel.tabela = t.nome; sel.campo = null; desenharLista(); desenharDetalhe(); } },
-            [h('b', {}, t.nome), h('em', {}, t.colunas.length + ' campos · ' + (t.linhas == null ? '?' : t.linhas) + ' linhas · ' + t.telas.length + ' telas')]);
-        }));
+      var raizBd = h('div');
+      var nota = h('p', { class: 'dica' }, 'A estrutura vem do Neon ao vivo. As telas vêm de uma varredura automática do código (consultas SQL de cada tela e do site), gerada em ' + fmt(r.gerado_em) + '; é aproximada, e campos genéricos (id, nome, status…) aparecem em todas as telas que usam a tabela.');
+      var NS = 'http://www.w3.org/2000/svg';
+
+      // ligações entre grupos: quantas chaves/vínculos unem cada par
+      var pares = {};
+      r.ligacoes.forEach(function (l) {
+        var a = grupoDe[l.de], b = grupoDe[l.para]; if (!a || !b || a === b) return;
+        var k = [a.nome, b.nome].sort().join('|'); (pares[k] = pares[k] || { a: a, b: b, n: 0, itens: [] }); pares[k].n++; pares[k].itens.push(l.de + ' → ' + l.para);
+      });
+
+      function visaoGrupos() {
+        var filtro = h('input', { type: 'search', placeholder: 'Filtrar tabelas ou campos…' });
+        var grade = h('div', { class: 'bd-grade' }), svg = document.createElementNS(NS, 'svg'), mapa = h('div', { class: 'bd-mapa' }, [svg, grade]);
+        svg.setAttribute('class', 'bd-linhas');
+        var cartoes = r.grupos.map(function (g) {
+          var c = h('button', { type: 'button', class: 'bd-grupo', title: 'Abrir o grupo ' + g.nome, onclick: function () { sel.grupo = g; sel.tabela = null; sel.campo = null; desenhar(); } }, [
+            h('b', {}, g.nome), h('span', {}, g.tabelas.length + (g.tabelas.length === 1 ? ' tabela · ' : ' tabelas · ') + milhar(soma(g, function (t) { return t.linhas; })) + ' linhas'),
+            h('em', {}, tam(soma(g, function (t) { return t.bytes; })))]);
+          c.style.borderLeftColor = g.cor; return c;
+        });
+        cartoes.forEach(function (c) { grade.appendChild(c); });
+        function linhas() {
+          svg.replaceChildren();
+          var m = mapa.getBoundingClientRect(); svg.setAttribute('width', m.width); svg.setAttribute('height', m.height);
+          var centro = function (g) { var b = cartoes[r.grupos.indexOf(g)].getBoundingClientRect(); return [b.left - m.left + b.width / 2, b.top - m.top + b.height / 2]; };
+          Object.keys(pares).forEach(function (k) {
+            var p = pares[k], x = centro(p.a), y = centro(p.b), ln = document.createElementNS(NS, 'line');
+            ln.setAttribute('x1', x[0]); ln.setAttribute('y1', x[1]); ln.setAttribute('x2', y[0]); ln.setAttribute('y2', y[1]);
+            ln.setAttribute('stroke-width', String(Math.min(2 + p.n * 1.5, 10))); ln.setAttribute('class', 'bd-lig');
+            var tt = document.createElementNS(NS, 'title'); tt.textContent = p.a.nome + ' ↔ ' + p.b.nome + ': ' + p.itens.join('; '); ln.appendChild(tt);
+            svg.appendChild(ln);
+          });
+        }
+        function filtrar() {
+          var f = filtro.value.trim().toLowerCase();
+          r.grupos.forEach(function (g, i) {
+            var bate = !f || g.tabelas.some(function (n) { return n.indexOf(f) >= 0 || porNome[n].colunas.some(function (c) { return c.nome.indexOf(f) >= 0; }); });
+            cartoes[i].className = 'bd-grupo' + (bate ? '' : ' apagado');
+          });
+        }
+        filtro.addEventListener('input', filtrar);
+        raizBd.replaceChildren(filtro, mapa, h('p', { class: 'dica' }, 'Cada cartão é um grupo de tabelas; as linhas mostram as ligações entre grupos (mais grossa = mais ligações; passe o mouse para ver quais). Clique em um grupo para ver as tabelas, os campos e as telas que os usam.'));
+        requestAnimationFrame(linhas);
+        if (!window.__bdResize) { window.__bdResize = true; window.addEventListener('resize', function () { if (document.body.contains(svg)) linhas(); }); }
       }
-      function desenharDetalhe() {
-        var t = tabelaAtual();
-        if (!t) { detalhe.replaceChildren(h('p', { class: 'dica' }, 'Escolha uma tabela à esquerda para ver os campos e as telas que a usam.')); return; }
-        var c = sel.campo ? t.colunas.filter(function (x) { return x.nome === sel.campo; })[0] : null;
-        var ref = r.tabelas.filter(function (o) { return o.colunas.some(function (x) { return x.fk && x.fk.split('.')[0] === t.nome; }); });
-        detalhe.replaceChildren(
-          h('h3', {}, t.nome),
-          h('p', { class: 'dica' }, t.linhas + ' linhas. Clique em um campo para ver as telas que o usam.'),
-          h('div', { class: 'rolagem' }, h('table', {}, [
-            h('thead', {}, h('tr', {}, ['Campo', 'Tipo', 'Chave', 'Telas'].map(function (x) { return h('th', {}, x); }))),
-            h('tbody', {}, t.colunas.map(function (x) {
-              return h('tr', { class: 'bd-campo' + (x.nome === sel.campo ? ' ativa' : ''), onclick: function () { sel.campo = x.nome; desenharDetalhe(); } }, [
-                h('td', {}, x.nome), h('td', {}, x.tipo + (x.nulo ? '' : ' · obrigatório')),
-                h('td', {}, [x.pk ? 'PK' : '', x.fk ? ' → ' + x.fk : ''].join('') || '—'), h('td', {}, x.telas ? String(x.telas.length) : '?')]);
-            }))])),
-          c ? h('div', { class: 'caixa' }, [h('h4', {}, 'Telas que usam ' + t.nome + '.' + c.nome), c.telas ? tl(c.telas) : h('p', { class: 'dica' }, 'Campo novo, ainda fora do mapa. Rode scripts/gerar-mapa-dados.mjs.')]) : null,
-          h('div', { class: 'caixa' }, [h('h4', {}, 'Telas que usam a tabela ' + t.nome), tl(t.telas)]),
-          ref.length ? h('p', { class: 'dica' }, 'Referenciada por: ' + ref.map(function (o) { return o.nome; }).join(', ') + '.') : null);
+
+      function visaoGrupo() {
+        var g = sel.grupo;
+        var lista = h('div', { class: 'bd-lista' }), detalhe = h('div', { class: 'bd-detalhe' });
+        function desenharLista() {
+          lista.replaceChildren.apply(lista, g.tabelas.map(function (n) {
+            var t = porNome[n];
+            return h('button', { type: 'button', class: 'bd-tab' + (n === sel.tabela ? ' ativa' : ''), onclick: function () { sel.tabela = n; sel.campo = null; desenharLista(); desenharDetalhe(); } },
+              [h('b', {}, n), h('em', {}, t.colunas.length + ' campos · ' + milhar(t.linhas) + ' linhas · ' + tam(t.bytes) + ' · ' + t.telas.length + ' telas')]);
+          }));
+        }
+        function desenharDetalhe() {
+          var t = sel.tabela ? porNome[sel.tabela] : null;
+          if (!t) { detalhe.replaceChildren(h('p', { class: 'dica' }, 'Escolha uma tabela à esquerda para ver os campos e as telas que a usam.')); return; }
+          var c = sel.campo ? t.colunas.filter(function (x) { return x.nome === sel.campo; })[0] : null;
+          var liga = r.ligacoes.filter(function (l) { return l.de === t.nome || l.para === t.nome; });
+          detalhe.replaceChildren(
+            h('h3', {}, t.nome),
+            h('p', { class: 'dica' }, milhar(t.linhas) + ' linhas · ' + tam(t.bytes) + '. Clique em um campo para ver as telas que o usam.'),
+            h('div', { class: 'rolagem' }, h('table', {}, [
+              h('thead', {}, h('tr', {}, ['Campo', 'Tipo', 'Chave', 'Telas'].map(function (x) { return h('th', {}, x); }))),
+              h('tbody', {}, t.colunas.map(function (x) {
+                return h('tr', { class: 'bd-campo' + (x.nome === sel.campo ? ' ativa' : ''), onclick: function () { sel.campo = x.nome; desenharDetalhe(); } }, [
+                  h('td', {}, x.nome), h('td', {}, x.tipo + (x.nulo ? '' : ' · obrigatório')),
+                  h('td', {}, [x.pk ? 'PK' : '', x.fk ? ' → ' + x.fk : ''].join('') || '—'), h('td', {}, x.telas ? String(x.telas.length) : '?')]);
+              }))])),
+            c ? h('div', { class: 'caixa' }, [h('h4', {}, 'Telas que usam ' + t.nome + '.' + c.nome), c.telas ? tl(c.telas) : h('p', { class: 'dica' }, 'Campo novo, ainda fora do mapa. Rode scripts/gerar-mapa-dados.mjs.')]) : null,
+            h('div', { class: 'caixa' }, [h('h4', {}, 'Telas que usam a tabela ' + t.nome), tl(t.telas)]),
+            liga.length ? h('div', { class: 'caixa' }, [h('h4', {}, 'Ligações com outras tabelas'), h('ul', { class: 'bd-telas' }, liga.map(function (l) {
+              var outra = l.de === t.nome ? l.para : l.de;
+              return h('li', {}, [h('a', { href: '#', onclick: function (e) { e.preventDefault(); sel.grupo = grupoDe[outra]; sel.tabela = outra; sel.campo = null; desenhar(); } }, outra), ' (' + (grupoDe[outra] ? grupoDe[outra].nome : '') + '): ' + l.campo + (l.tipo === 'logica' ? ' — vínculo feito pelo código' : '')]);
+            }))]) : null);
+        }
+        raizBd.replaceChildren(
+          h('p', {}, h('button', { type: 'button', class: 'btn sec mini', onclick: function () { sel.grupo = null; sel.tabela = null; sel.campo = null; desenhar(); } }, '← Todos os grupos')),
+          h('h3', { class: 'bd-titulo' }, [h('span', { class: 'bd-ponto' }), g.nome]),
+          h('div', { class: 'bd' }, [lista, detalhe]));
+        raizBd.querySelector('.bd-ponto').style.background = g.cor;
+        desenharLista(); desenharDetalhe();
       }
-      busca.addEventListener('input', desenharLista);
-      alvo.replaceChildren(
-        h('p', { class: 'dica' }, 'A estrutura vem do Neon ao vivo. As telas vêm de uma varredura automática do código (consultas SQL de cada tela e do site), gerada em ' + fmt(r.gerado_em) + '; é aproximada, e campos genéricos (id, nome, status…) aparecem em todas as telas que usam a tabela.'),
-        h('div', { class: 'bd' }, [h('div', {}, [busca, lista]), detalhe]));
-      desenharLista(); desenharDetalhe();
+      function desenhar() { if (sel.grupo) visaoGrupo(); else visaoGrupos(); }
+      alvo.replaceChildren(nota, raizBd); desenhar();
     }).catch(function (e) { alvo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 

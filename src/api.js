@@ -34,6 +34,22 @@ async function carregarMatriz(q) {
   try { const r = (await q(`select valor from configuracoes where chave = 'matriz_acesso'`))[0]; if (r) salva = JSON.parse(r.valor) || {}; } catch (e) { salva = {}; }
   return Object.fromEntries(AREAS.map((a) => [a.id, Array.isArray(salva[a.id]) ? salva[a.id].filter((p) => PERFIS.includes(p)) : a.padrao]));
 }
+// grupos do diagrama do banco (aba Banco de dados do Organograma); tabela fora da lista cai em "Outros"
+const GRUPOS_BANCO = [
+  { nome: 'Notícias e páginas', cor: '#be185d', tabelas: ['noticias', 'categorias', 'paginas', 'avaliacoes'] },
+  { nome: 'Usuários e acesso', cor: '#0f766e', tabelas: ['usuarios', 'sessoes', 'login_falhas', 'redefinicoes', 'acessos'] },
+  { nome: 'Créditos e XP', cor: '#d97706', tabelas: ['creditos'] },
+  { nome: 'Visitas do site', cor: '#2563eb', tabelas: ['visualizacoes'] },
+  { nome: 'TCC', cor: '#7c5cbf', tabelas: ['tcc_trabalhos', 'tcc_modelos', 'tcc_documentos', 'tcc_parametros'] },
+  { nome: 'Evolução do projeto', cor: '#a3b81f', tabelas: ['sugestoes', 'melhorias'] },
+  { nome: 'Configuração', cor: '#8a8f98', tabelas: ['configuracoes'] },
+];
+// ligações que o banco não declara como chave estrangeira, mas o código usa
+const LIGACOES_LOGICAS = [
+  { de: 'noticias', para: 'categorias', campo: 'categoria = categorias.nome' },
+  { de: 'visualizacoes', para: 'noticias', campo: 'caminho /noticia/ID' },
+  { de: 'visualizacoes', para: 'paginas', campo: 'caminho /p/ID' },
+];
 // senha inicial dos acadêmicos (números de 0 a 9): quem entra com ela é obrigado a trocar no primeiro acesso
 const SENHA_INICIAL = '0123456789';
 const areasDe = (perfis, matriz) => AREAS.filter((a) => perfis.includes('Coordenador') || matriz[a.id].some((p) => perfis.includes(p))).map((a) => a.id);
@@ -695,7 +711,17 @@ export async function api(request, env, url, q) {
           telas: ((MAPA_DADOS.tabelas[n] || {}).colunas || {})[c.c] || null };
       }),
     }));
-    return json({ gerado_em: MAPA_DADOS.gerado_em, tabelas });
+    const tam = await q(`select c.relname t, pg_total_relation_size(c.oid)::bigint b from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'`);
+    const bytes = Object.fromEntries(tam.map((r) => [r.t, Number(r.b)]));
+    tabelas.forEach((t) => { t.bytes = bytes[t.nome] ?? 0; });
+    const ligacoes = [
+      ...chaves.filter((k) => k.k === 'FOREIGN KEY' && k.ft).map((k) => ({ de: k.t, para: k.ft, campo: k.c + ' → ' + k.ft + '.' + k.fc, tipo: 'fk' })),
+      ...LIGACOES_LOGICAS.map((l) => ({ ...l, tipo: 'logica' })),
+    ].filter((l) => nomes.includes(l.de) && nomes.includes(l.para));
+    const listados = new Set(GRUPOS_BANCO.flatMap((g) => g.tabelas));
+    const grupos = GRUPOS_BANCO.map((g) => ({ ...g, tabelas: g.tabelas.filter((n) => nomes.includes(n)) })).filter((g) => g.tabelas.length);
+    const outros = nomes.filter((n) => !listados.has(n)); if (outros.length) grupos.push({ nome: 'Outros', cor: '#6b7280', tabelas: outros });
+    return json({ gerado_em: MAPA_DADOS.gerado_em, tabelas, grupos, ligacoes });
   }
 
   if (m[0] === 'organograma' && metodo === 'GET') {
