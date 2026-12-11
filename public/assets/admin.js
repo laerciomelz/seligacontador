@@ -1520,12 +1520,10 @@
             return h('button', { type: 'button', class: 'membro' + (y.ativo ? '' : ' inativo'), onclick: abrir(y) }, y.nome);
           })) : null].filter(Boolean));
       }
-      function pesoOrg(x) { var f = filhos(x).filter(no); return f.length ? f.reduce(function (t, y) { return t + pesoOrg(y); }, 0) : 1; }
       function arvore(lista) {
         return h('ul', {}, lista.map(function (x) {
           var f = filhos(x).filter(no);
           var li = h('li', {}, [caixa(x), f.length ? arvore(f) : null].filter(Boolean));
-          li.style.flexGrow = String(pesoOrg(x)); // largura proporcional ao nº de caixas na última linha: espaçamento igual, sem rolagem
           return li;
         }));
       }
