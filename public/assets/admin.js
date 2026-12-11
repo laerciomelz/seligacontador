@@ -988,8 +988,52 @@
       texto || '(sem texto)',
     ].filter(function (l) { return l !== null; }).join('\n');
   }
-  function abrirPrompt(dados) {
-    var area = h('textarea', { rows: 14 }); area.value = montarPrompt(dados);
+  // prompt para criar ou padronizar uma Página Dinâmica em qualquer IA: descreve os blocos aceitos, o Markdown e a identidade visual, e pede a resposta em JSON pronto para "Aplicar JSON"
+  function montarPromptPagina(d) {
+    var atual = JSON.stringify(d.blocos || [], null, 2);
+    return [
+      'Você atuará como redator e diagramador de páginas para o site Se Liga Contador (seligacontador.com.br), site informativo de Contabilidade e Gestão voltado a contadores e empresários, mantido por estudantes e professores de Ciências Contábeis da UNEMAT.',
+      '',
+      'OBJETIVO',
+      'Criar (ou reorganizar, se já houver conteúdo abaixo) o conteúdo de uma página do site, respeitando o visual e a identidade do site. A resposta será colada no editor de Páginas Dinâmicas, por isso deve seguir exatamente o formato descrito.',
+      '',
+      'IDENTIDADE VISUAL E TOM (o visual é aplicado pelo site; você escolhe apenas estrutura e texto)',
+      '- Cores do site: rosa #be185d (destaque e links), verde-azulado #0f766e (apoio), texto #1e1b3a, fundos claros #ffffff e #fdf4f8; há tema escuro automático. Não use HTML, CSS, cores nem emojis: o site aplica o estilo sozinho.',
+      '- Tom: informativo, claro e acessível, em português do Brasil; linguagem neutra e descritiva, sem termos de avaliação e sem promessas.',
+      '- Hierarquia: título da página já existe no cabeçalho; no texto use "##" para seções e "###" para subseções (nunca "#").',
+      '- Parágrafos curtos, listas quando houver itens, no máximo uma ideia por parágrafo.',
+      '',
+      'FORMATO DA RESPOSTA',
+      'Responda somente com uma lista JSON válida de blocos (sem comentários, sem texto antes ou depois, dentro de um único bloco de código). Cada bloco é um objeto com "tipo". Tipos aceitos e campos:',
+      '- {"tipo":"texto","texto":"Markdown"}: Markdown aceito: ## e ### títulos, listas com "- ", **negrito**, *itálico*, [texto](https://...), tabelas com | e linha de separação |---|---|. Imagens só por ![legenda](drive:ID_DO_ARQUIVO) quando o ID for informado por mim.',
+      '- {"tipo":"citacao","texto":"...","autor":"..."}',
+      '- {"tipo":"cartoes","itens":[{"titulo":"...","resumo":"...","link":"/p/ID ou https://..."}]} (até 24 itens)',
+      '- {"tipo":"numeros","itens":[{"valor":"59","rotulo":"Matérias publicadas"}]} (até 12; use só números que eu informar)',
+      '- {"tipo":"linha_tempo","itens":[{"quando":"2026","titulo":"...","texto":"..."}]}',
+      '- {"tipo":"sanfona","itens":[{"titulo":"Pergunta","texto":"Markdown da resposta","aberto":false}]} (perguntas frequentes)',
+      '- {"tipo":"botao","rotulo":"Saiba mais","url":"https://..."}',
+      '- {"tipo":"video","url":"link do YouTube","legenda":"..."}; {"tipo":"documento","drive_id":"ID","titulo":"..."}; {"tipo":"imagem","itens":[{"drive_id":"ID","legenda":"...","fonte":"..."}]}: só quando eu informar os IDs.',
+      '- {"tipo":"estatisticas"} (painel de estatísticas do site) e {"tipo":"organograma"} (organograma do projeto): sem outros campos.',
+      '',
+      'REGRAS',
+      '- Não invente dados, números, nomes, datas, links, normas nem IDs de arquivos; onde faltar informação, escreva no texto "[a confirmar]".',
+      '- Cite a fonte de qualquer dado técnico ou norma (autor, ano, título e link), sem criar referências inexistentes.',
+      '- Comece por um bloco de texto de abertura curto, organize o restante em blocos que facilitem a leitura (cartões, linha do tempo, sanfona) e termine, se fizer sentido, com um bloco "botao".',
+      '- Mantenha os blocos de tipos especiais ("estatisticas", "organograma") se já existirem no conteúdo atual.',
+      '',
+      'PÁGINA',
+      'Título: ' + (d.titulo || '(sem título)'),
+      '',
+      'CONTEÚDO ATUAL (JSON; base para reorganizar e padronizar. Se estiver vazio, crie do zero a partir do que eu pedir abaixo)',
+      atual,
+      '',
+      'O QUE QUERO NESTA PÁGINA',
+      '(descreva aqui o assunto, o público e o que a página deve conter)',
+    ].join('\n');
+  }
+  function abrirPrompt(dados, cfg) {
+    cfg = cfg || {};
+    var area = h('textarea', { rows: 14 }); area.value = (cfg.montar || montarPrompt)(dados);
     var msg = h('div', { class: 'oculto' });
     var IAS = [
       { nome: 'Claude', simbolo: '✳', url: 'https://claude.ai/new' },
@@ -997,14 +1041,14 @@
       { nome: 'ChatGPT', simbolo: '⬡', url: 'https://chatgpt.com/' },
     ];
     var botoes = IAS.map(function (ia) {
-      return h('button', { class: 'btn ia', type: 'button', title: 'Copiar o prompt com o texto do autor e abrir ' + ia.nome, onclick: function () {
+      return h('button', { class: 'btn ia', type: 'button', title: 'Copiar o prompt e abrir ' + ia.nome, onclick: function () {
         var janela = window.open(ia.url, '_blank'); if (janela) janela.opener = null;
         copiarTexto(area.value).then(function () { aviso(msg, 'Prompt copiado. Cole (Ctrl+V) na conversa do ' + ia.nome + (janela ? '.' : ' — abra ' + ia.url + ' (o navegador bloqueou a nova aba).'), 'ok'); })
           .catch(function () { aviso(msg, 'Não consegui copiar automaticamente. Selecione o texto acima e copie (Ctrl+C).', 'erro'); });
       } }, [h('span', { class: 'ia-ico', 'aria-hidden': 'true' }, ia.simbolo), ' Copiar e abrir ' + ia.nome]);
     });
-    var fundo = modal([h('h3', {}, 'Prompt de revisão'),
-      h('p', { class: 'dica' }, 'O prompt inclui o texto do autor. Você pode editá-lo antes de copiar. Os símbolos dos botões são ilustrativos.'),
+    var fundo = modal([h('h3', {}, cfg.titulo || 'Prompt de revisão'),
+      h('p', { class: 'dica' }, cfg.dica || 'O prompt inclui o texto do autor. Você pode editá-lo antes de copiar. Os símbolos dos botões são ilustrativos.'),
       area, msg, h('p', { class: 'linha-ia' }, botoes),
       h('p', {}, h('button', { class: 'btn sec', onclick: function () { fundo.remove(); } }, 'Fechar'))]);
   }
@@ -1482,6 +1526,9 @@
         msg, h('button', { class: 'btn', onclick: function () { salvar(false); } }, 'Salvar'),
       ]);
       casca('paginas', id ? 'Editar Página Dinâmica' : 'Nova Página Dinâmica', conteudo, h('div', { class: 'linha' }, [
+        h('button', { class: 'btn sec', type: 'button', title: 'Gerar um prompt para criar ou padronizar esta página em uma IA, com o visual e a identidade do site', onclick: function () {
+          abrirPrompt({ titulo: titulo.value, blocos: editor.get() }, { montar: montarPromptPagina, titulo: 'Prompt para a página', dica: 'O prompt descreve os blocos do site, o Markdown aceito e a identidade visual, e inclui o conteúdo atual. Escreva no fim o que você quer na página, copie e cole na IA. Cole a resposta (JSON) em "Avançado: conteúdo em JSON" e clique em Aplicar JSON.' });
+        } }, 'Prompt'),
         h('button', { class: 'btn sec', onclick: function () { salvar(true); } }, 'Preview'),
         h('button', { class: 'btn', onclick: function () { salvar(false); } }, 'Salvar'),
         h('button', { class: 'btn sec', onclick: function () { irPara('#/paginas'); } }, '✕'),
