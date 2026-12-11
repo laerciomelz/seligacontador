@@ -122,3 +122,5 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
   body.imprimindo .doc{padding:0;margin:0}
   body.imprimindo .doc.quebra{page-break-after:always;break-after:page}
 }
+
+.rolagem{overflow-x:auto}.caixa th.c,.caixa td.c{text-align:center}

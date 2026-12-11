@@ -17,6 +17,24 @@ const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
 const slugOk = (s) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 80;
 const dataOk = (v) => { const d = new Date(v); return typeof v === 'string' && v && !isNaN(d) ? d.toISOString() : null; };
 
+// ---- matriz de acesso: área (função) × tipo de usuário; o Coordenador sempre tem tudo
+export const AREAS = [
+  { id: 'escrever', rotulo: 'Escrever e enviar as próprias matérias', padrao: ['Líder', 'Creditante', 'Professor'] },
+  { id: 'noticias', rotulo: 'Editar qualquer matéria, categorias e publicar', padrao: ['Imprensa'] },
+  { id: 'revisao', rotulo: 'Revisar e aprovar matérias dos liderados', padrao: ['Líder'] },
+  { id: 'paginas', rotulo: 'Páginas dinâmicas', padrao: ['Publicações'] },
+  { id: 'imagens', rotulo: 'Escolher e enviar imagens (Drive)', padrao: ['Imprensa', 'Creditante', 'Líder', 'Professor'] },
+  { id: 'xp', rotulo: 'Ver o índice XP', padrao: ['Professor', 'Creditante', 'Líder', 'Vice-coordenador'] },
+  { id: 'tcc', rotulo: 'TCC: documentos e bancas (trabalhos que orienta)', padrao: ['Professor'] },
+  { id: 'tcc_aluno', rotulo: 'TCC: documentos do próprio trabalho (acadêmico)', padrao: ['Aluno TCC'] },
+];
+async function carregarMatriz(q) {
+  let salva = {};
+  try { const r = (await q(`select valor from configuracoes where chave = 'matriz_acesso'`))[0]; if (r) salva = JSON.parse(r.valor) || {}; } catch (e) { salva = {}; }
+  return Object.fromEntries(AREAS.map((a) => [a.id, Array.isArray(salva[a.id]) ? salva[a.id].filter((p) => PERFIS.includes(p)) : a.padrao]));
+}
+const areasDe = (perfis, matriz) => AREAS.filter((a) => perfis.includes('Coordenador') || matriz[a.id].some((p) => perfis.includes(p))).map((a) => a.id);
+
 async function slugLivre(q, tabela, base) {
   const usados = new Set((await q(`select slug from ${tabela} where slug = $1 or slug like $2`, [base, `${base}-%`])).map((r) => r.slug));
   let slug = base;
@@ -144,7 +162,7 @@ export async function api(request, env, url, q) {
     }
     await q('delete from login_falhas where lower(email) = $1', [email]);
     await q('update usuarios set ultimo_acesso = now() where id = $1', [usr.id]);
-    return json({ ok: true, usuario: { id: usr.id, nome: usr.nome, email: usr.email, perfis: usr.perfis } }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, usr.id)) });
+    return json({ ok: true, usuario: { id: usr.id, nome: usr.nome, email: usr.email, perfis: usr.perfis, areas: areasDe(usr.perfis, await carregarMatriz(q)) } }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, usr.id)) });
   }
 
   if (m[0] === 'logout' && metodo === 'POST') {
@@ -157,6 +175,10 @@ export async function api(request, env, url, q) {
   const u = await usuarioAtual(request, q);
   if (!u) return json({ erro: 'Não autorizado' }, 401);
   const exige = (...p) => (temPerfil(u, ...p) ? null : json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403));
+  const matriz = await carregarMatriz(q);
+  u.areas = areasDe(u.perfis, matriz);
+  const podeArea = (...a) => a.some((x) => u.areas.includes(x));
+  const exigeArea = (...a) => (podeArea(...a) ? null : json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403));
 
   if (m[0] === 'eu' && !m[1] && metodo === 'GET') return json(u);
 
@@ -288,7 +310,7 @@ export async function api(request, env, url, q) {
   // ---------- categorias
   if (m[0] === 'categorias') {
     if (metodo === 'GET') return json(await q('select c.id, c.nome, (select count(*)::int from noticias n where n.categoria = c.nome) as materias from categorias c order by c.nome'));
-    const x = exige('Imprensa'); if (x) return x;
+    const x = exigeArea('noticias'); if (x) return x;
     if (metodo === 'POST') {
       const nome = t((await corpo()).nome, 60);
       if (!nome) return json({ erro: 'Informe o nome.' }, 400);
@@ -318,10 +340,10 @@ export async function api(request, env, url, q) {
 
   // ---------- notícias
   if (m[0] === 'noticias') {
-    const editor = temPerfil(u, 'Imprensa'); // Coordenador e Imprensa
+    const editor = podeArea('noticias');
     const coord = u.perfis.includes('Coordenador');
-    const lider = u.perfis.includes('Líder');
-    const autor = lider || u.perfis.includes('Creditante') || u.perfis.includes('Professor');
+    const lider = podeArea('revisao');
+    const autor = podeArea('escrever') || lider;
     if (!editor && !autor) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);
     // o Líder só revisa matérias de quem ele lidera (usuarios.lider_id); o Coordenador revisa todas
     const liderados = lider && !coord ? (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id) : [];
@@ -504,6 +526,16 @@ export async function api(request, env, url, q) {
     return json({ codigo });
   }
 
+  if (m[0] === 'configuracoes' && m[1] === 'acesso') {
+    const x = exige(); if (x) return x; // só Coordenador
+    if (metodo === 'GET') return json({ areas: AREAS.map((a) => ({ id: a.id, rotulo: a.rotulo })), perfis: PERFIS.filter((p) => p !== 'Coordenador'), matriz });
+    if (metodo === 'PUT') {
+      const b = (await corpo()).matriz || {};
+      const nova = Object.fromEntries(AREAS.map((a) => [a.id, (Array.isArray(b[a.id]) ? b[a.id] : matriz[a.id]).filter((p) => PERFIS.includes(p) && p !== 'Coordenador')]));
+      await q(`insert into configuracoes (chave, valor) values ('matriz_acesso', $1) on conflict (chave) do update set valor = excluded.valor`, [JSON.stringify(nova)]);
+      return json({ ok: true });
+    }
+  }
   if (m[0] === 'configuracoes' && m[1] === 'geral') {
     { const x = exige(); if (x) return x; }
     const estado = async () => {
@@ -559,7 +591,7 @@ export async function api(request, env, url, q) {
 
   // ---------- páginas dinâmicas
   if (m[0] === 'paginas') {
-    const x = exige('Publicações'); if (x) return x;
+    const x = exigeArea('paginas'); if (x) return x;
     if (metodo === 'GET' && !m[1])
       return json(await q(`select p.id, p.slug, p.titulo, p.status, p.criado_em, p.atualizado_em, u.nome as criado_por from paginas p left join usuarios u on u.id = p.criado_por order by p.id desc limit 500`));
     if (metodo === 'GET' && id) {
@@ -589,7 +621,7 @@ export async function api(request, env, url, q) {
   // ---------- usuários (só Coordenador)
   // ---------- autores disponíveis para a autoria (creditantes e líderes ativos)
   if (m[0] === 'autores' && metodo === 'GET') {
-    const x = exige('Imprensa', 'Creditante', 'Líder', 'Professor'); if (x) return x;
+    const x = exigeArea('imagens'); if (x) return x;
     return json(await q(`select id, nome from usuarios where ativo and (perfis && array['Creditante','Líder','Professor']) order by nome`));
   }
 
@@ -688,7 +720,7 @@ export async function api(request, env, url, q) {
 
   // ---------- índice XP (professores, creditantes, líderes e coordenadores): matérias publicadas, sugestões aceitas e dias de acesso
   if (m[0] === 'xp') {
-    const ELEGIVEIS = ['Professor', 'Creditante', 'Líder', 'Coordenador', 'Vice-coordenador'];
+    const ELEGIVEIS = [...new Set([...matriz.xp, 'Coordenador'])];
     const cfgs = Object.fromEntries((await q(`select chave, valor from configuracoes where chave like 'xp_%'`)).map((r) => [r.chave, r.valor]));
     const num = (v, pad) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : pad);
     const pesos = { materia: num(cfgs.xp_materia, 10), sugestao: num(cfgs.xp_sugestao, 5), acesso: num(cfgs.xp_acesso, 1) };
@@ -716,8 +748,8 @@ export async function api(request, env, url, q) {
 
   // ---------- TCC: trabalhos e emissor de documentos (Coordenador vê tudo; Professor vê os que orienta ou em que é membro)
   if (m[0] === 'tcc') {
-    const x = exige('Professor', 'Aluno TCC'); if (x) return x;
-    const aluno = u.perfis.includes('Aluno TCC') && !u.perfis.includes('Professor') && !u.perfis.includes('Coordenador');
+    const x = exigeArea('tcc', 'tcc_aluno'); if (x) return x;
+    const aluno = !podeArea('tcc');
     const MODELOS_ALUNO = ['M001', 'M005', 'M006', 'M007']; // Anexos A, B, D, E
     const meu = normNome(u.nome);
     const mesmoNome = (n) => { const k = normNome(n); return !!k && (k === meu || (meu && k.split(' ')[0] === meu.split(' ')[0] && k.split(' ').pop() === meu.split(' ').pop())); };
@@ -820,7 +852,7 @@ export async function api(request, env, url, q) {
 
   // ---------- imagens da pasta do Drive
   if (m[0] === 'drive' && metodo === 'GET') {
-    const x = exige('Imprensa', 'Creditante', 'Líder', 'Professor'); if (x) return x;
+    const x = exigeArea('imagens'); if (x) return x;
     const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
     const pasta = driveId(url.searchParams.get('pasta') || cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
     if (!validDriveId(pasta)) return json({ erro: 'Informe o link ou ID da pasta do Drive.' }, 400);

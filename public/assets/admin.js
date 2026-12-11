@@ -43,8 +43,9 @@
 
   function tem(p) { return !!eu && eu.perfis.indexOf(p) >= 0; }
   function autorRole() { return tem('Creditante') || tem('Líder') || tem('Professor'); }
-  function podeTcc() { return pode('Professor') || tem('Aluno TCC'); }
-  function soAluno() { return tem('Aluno TCC') && !pode('Professor'); }
+  function area(a) { return tem('Coordenador') || (!!eu && (eu.areas || []).indexOf(a) >= 0); }
+  function podeTcc() { return area('tcc') || area('tcc_aluno'); }
+  function soAluno() { return area('tcc_aluno') && !area('tcc'); }
   function pode(perfil) { return tem('Coordenador') || tem(perfil); }
   function aviso(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + (tipo || 'ok'); }
   function limparAviso(el) { el.textContent = ''; el.className = 'oculto'; }
@@ -125,11 +126,11 @@
       link('', 'Dashboard'),
       h('div', { class: 'grupo' }, 'Minha conta'),
       link('perfil', 'Meu perfil', true),
-      (pode('Imprensa') || pode('Publicações') || autorRole()) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
-      (pode('Imprensa') || autorRole()) ? link('noticias', 'Notícias', true) : null,
-      (tem('Líder') || tem('Coordenador')) ? link('revisao', 'Revisão', true) : null,
-      pode('Publicações') ? link('paginas', 'Páginas Dinâmicas', true) : null,
-      (autorRole() || tem('Coordenador') || tem('Vice-coordenador')) ? link('xp', 'Meu XP', false) : null,
+      (area('noticias') || area('paginas') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
+      (area('noticias') || area('escrever')) ? link('noticias', 'Notícias', true) : null,
+      area('revisao') ? link('revisao', 'Revisão', true) : null,
+      area('paginas') ? link('paginas', 'Páginas Dinâmicas', true) : null,
+      area('xp') ? link('xp', 'Meu XP', false) : null,
       podeTcc() ? h('div', { class: 'grupo' }, 'TCC') : null,
       podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
       (autorRole() && !tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
@@ -306,7 +307,7 @@
       // minhas matérias
       var linhas = p.materias.map(function (x) {
         return h('tr', {}, [h('td', {}, String(x.id)), h('td', {}, x.titulo), h('td', {}, (SIT[x.status] || x.status) + (x.status === 'rascunho' && x.obs_revisao ? ' (devolvida)' : '')), h('td', {}, estrelasTxt(x.soma, x.votos)),
-          h('td', { class: 'acoes' }, (pode('Imprensa') || autorRole()) && !somenteLeitura ? h('button', { class: 'btn sec mini', onclick: function () { irPara('#/noticias/' + x.id); } }, 'Abrir') : '')]);
+          h('td', { class: 'acoes' }, (area('noticias') || area('escrever')) && !somenteLeitura ? h('button', { class: 'btn sec mini', onclick: function () { irPara('#/noticias/' + x.id); } }, 'Abrir') : '')]);
       });
       var tabela = h('div', { class: 'caixa' }, [h('h3', {}, 'Minhas matérias'),
         h('table', {}, [h('thead', {}, h('tr', {}, ['ID', 'Título', 'Situação', 'Estrelas dos leitores', ''].map(function (c) { return h('th', {}, c); }))),
@@ -694,7 +695,7 @@
   var noticiaAtualId = null;
   function telaNoticia(id, voltar) {
     noticiaAtualId = id || null;
-    var ehEditor = pode('Imprensa');
+    var ehEditor = area('noticias');
     var rotaLista = voltar || 'noticias';
     var f = {};
     ['titulo', 'subtitulo', 'palavras_chave', 'autoria_texto', 'autoria_fotos'].forEach(function (k) { f[k] = h('input', { type: 'text' }); });
@@ -958,6 +959,31 @@
   }
 
   // ---------- índice XP
+  // matriz de acesso: funções (linhas) × tipos de usuário (colunas); o Coordenador sempre tem tudo
+  function caixaAcesso() {
+    var msgA = h('div', { class: 'oculto' }), tab = h('div'), estado = null, marcas = {};
+    function desenhar() {
+      var cab = [h('th', {}, 'Função')].concat(estado.perfis.map(function (p) { return h('th', { class: 'c' }, p); }));
+      var linhas = estado.areas.map(function (a) {
+        return h('tr', {}, [h('td', {}, a.rotulo)].concat(estado.perfis.map(function (p) {
+          var ck = h('input', { type: 'checkbox' }); ck.checked = estado.matriz[a.id].indexOf(p) >= 0;
+          ck.addEventListener('change', function () {
+            var l = estado.matriz[a.id].filter(function (x) { return x !== p; }); if (ck.checked) l.push(p); estado.matriz[a.id] = l;
+          });
+          return h('td', { class: 'c' }, ck);
+        })));
+      });
+      tab.replaceChildren(h('div', { class: 'rolagem' }, h('table', {}, [h('thead', {}, h('tr', {}, cab)), h('tbody', {}, linhas)])));
+    }
+    api('GET', 'configuracoes/acesso').then(function (r) { estado = r; desenhar(); }).catch(function (e) { aviso(msgA, e.message, 'erro'); });
+    return h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Acesso por tipo de usuário'),
+      h('p', { class: 'dica' }, 'Marque o que cada tipo de usuário pode fazer. O Coordenador sempre tem acesso a tudo, e Configurações, Usuários e Créditos de todos são só dele. A regra vale no servidor, não só no menu, e vale no próximo login do usuário.'),
+      tab,
+      h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
+        api('PUT', 'configuracoes/acesso', { matriz: estado.matriz }).then(function () { aviso(msgA, 'Acessos salvos.', 'ok'); }).catch(function (e) { aviso(msgA, e.message, 'erro'); });
+      } }, 'Salvar acessos')), msgA]);
+  }
+
   // categorias das matérias (Configurações): listar, renomear, criar e excluir as vazias
   function caixaCategorias() {
     var msgC = h('div', { class: 'oculto' }), lista = h('div'), novo = h('input', { type: 'text', placeholder: 'Nome da nova categoria', maxlength: 60 });
@@ -1241,17 +1267,7 @@
             h('li', {}, 'Clique em Deploy para salvar. Só uma implantação nova no Apps Script muda a URL.'),
             h('li', {}, 'Teste: abra uma matéria e clique em Listar imagens; as imagens da pasta devem aparecer.')
           ])]),
-        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Acesso por tipo de usuário'),
-          h('p', { class: 'dica' }, 'Configurações, Usuários e Créditos de todos são exclusivos do Coordenador. A regra vale no servidor, não só no menu.'),
-          h('table', {}, [h('thead', {}, h('tr', {}, [h('th', {}, 'Perfil'), h('th', {}, 'Pode acessar')])), h('tbody', {}, [
-            h('tr', {}, [h('td', {}, h('b', {}, 'Coordenador')), h('td', {}, 'Tudo: configurações, usuários, créditos de todos, notícias, revisão, páginas e dashboard.')]),
-            h('tr', {}, [h('td', {}, h('b', {}, 'Vice-coordenador')), h('td', {}, 'Os mesmos poderes do Coordenador.')]),
-            h('tr', {}, [h('td', {}, h('b', {}, 'Imprensa')), h('td', {}, 'Cria e edita qualquer notícia, categorias e publicação de notícias.')]),
-            h('tr', {}, [h('td', {}, h('b', {}, 'Publicações')), h('td', {}, 'Páginas dinâmicas.')]),
-            h('tr', {}, [h('td', {}, h('b', {}, 'Líder')), h('td', {}, 'Escreve as próprias matérias, revisa e aprova as dos Creditantes e vê os próprios créditos.')]),
-            h('tr', {}, [h('td', {}, h('b', {}, 'Professor')), h('td', {}, 'Docente: escreve e envia matérias para a revisão do Coordenador; não gera créditos.')]),
-            h('tr', {}, [h('td', {}, h('b', {}, 'Creditante')), h('td', {}, 'Escreve e envia as próprias matérias e vê os próprios créditos.')])
-          ])])]),
+        caixaAcesso(),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
           h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
       );
@@ -1438,7 +1454,7 @@
     var id = r[1] && /^\d+$/.test(r[1]) ? parseInt(r[1], 10) : null;
     var novo = r[1] === 'novo';
     if (r[0] === 'perfil') return telaPerfil();
-    if (r[0] === 'noticias' && (pode('Imprensa') || autorRole())) {
+    if (r[0] === 'noticias' && (area('noticias') || area('escrever'))) {
       if (novo || id) return telaNoticia(id);
       return telaLista({ rota: 'noticias', api: 'noticias', titulo: 'Notícias', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); }, ord: function (x) { return x.publicada_em || ''; } },
@@ -1447,7 +1463,7 @@
         { rotulo: 'Estrelas dos leitores', f: function (x) { return estrelasTxt(x.estrelas_soma, x.votos); }, ord: function (x) { return x.votos ? x.media : ''; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
         extras: function (x, recarregar, msg) {
-          if (!pode('Imprensa') || x.status !== 'rascunho') return null;
+          if (!area('noticias') || x.status !== 'rascunho') return null;
           return h('button', { class: 'btn sec mini', title: 'Mandar esta matéria para a revisão de um líder', onclick: function () {
             api('POST', 'noticias/' + x.id + '/enviar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
           } }, 'Enviar p/ revisão');
@@ -1472,7 +1488,7 @@
           return h('div', { class: 'cartoes' }, cartoes);
         } });
     }
-    if (r[0] === 'revisao' && (tem('Líder') || tem('Coordenador'))) {
+    if (r[0] === 'revisao' && area('revisao')) {
       if (id) return telaNoticia(id, 'revisao');
       var coordenador = tem('Coordenador');
       return telaLista({ rota: 'revisao', api: coordenador ? 'noticias?status=enviada,aprovada' : 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', lote: coordenador ? { api: 'noticias/publicar-lote' } : null,
@@ -1486,14 +1502,14 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
-    if (r[0] === 'xp' && (autorRole() || tem('Coordenador') || tem('Vice-coordenador'))) return telaXp();
+    if (r[0] === 'xp' && area('xp')) return telaXp();
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
-    if (r[0] === 'paginas' && pode('Publicações')) {
+    if (r[0] === 'paginas' && area('paginas')) {
       if (novo || id) return telaPagina(id);
       return telaLista({ rota: 'paginas', api: 'paginas', titulo: 'Páginas Dinâmicas', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Atualizada em', f: function (x) { return fmt(x.atualizado_em); } },
