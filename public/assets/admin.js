@@ -503,6 +503,15 @@
             h('li', {}, 'Clique em Deploy para salvar. Só uma implantação nova no Apps Script muda a URL.'),
             h('li', {}, 'Teste: abra uma matéria e clique em Listar imagens; as imagens da pasta devem aparecer.')
           ])]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Acesso por tipo de usuário'),
+          h('p', { class: 'dica' }, 'Configurações, Usuários e Créditos de todos são exclusivos do Coordenador. A regra vale no servidor, não só no menu.'),
+          h('table', {}, [h('thead', {}, h('tr', {}, [h('th', {}, 'Perfil'), h('th', {}, 'Pode acessar')])), h('tbody', {}, [
+            h('tr', {}, [h('td', {}, h('b', {}, 'Coordenador')), h('td', {}, 'Tudo: configurações, usuários, créditos de todos, notícias, revisão, páginas e dashboard.')]),
+            h('tr', {}, [h('td', {}, h('b', {}, 'Imprensa')), h('td', {}, 'Cria e edita qualquer notícia, categorias e publicação de notícias.')]),
+            h('tr', {}, [h('td', {}, h('b', {}, 'Publicações')), h('td', {}, 'Páginas dinâmicas.')]),
+            h('tr', {}, [h('td', {}, h('b', {}, 'Líder')), h('td', {}, 'Escreve as próprias matérias, revisa e aprova as dos Creditantes e vê os próprios créditos.')]),
+            h('tr', {}, [h('td', {}, h('b', {}, 'Creditante')), h('td', {}, 'Escreve e envia as próprias matérias e vê os próprios créditos.')])
+          ])])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
           h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
       );

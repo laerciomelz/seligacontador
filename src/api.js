@@ -413,6 +413,7 @@ export async function api(request, env, url, q) {
 
   // ---------- imagens da pasta do Drive
   if (m[0] === 'drive' && metodo === 'GET') {
+    const x = exige('Imprensa', 'Creditante', 'Líder'); if (x) return x;
     const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
     const pasta = driveId(url.searchParams.get('pasta') || cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
     if (!validDriveId(pasta)) return json({ erro: 'Informe o link ou ID da pasta do Drive.' }, 400);
