@@ -74,11 +74,12 @@
       (pode('Imprensa') || autorRole()) ? link('noticias', 'Notícias', true) : null,
       (tem('Líder') || tem('Coordenador')) ? link('revisao', 'Revisão', true) : null,
       pode('Publicações') ? link('paginas', 'Páginas Dinâmicas', true) : null,
-      (autorRole() || tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
-      (autorRole() || tem('Coordenador')) ? link('creditos', tem('Coordenador') ? 'Créditos' : 'Meus créditos', true) : null,
-      tem('Coordenador') ? link('creditos/configuracao', 'Configuração', true) : null,
-      tem('Coordenador') ? h('div', { class: 'grupo' }, 'Cadastros') : null,
+      (autorRole() && !tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
+      (autorRole() && !tem('Coordenador')) ? link('creditos', 'Meus créditos', true) : null,
+      tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
+      tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
+      tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
       h('div', { class: 'marca' }, 'Se Liga Contador'), nav,
@@ -449,10 +450,38 @@
     }).catch(function (e) { raiz.textContent = e.message; });
   }
 
+  // ---------- configurações gerais (só Coordenador)
+  function telaConfiguracoes() {
+    var corpo = h('div');
+    casca('configuracoes', 'Configurações', corpo);
+    var msg = h('div', { class: 'oculto' });
+    api('GET', 'configuracoes/geral').then(function (c) {
+      var pasta = h('input', { type: 'text', value: c.pasta_imagens, placeholder: c.pasta_padrao ? 'Vazio = ' + c.pasta_padrao : 'Link ou ID da pasta do Drive' });
+      var sim = function (v) { return v ? 'configurado' : 'não configurado'; };
+      corpo.replaceChildren(
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Pasta do Drive para imagens'),
+          h('label', {}, 'Pasta usada no seletor de imagens das matérias'), pasta,
+          h('p', { class: 'dica' }, 'Cole o link ou o ID da pasta. Deixe vazio para usar a pasta padrão do site.'),
+          h('p', {}, h('button', { class: 'btn', onclick: function () {
+            api('PUT', 'configuracoes/geral', { pasta_imagens: pasta.value })
+              .then(function () { aviso(msg, 'Pasta salva.', 'ok'); })
+              .catch(function (e) { aviso(msg, e.message, 'erro'); });
+          } }, 'Salvar pasta')), msg]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conexão com o Google Drive'),
+          h('p', {}, 'Apps Script (GDRIVE_APPS_URL e GDRIVE_APPS_TOKEN): ' + sim(c.apps_script)),
+          h('p', {}, 'Conta de serviço (GDRIVE_SA_JSON): ' + sim(c.conta_servico)),
+          h('p', {}, 'Chave de API (GOOGLE_API_KEY): ' + sim(c.google_api_key)),
+          h('p', { class: 'dica' }, 'Esses segredos ficam no Cloudflare e não aparecem aqui.')]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
+          h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
+      );
+    }).catch(function (e) { aviso(corpo, e.message, 'erro'); });
+  }
+
   // ---------- configuração dos créditos (só Coordenador)
   function telaConfigCreditos() {
     var corpo = h('div');
-    casca('creditos/configuracao', 'Configuração de créditos', corpo);
+    casca('configuracoes', 'Configuração de créditos', corpo);
     var num = function (v) { return String(v).replace('.', ','); };
     var msg = h('div', { class: 'oculto' });
     var PERF = ['Creditante', 'Líder', 'Imprensa', 'Publicações', 'Coordenador'];
@@ -611,6 +640,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Enviada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
+    if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
     if (r[0] === 'paginas' && pode('Publicações')) {

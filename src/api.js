@@ -293,6 +293,25 @@ export async function api(request, env, url, q) {
       from usuarios u left join creditos c on c.usuario_id = u.id
       where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
   }
+  if (m[0] === 'configuracoes' && m[1] === 'geral') {
+    { const x = exige(); if (x) return x; }
+    const estado = async () => {
+      const c = (await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0];
+      return {
+        pasta_imagens: c ? c.valor : '', pasta_padrao: env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '',
+        apps_script: !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN), google_api_key: !!env.GOOGLE_API_KEY, conta_servico: !!env.GDRIVE_SA_JSON,
+      };
+    };
+    if (metodo === 'GET') return json(await estado());
+    if (metodo === 'PUT') {
+      const b = await corpo();
+      const pasta = b.pasta_imagens ? driveId(String(b.pasta_imagens)) : '';
+      if (pasta && !validDriveId(pasta)) return json({ erro: 'Link ou ID de pasta inválido.' }, 400);
+      await q(`insert into configuracoes (chave, valor) values ('drive_pasta_imagens', $1) on conflict (chave) do update set valor = excluded.valor`, [pasta]);
+      return json(await estado());
+    }
+  }
+
   if (m[0] === 'configuracoes' && m[1] === 'creditos') {
     const x = exige(); if (x) return x;
     if (metodo === 'GET') return json(await valoresCredito(q));
@@ -388,7 +407,8 @@ export async function api(request, env, url, q) {
 
   // ---------- imagens da pasta do Drive
   if (m[0] === 'drive' && metodo === 'GET') {
-    const pasta = driveId(url.searchParams.get('pasta') || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
+    const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
+    const pasta = driveId(url.searchParams.get('pasta') || cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
     if (!validDriveId(pasta)) return json({ erro: 'Informe o link ou ID da pasta do Drive.' }, 400);
     if (env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN) {
       try { return json(await listarImagens(env, pasta)); } catch (e) { return json({ erro: 'Apps Script: ' + e.message }, 502); }
