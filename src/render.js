@@ -25,6 +25,7 @@ function inline(raw) {
   let t = esc(raw);
   t = t.replace(/!\[([^\]]*)\]\(drive:([A-Za-z0-9_-]{10,80})\)/g,
     (_, alt, id) => `<figure><img src="${imgUrl(id, 1200)}" alt="${alt}" loading="lazy">${alt ? `<figcaption>${alt}</figcaption>` : ''}</figure>`);
+  t = t.replace(/\[([^\]]+)\]\((\/[A-Za-z0-9\/_.#-]*)\)/g, (_, txt, url) => `<a href="${url}">${txt}</a>`);
   t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, txt, url) => `<a href="${url}" rel="noopener noreferrer" target="_blank">${txt}</a>`);
   t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -143,7 +144,7 @@ export function layout(env, { title, desc, path = '/', image, type = 'website', 
   const canonical = site + path;
   const ogImg = image ? site + image : '';
   const atual = (href, pref) => (path === href || (pref && path.startsWith(pref)) ? ' aria-current="page"' : '');
-  const nav = `<a href="/"${atual('/')}>Início</a><a href="/noticias"${atual('/noticias', '/noticia')}>Notícias</a><a href="/secoes"${atual('/secoes', '/categoria')}>Seções</a><a href="/autores"${atual('/autores', '/autor')}>Autores</a><a href="/p/1"${atual('/p/sobre')}>Sobre</a>`;
+  const nav = `<a href="/"${atual('/')}>Início</a><a href="/noticias"${atual('/noticias', '/noticia')}>Notícias</a><a href="/secoes"${atual('/secoes', '/categoria')}>Seções</a><a href="/autores"${atual('/autores', '/autor')}>Autores</a><a href="/p/2"${atual('/p/2')}>Contábeis Nova Mutum</a><a href="/p/1"${atual('/p/sobre')}>Sobre</a>`;
   const navSecoes = categorias.map((c) => `<a href="/categoria/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');
   return `<!doctype html>
 <html lang="pt-BR">
