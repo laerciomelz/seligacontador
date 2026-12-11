@@ -1,7 +1,7 @@
 // API do painel (/api/admin/*). Login por e-mail e senha (Neon), sessão por cookie HttpOnly.
 import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, usuarioAtual, temPerfil, lerCookie } from './auth.js';
 import { limparBlocos, capaDe, driveId } from './blocos.js';
-import { slugify, validDriveId } from './render.js';
+import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
 import { listarImagens } from './drive.js';
 
@@ -346,6 +346,7 @@ export async function api(request, env, url, q) {
       const mc = (await q(`select valor from configuracoes where chave = 'manutencao'`))[0];
       return {
         manutencao: mc ? mc.valor === '1' : env.MANUTENCAO === '1',
+        aviso_noticias: ((await q(`select valor from configuracoes where chave = 'aviso_noticias'`))[0] || { valor: AVISO_PADRAO }).valor,
         ga_id: ((await q(`select valor from configuracoes where chave = 'ga_id'`))[0] || {}).valor || '',
         pasta_imagens: c ? c.valor : '', pasta_padrao: env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '',
         apps_editor: env.APPS_SCRIPT_EDITOR || '', apps_script: !!(env.GDRIVE_APPS_URL && env.GDRIVE_APPS_TOKEN), google_api_key: !!env.GOOGLE_API_KEY, conta_servico: !!env.GDRIVE_SA_JSON,
@@ -356,6 +357,10 @@ export async function api(request, env, url, q) {
       const b = await corpo();
       if (typeof b.manutencao === 'boolean') {
         await q(`insert into configuracoes (chave, valor) values ('manutencao', $1) on conflict (chave) do update set valor = excluded.valor`, [b.manutencao ? '1' : '0']);
+        return json(await estado());
+      }
+      if (typeof b.aviso_noticias === 'string') {
+        await q(`insert into configuracoes (chave, valor) values ('aviso_noticias', $1) on conflict (chave) do update set valor = excluded.valor`, [b.aviso_noticias.trim().slice(0, 1500)]);
         return json(await estado());
       }
       if (typeof b.ga_id === 'string') {

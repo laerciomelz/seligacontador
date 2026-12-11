@@ -164,3 +164,6 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 .estrela:focus-visible{outline:2px solid #ff4fa3;outline-offset:2px;border-radius:6px}
 .resumo-nota{margin:8px 0 0;opacity:.85}
 .aviso-nota{margin:8px 0 0;font-weight:600;color:#6fd58a}
+
+.aviso-materia{max-width:740px;margin:22px auto 0;padding:14px 18px;border-left:4px solid #ff4fa3;background:rgba(255,255,255,.04);border-radius:8px;font-size:.9rem;line-height:1.55;opacity:.9}
+.aviso-materia p{margin:0}

@@ -725,6 +725,7 @@
       var pasta = h('input', { type: 'text', value: c.pasta_imagens, placeholder: c.pasta_padrao ? 'Vazio = ' + c.pasta_padrao : 'Link ou ID da pasta do Drive' });
       var sim = function (v) { return v ? 'configurado' : 'não configurado'; };
       var msgM = h('div', { class: 'oculto' }), msgGa = h('div', { class: 'oculto' });
+      var txtAviso = h('textarea', { rows: 6 }); txtAviso.value = c.aviso_noticias || ''; var msgAv = h('div', { class: 'oculto' });
       var gaId = h('input', { type: 'text', value: c.ga_id || '', placeholder: 'G-XXXXXXXXXX' });
       var estado = h('b', {}, c.manutencao ? 'FORA DO AR (em manutenção)' : 'NO AR');
       var botaoM = h('button', { class: c.manutencao ? 'btn' : 'btn perigo', onclick: function () {
@@ -741,6 +742,14 @@
           h('p', {}, ['Agora o site está: ', estado]),
           h('p', { class: 'dica' }, 'Fora do ar, os visitantes veem a tela de manutenção. O painel de administração continua acessível.'),
           h('p', {}, botaoM), msgM]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Aviso no rodapé das notícias'),
+          h('label', {}, 'Texto do aviso (aparece depois de "Aviso:" no fim de toda matéria)'), txtAviso,
+          h('p', { class: 'dica' }, 'Deixe vazio para não mostrar aviso. Mudanças aparecem no site em poucos minutos.'),
+          h('p', {}, h('button', { class: 'btn', onclick: function () {
+            api('PUT', 'configuracoes/geral', { aviso_noticias: txtAviso.value })
+              .then(function () { aviso(msgAv, txtAviso.value.trim() ? 'Aviso salvo.' : 'Aviso removido do rodapé das notícias.', 'ok'); })
+              .catch(function (e) { aviso(msgAv, e.message, 'erro'); });
+          } }, 'Salvar aviso')), msgAv]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Google Analytics'),
           h('label', {}, 'ID de métricas do GA4'), gaId,
           h('p', { class: 'dica' }, 'Formato G-XXXXXXXXXX (Google Analytics › Administrador › Fluxos de dados › seu site). Vazio = Analytics desligado. Vale só para o site público, não para o painel.'),

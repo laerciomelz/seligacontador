@@ -149,8 +149,9 @@ export default {
 
       let manut = env.MANUTENCAO === '1';
       try {
-        for (const c of await q(`select chave, valor from configuracoes where chave in ('manutencao', 'ga_id')`)) {
+        for (const c of await q(`select chave, valor from configuracoes where chave in ('manutencao', 'ga_id', 'aviso_noticias')`)) {
           if (c.chave === 'manutencao') manut = c.valor === '1';
+          if (c.chave === 'aviso_noticias') env = { ...env, AVISO_NOTICIAS: c.valor };
           if (c.chave === 'ga_id' && /^G-[A-Z0-9]{4,14}$/.test(c.valor)) env = { ...env, GA_ID: c.valor }; // Google Analytics (opcional)
         }
       } catch (e) { /* mantém o valor padrão */ }

@@ -323,6 +323,12 @@ export function renderBlocos(blocos) {
   }).join('\n');
 }
 
+export const AVISO_PADRAO = 'Os artigos e opiniões publicados no portal Se Liga Contador são de inteira responsabilidade de seus respectivos autores e refletem seus pontos de vista pessoais e acadêmicos. O conteúdo não expressa, necessariamente, a posição oficial do projeto de extensão ou as diretrizes institucionais da Universidade do Estado de Mato Grosso (UNEMAT).';
+function blocoAviso(env) {
+  const t = String(env.AVISO_NOTICIAS !== undefined ? env.AVISO_NOTICIAS : AVISO_PADRAO).trim();
+  return t ? `<aside class="aviso-materia" aria-label="Aviso"><p><strong>Aviso:</strong> ${esc(t).replace(/\n+/g, '<br>')}</p></aside>` : '';
+}
+
 function blocoAvaliacao(n, aval = {}, aviso = '') {
   const total = aval.total || 0, media = aval.media || 0;
   const cheia = Math.round(media);
@@ -351,7 +357,8 @@ ${n.subtitulo ? `<p class="linha-fina">${esc(n.subtitulo)}</p>` : ''}
 </header>
 <div class="texto">${renderBlocos(n.blocos)}</div>
 </article>
-${blocoAvaliacao(n, aval, aviso)}`;
+${blocoAvaliacao(n, aval, aviso)}
+${blocoAviso(env)}`;
   return layout(env, {
     title: n.titulo, desc: n.subtitulo, keywords: n.palavras_chave, path: `/noticia/${n.id}`, type: 'article', body, categorias,
     image: n.imagem_drive_id ? imgUrl(n.imagem_drive_id, 1200) : '', publishedTime: new Date(n.publicada_em).toISOString(),
