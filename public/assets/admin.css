@@ -29,7 +29,7 @@ h2{font-size:.95rem;margin:0 0 10px}
 .barra{display:flex;gap:10px;margin-bottom:14px}
 .barra input{flex:1}
 label{display:block;font-weight:600;font-size:.8rem;margin:12px 0 4px}
-input[type=text],input[type=password],input[type=email],input[type=datetime-local],select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--lin);border-radius:8px;background:var(--bg);color:var(--fg)}
+input[type=text],input[type=password],input[type=email],input[type=datetime-local],input[type=number],input[type=search],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--lin);border-radius:8px;background:var(--bg);color:var(--fg)}
 textarea{min-height:160px;line-height:1.5;resize:vertical}
 textarea.tx-md{min-height:220px;border-radius:0 0 8px 8px}
 .dica{color:var(--mut);font-size:.78rem;margin:4px 0 0}
@@ -156,3 +156,4 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
 .org-cx,.membro{overflow-wrap:anywhere}
 .perfil-topo>.caixa:last-child{flex:1 1 420px;max-width:none;margin:0}.perfil-topo>.caixa:first-child{margin:0}
 .marca{display:flex;align-items:center;gap:8px}.marca img{flex:0 0 auto;border-radius:4px}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.6}
