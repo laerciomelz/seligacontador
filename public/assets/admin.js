@@ -124,16 +124,13 @@
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
       link('', 'Dashboard'),
-      area('paginas') ? link('paginas', 'Páginas Dinâmicas', false) : null,
-      (area('noticias') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
-      (area('noticias') || area('escrever') || area('revisao')) ? link('noticias', 'Notícias', true) : null,
-      podeTcc() ? h('div', { class: 'grupo' }, 'TCC') : null,
-      podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
-      tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
-      tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
-      tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
-      tem('Coordenador') ? link('organograma', 'Organograma', true) : null,
-      tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
+      (area('noticias') || area('escrever') || area('revisao')) ? link('noticias', 'Notícias') : null,
+      area('paginas') ? link('paginas', 'Páginas Dinâmicas') : null,
+      podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'TCC') : null,
+      tem('Coordenador') ? link('creditos', 'Créditos') : null,
+      tem('Coordenador') ? link('usuarios', 'Usuários') : null,
+      tem('Coordenador') ? link('organograma', 'Organograma') : null,
+      tem('Coordenador') ? link('configuracoes', 'Configurações') : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
       h('div', { class: 'marca' }, [h('img', { src: '/assets/favicon-48.png', width: 24, height: 24, alt: '' }), h('span', {}, 'Se Liga Contador')]), nav,
