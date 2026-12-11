@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-11T19:29:44.781Z",
+ "gerado_em": "2026-12-11T19:55:25.337Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -254,7 +254,6 @@
     "Site › Página inicial",
     "Site › RSS, sitemap e robots",
     "Site › Seções",
-    "Site › Sobre (organograma)",
     "Site › Todas as páginas (visitas e manutenção)"
    ],
    "colunas": {
@@ -278,7 +277,6 @@
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
      "Site › Seções",
-     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "slug": [
@@ -307,7 +305,6 @@
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
      "Site › Seções",
-     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "subtitulo": [
@@ -340,13 +337,13 @@
      "Painel › Créditos",
      "Painel › Dashboard",
      "Painel › Notícias, Revisão e editor",
+     "Painel › Todas as telas (sessão e permissões)",
      "Site › Autores",
      "Site › Busca",
      "Site › Montagem das páginas",
      "Site › Página do autor",
      "Site › Página inicial",
-     "Site › RSS, sitemap e robots",
-     "Site › Sobre (organograma)"
+     "Site › RSS, sitemap e robots"
     ],
     "autoria_fotos": [
      "Painel › Notícias, Revisão e editor",
@@ -377,7 +374,6 @@
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
      "Site › Seções",
-     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "publicada_em": [
@@ -393,7 +389,6 @@
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
-     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "blocos": [
@@ -844,6 +839,7 @@
      "Painel › TCC",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
+     "Site › Página do autor",
      "Site › Sobre (organograma)"
     ],
     "ativo": [
@@ -881,6 +877,7 @@
      "Painel › Organograma",
      "Painel › Usuários e Perfil",
      "Site › Montagem das páginas",
+     "Site › Página do autor",
      "Site › Sobre (organograma)"
     ],
     "bio": [
@@ -900,6 +897,7 @@
      "Painel › Organograma",
      "Painel › Usuários e Perfil",
      "Site › Montagem das páginas",
+     "Site › Página do autor",
      "Site › Sobre (organograma)"
     ],
     "tema": [

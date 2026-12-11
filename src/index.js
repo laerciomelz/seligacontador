@@ -216,8 +216,16 @@ export default {
       if (ma) {
         const param = decodeURIComponent(ma[1]);
         const todos = await comSlugs(q, await q(`select distinct trim(a) nome from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> ''`));
-        const achado = todos.find((a) => a.slug === param) || todos.find((a) => a.nome === param);
-        if (!achado) return html(page404(env, cats), 404);
+        let achado = todos.find((a) => a.slug === param) || todos.find((a) => a.nome === param);
+        if (!achado) {
+          // quem aparece no organograma tem página mesmo sem matéria publicada
+          const org = await q(`select nome from usuarios where ativo and (funcao is not null or (lider_id is not null and not (perfis = array['Professor']::text[])))`);
+          achado = (await comSlugs(q, org)).find((a) => a.slug === param);
+          if (!achado) return html(page404(env, cats), 404);
+          const [perfil0] = await q(`select bio, foto_drive_id from usuarios where ativo and lower(nome) = lower($1) limit 1`, [achado.nome]);
+          registrar(ctx, q, request, pathname);
+          return html(pageAutor(env, { nome: achado.nome, slug: achado.slug, noticias: [], categorias: cats, perfil: perfil0 }));
+        }
         if (achado.slug !== param) return Response.redirect(`${url.origin}/autor/${achado.slug}`, 301);
         const nome = achado.nome;
         const lista = await q(`select ${CAMPOS} from noticias where ${pub} and $1 = any(array(select trim(x) from regexp_split_to_table(coalesce(autoria_texto,''), '\\s*;\\s*') x)) order by publicada_em desc limit 60`, [nome]);
