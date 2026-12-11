@@ -76,6 +76,7 @@
       pode('Publicações') ? link('paginas', 'Páginas Dinâmicas', true) : null,
       (autorRole() || tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
       (autorRole() || tem('Coordenador')) ? link('creditos', tem('Coordenador') ? 'Créditos' : 'Meus créditos', true) : null,
+      tem('Coordenador') ? link('creditos/configuracao', 'Configuração', true) : null,
       tem('Coordenador') ? h('div', { class: 'grupo' }, 'Cadastros') : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
     ]);
@@ -157,7 +158,9 @@
             h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.caminho), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 2 }, 'Ainda não há visualizações.'))),
           ])])
         );
-        if (tem('Coordenador')) api('GET', 'creditos').then(function (rows) {
+        if (tem('Coordenador')) Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
+          var rows = res[0], cfg = res[1];
+          var meta = function (r) { var p = []; if (cfg.meta_materias > 0) p.push(r.validadas + '/' + cfg.meta_materias + ' matérias'); if (cfg.meta_creditos > 0) p.push(String(r.saldo).replace('.', ',') + '/' + String(cfg.meta_creditos).replace('.', ',') + ' créditos'); return p.length ? p.join(' · ') : '—'; };
           var cre = rows.filter(function (r) { return r.perfis.indexOf('Creditante') >= 0 || r.perfis.indexOf('Líder') >= 0; });
           var ativos = cre.filter(function (r) { return r.ativo; }).length;
           var tot = cre.reduce(function (s, r) { return s + r.saldo; }, 0), lanc = cre.reduce(function (s, r) { return s + r.lancamentos; }, 0);
@@ -165,8 +168,8 @@
             h('h2', {}, 'Créditos por Creditante'),
             h('p', {}, ativos + ' ativo(s) de ' + cre.length + ' · ' + cre.reduce(function (s, r) { return s + r.enviadas; }, 0) + ' enviada(s) · ' + cre.reduce(function (s, r) { return s + r.validadas; }, 0) + ' validada(s) · ' + lanc + ' lançamento(s) · ' + String(tot).replace('.', ',') + ' crédito(s) no total'),
             h('table', {}, [
-              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Matérias enviadas', 'Matérias validadas', 'Lançamentos', 'Créditos', ''].map(function (c) { return h('th', {}, c); }))),
-              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.enviadas), h('td', {}, r.validadas), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')),
+              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Matérias enviadas', 'Matérias validadas', 'Lançamentos', 'Créditos', 'Meta', ''].map(function (c) { return h('th', {}, c); }))),
+              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.enviadas), h('td', {}, r.validadas), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')), h('td', {}, meta(r)),
                 h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); })),
             ]),
           ]));
@@ -446,6 +449,43 @@
     }).catch(function (e) { raiz.textContent = e.message; });
   }
 
+  // ---------- configuração dos créditos (só Coordenador)
+  function telaConfigCreditos() {
+    var corpo = h('div');
+    casca('creditos/configuracao', 'Configuração de créditos', corpo);
+    var num = function (v) { return String(v).replace('.', ','); };
+    var msg = h('div', { class: 'oculto' });
+    var PERF = ['Creditante', 'Líder', 'Imprensa', 'Publicações', 'Coordenador'];
+    api('GET', 'configuracoes/creditos').then(function (c) {
+      var vA = h('input', { type: 'text', value: num(c.autor) }), vL = h('input', { type: 'text', value: num(c.lider) });
+      var mM = h('input', { type: 'text', value: num(c.meta_materias) }), mC = h('input', { type: 'text', value: num(c.meta_creditos) });
+      function checks(sel) {
+        return PERF.map(function (p) {
+          var cx = h('input', { type: 'checkbox' }); cx.checked = sel.indexOf(p) >= 0; cx.dataset.perfil = p;
+          return h('label', { class: 'chk' }, [cx, ' ' + p]);
+        });
+      }
+      var ca = checks(c.perfis_autor), cl = checks(c.perfis_lider);
+      var marcados = function (lista) { return lista.map(function (l) { return l.firstChild; }).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.perfil; }); };
+      corpo.replaceChildren(
+        h('p', {}, h('a', { href: '#/creditos' }, '‹ Voltar aos créditos')),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Valor por papel (créditos por matéria publicada)'),
+          h('label', {}, 'Autor da matéria'), vA, h('label', {}, 'Líder que aprovou a matéria'), vL]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Quem recebe créditos'),
+          h('label', {}, 'Como autor, recebem os perfis:'), h('div', {}, ca),
+          h('label', {}, 'Como aprovador, recebem os perfis:'), h('div', {}, cl)]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Meta por Creditante (0 = sem meta)'),
+          h('label', {}, 'Matérias validadas'), mM, h('label', {}, 'Créditos'), mC]),
+        msg,
+        h('p', {}, h('button', { class: 'btn', onclick: function () {
+          api('PUT', 'configuracoes/creditos', { autor: vA.value, lider: vL.value, meta_materias: mM.value, meta_creditos: mC.value, perfis_autor: marcados(ca), perfis_lider: marcados(cl) })
+            .then(function () { aviso(msg, 'Configuração salva. Valores e perfis valem para as próximas publicações; as metas aparecem já no dashboard.', 'ok'); })
+            .catch(function (e) { aviso(msg, e.message, 'erro'); });
+        } }, 'Salvar configuração'))
+      );
+    }).catch(function (e) { aviso(corpo, e.message, 'erro'); });
+  }
+
   // ---------- créditos
   function telaCreditos(uid) {
     var corpo = h('div');
@@ -466,9 +506,7 @@
         corpo.replaceChildren(h('p', {}, h('a', { href: '#/creditos' }, '‹ Voltar')), h('h2', {}, d.usuario.nome + ' · ' + d.usuario.email), cartao('Saldo de créditos', d.saldo), h('div', { class: 'caixa' }, tabelaExtrato(d.extrato)));
       }).catch(falha);
     } else if (coord) {
-      var vA = h('input', { type: 'text' }), vL = h('input', { type: 'text' }), msg = h('div', { class: 'oculto' });
       var lista = h('div');
-      api('GET', 'configuracoes/creditos').then(function (c) { vA.value = num(c.autor); vL.value = num(c.lider); }).catch(falha);
       api('GET', 'creditos').then(function (rows) {
         lista.replaceChildren(h('table', {}, [
           h('thead', {}, h('tr', {}, ['Nome', 'E-mail', 'Perfil', 'Lançamentos', 'Saldo', ''].map(function (c) { return h('th', {}, c); }))),
@@ -477,11 +515,7 @@
         ]));
       }).catch(falha);
       corpo.replaceChildren(
-        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos por matéria publicada'),
-          h('label', {}, 'Para o autor (Creditante ou Líder)'), vA, h('label', {}, 'Para o Líder que aprovou'), vL, msg,
-          h('p', {}, h('button', { class: 'btn', onclick: function () {
-            api('PUT', 'configuracoes/creditos', { autor: vA.value, lider: vL.value }).then(function () { aviso(msg, 'Valores salvos. Valem para as próximas publicações.', 'ok'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
-          } }, 'Salvar valores'))]),
+        h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Configurar valores, metas e perfis dos créditos ›')),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Saldo por pessoa'), lista]));
     } else {
       api('GET', 'creditos/meu').then(function (d) {
@@ -577,6 +611,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Enviada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
+    if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
     if (r[0] === 'paginas' && pode('Publicações')) {
       if (novo || id) return telaPagina(id);

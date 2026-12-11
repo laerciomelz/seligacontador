@@ -28,9 +28,16 @@ const comUnico = async (fn) => {
   }
 };
 
+const CHAVES_CRED = ['credito_autor', 'credito_lider', 'credito_meta_materias', 'credito_meta_creditos', 'credito_perfis_autor', 'credito_perfis_lider'];
 async function valoresCredito(q) {
-  const c = Object.fromEntries((await q(`select chave, valor from configuracoes where chave in ('credito_autor','credito_lider')`)).map((r) => [r.chave, Number(r.valor)]));
-  return { autor: c.credito_autor ?? 1, lider: c.credito_lider ?? 1 };
+  const c = Object.fromEntries((await q(`select chave, valor from configuracoes where chave = any($1)`, [CHAVES_CRED])).map((r) => [r.chave, r.valor]));
+  const num = (v, pad) => (v === undefined || v === '' || !Number.isFinite(Number(v)) ? pad : Number(v));
+  const lista = (v, pad) => (v === undefined ? pad : String(v).split(',').filter((p) => PERFIS.includes(p)));
+  return {
+    autor: num(c.credito_autor, 1), lider: num(c.credito_lider, 1),
+    meta_materias: num(c.credito_meta_materias, 0), meta_creditos: num(c.credito_meta_creditos, 0),
+    perfis_autor: lista(c.credito_perfis_autor, ['Creditante', 'Líder']), perfis_lider: lista(c.credito_perfis_lider, ['Líder']),
+  };
 }
 
 // Lança os créditos quando a matéria é publicada (uma vez por matéria e papel).
@@ -40,9 +47,9 @@ async function lancarCreditos(q, nid) {
     from noticias n left join usuarios a on a.id = n.criado_por left join usuarios l on l.id = n.aprovada_por where n.id = $1`, [nid]);
   if (!n) return;
   const eh = (perfis, ...ps) => Array.isArray(perfis) && ps.some((p) => perfis.includes(p));
-  if (n.criado_por && cfg.autor > 0 && eh(n.perfis_autor, 'Creditante', 'Líder'))
+  if (n.criado_por && cfg.autor > 0 && eh(n.perfis_autor, ...cfg.perfis_autor))
     await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'autor',$4) on conflict do nothing`, [n.criado_por, n.id, n.titulo, cfg.autor]);
-  if (n.aprovada_por && n.aprovada_por !== n.criado_por && cfg.lider > 0 && eh(n.perfis_lider, 'Líder'))
+  if (n.aprovada_por && n.aprovada_por !== n.criado_por && cfg.lider > 0 && eh(n.perfis_lider, ...cfg.perfis_lider))
     await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'lider',$4) on conflict do nothing`, [n.aprovada_por, n.id, n.titulo, cfg.lider]);
 }
 
@@ -291,10 +298,13 @@ export async function api(request, env, url, q) {
     if (metodo === 'PUT') {
       const b = await corpo();
       const n = (v) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) && x >= 0 && x <= 1000 ? x : null; };
-      const a = n(b.autor), l = n(b.lider);
-      if (a === null || l === null) return json({ erro: 'Informe valores numéricos entre 0 e 1000.' }, 400);
-      await q(`insert into configuracoes (chave, valor) values ('credito_autor', $1), ('credito_lider', $2) on conflict (chave) do update set valor = excluded.valor`, [String(a), String(l)]);
-      return json({ autor: a, lider: l });
+      const a = n(b.autor), l = n(b.lider), mm = n(b.meta_materias ?? 0), mc = n(b.meta_creditos ?? 0);
+      if (a === null || l === null || mm === null || mc === null) return json({ erro: 'Informe valores numéricos entre 0 e 1000.' }, 400);
+      const pa = PERFIS.filter((p) => Array.isArray(b.perfis_autor) && b.perfis_autor.includes(p));
+      const pl = PERFIS.filter((p) => Array.isArray(b.perfis_lider) && b.perfis_lider.includes(p));
+      const linhas = [['credito_autor', a], ['credito_lider', l], ['credito_meta_materias', mm], ['credito_meta_creditos', mc], ['credito_perfis_autor', pa.join(',')], ['credito_perfis_lider', pl.join(',')]];
+      for (const [k, v] of linhas) await q(`insert into configuracoes (chave, valor) values ($1, $2) on conflict (chave) do update set valor = excluded.valor`, [k, String(v)]);
+      return json(await valoresCredito(q));
     }
   }
 
