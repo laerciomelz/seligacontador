@@ -374,9 +374,52 @@ export async function api(request, env, url, q) {
   }
 
   // ---------- usuários (só Coordenador)
+  // ---------- autores disponíveis para a autoria (creditantes e líderes ativos)
+  if (m[0] === 'autores' && metodo === 'GET') {
+    const x = exige('Imprensa', 'Creditante', 'Líder'); if (x) return x;
+    return json(await q(`select id, nome from usuarios where ativo and (perfis && array['Creditante','Líder']) order by nome`));
+  }
+
+  // ---------- acessos: batimento enviado pelo painel enquanto o usuário usa
+  if (m[0] === 'ping' && metodo === 'POST') {
+    const pagina = String((await corpo()).pagina || '').slice(0, 80);
+    const [a] = await q(`select id from acessos where usuario_id = $1 and fim > now() - interval '10 minutes' order by fim desc limit 1`, [u.id]);
+    if (a) await q(`update acessos set fim = now(), ultima_pagina = $2 where id = $1`, [a.id, pagina]);
+    else await q(`insert into acessos (usuario_id, ultima_pagina) values ($1, $2)`, [u.id, pagina]);
+    return json({ ok: true });
+  }
+
+  // ---------- sugestões (qualquer usuário logado envia; só o Coordenador gerencia) e melhorias (Evoluir)
+  if (m[0] === 'sugestoes') {
+    if (metodo === 'POST' && !m[1]) {
+      const b = await corpo();
+      const texto = String(b.texto || '').trim().slice(0, 2000), pagina = String(b.pagina || '').trim().slice(0, 120);
+      if (texto.length < 5) return json({ erro: 'Descreva a sugestão (mínimo de 5 caracteres).' }, 400);
+      await q(`insert into sugestoes (usuario_id, usuario_nome, pagina, texto) values ($1, $2, $3, $4)`, [u.id, u.nome, pagina || '—', texto]);
+      return json({ ok: true });
+    }
+    const x = exige(); if (x) return x;
+    if (metodo === 'GET') return json({
+      sugestoes: await q(`select id, usuario_nome, pagina, texto, status, resposta, criado_em from sugestoes order by (status = 'pendente') desc, criado_em desc limit 500`),
+      melhorias: await q(`select id, titulo, descricao, sugestao_id, criado_em from melhorias order by criado_em desc limit 500`),
+    });
+    if (metodo === 'PUT' && id) {
+      const b = await corpo();
+      const status = ['pendente', 'feito', 'negado'].includes(b.status) ? b.status : null;
+      if (!status) return json({ erro: 'Situação inválida.' }, 400);
+      await q(`update sugestoes set status = $2, resposta = $3, atualizado_em = now() where id = $1`, [id, status, String(b.resposta || '').trim().slice(0, 1000) || null]);
+      return json({ ok: true });
+    }
+    if (metodo === 'DELETE' && id) { await q('delete from sugestoes where id = $1', [id]); return json({ ok: true }); }
+  }
+
   if (m[0] === 'usuarios') {
     const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
-    if (metodo === 'GET' && !m[1]) return json(await q('select id, nome, email, perfis, ativo, ultimo_acesso from usuarios order by id'));
+    if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso,
+      (select count(*) from acessos a where a.usuario_id = u.id)::int as acessos,
+      (select coalesce(sum(extract(epoch from a.fim - a.inicio)), 0)::int from acessos a where a.usuario_id = u.id) as segundos,
+      (select max(a.fim) from acessos a where a.usuario_id = u.id) as ultima_atividade
+      from usuarios u order by u.id`));
     if (metodo === 'GET' && id) {
       const [r] = await q('select id, nome, email, perfis, ativo from usuarios where id = $1', [id]);
       return r ? json(r) : json({ erro: 'Não encontrado' }, 404);

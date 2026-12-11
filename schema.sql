@@ -34,3 +34,9 @@ create table if not exists creditos(
   noticia_id bigint references noticias(id) on delete set null, noticia_titulo text,
   papel text not null check (papel in ('autor','lider')), valor numeric(8,2) not null, criado_em timestamptz not null default now());
 create unique index if not exists creditos_noticia_papel on creditos(noticia_id, papel) where noticia_id is not null;
+
+-- Evoluir (sugestões e melhorias) e acessos
+create table if not exists sugestoes(id serial primary key, usuario_id int references usuarios(id) on delete set null, usuario_nome text not null, pagina text not null, texto text not null, status text not null default 'pendente', resposta text, criado_em timestamptz not null default now(), atualizado_em timestamptz);
+create table if not exists melhorias(id serial primary key, titulo text not null, descricao text, sugestao_id int references sugestoes(id) on delete set null, criado_em timestamptz not null default now());
+create table if not exists acessos(id bigserial primary key, usuario_id int not null references usuarios(id) on delete cascade, inicio timestamptz not null default now(), fim timestamptz not null default now(), ultima_pagina text);
+create index if not exists acessos_usuario_fim on acessos(usuario_id, fim desc);

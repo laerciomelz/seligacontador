@@ -132,8 +132,8 @@ export function mdToHtml(src) {
 }
 
 // ---- Layout
-// Caduceu (símbolo clássico de Hermes, tradicional na contabilidade); herda a cor do texto.
-export const caduceu = (cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="M32 12v44" stroke-width="2.6"/><circle cx="32" cy="10.5" r="3.4" fill="currentColor" stroke="none"/><path d="M31 19C24 19 16 17 7 11c4 8 11 12 24 12zM33 19c7 0 15-2 24-8-4 8-11 12-24 12z" fill="currentColor" stroke="none"/><path d="M26 25C44 27 44 35 32 38c-12 3-12 11 6 13"/><path d="M38 25C20 27 20 35 32 38c12 3 12 11-6 13"/><circle cx="25" cy="25" r="2.2" fill="currentColor" stroke="none"/><circle cx="39" cy="25" r="2.2" fill="currentColor" stroke="none"/></g></svg>`;
+// Emblema: capacete alado de Hermes (pétaso); herda a cor do texto.
+export const caduceu = (cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="M15 40C15 26 23 18 33 18c10 0 17 8 17 22z" fill="currentColor" fill-opacity=".18"/><path d="M11 40h44" stroke-width="3"/><path d="M26 23c3-2 8-2 11 1" stroke-width="1.6"/><path d="M14 30C10 30 5 27 2 21c5 1 8 2 12 5M14 35C9 36 4 34 0 29c5 0 9 1 14 3" fill="currentColor" fill-opacity=".9"/><path d="M50 30c4 0 9-3 12-9-5 1-8 2-12 5M50 35c5 1 10-1 14-6-5 0-9 1-14 3" fill="currentColor" fill-opacity=".9"/></g></svg>`;
 
 export function layout(env, { title, desc, path = '/', image, type = 'website', body, categorias = [], extraHead = '', publishedTime, keywords = '' }) {
   const site = env.SITE_URL || '';

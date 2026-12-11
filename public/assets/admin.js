@@ -46,6 +46,7 @@
   function pode(perfil) { return tem('Coordenador') || tem(perfil); }
   function aviso(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + (tipo || 'ok'); }
   function limparAviso(el) { el.textContent = ''; el.className = 'oculto'; }
+  function duracao(seg) { seg = Math.round(seg || 0); if (seg < 60) return seg ? seg + ' s' : '—'; var m = Math.floor(seg / 60), hh = Math.floor(m / 60); return hh ? hh + ' h ' + (m % 60) + ' min' : m + ' min'; }
   function fmt(iso) { return iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Cuiaba' }) : '—'; }
   function paraLocal(iso) {
     if (!iso) return '';
@@ -61,7 +62,35 @@
   function irPara(destino) { location.hash = destino; }
 
   // ---------- casca (menu lateral)
+  // ---------- utilidades: copiar, batimento de acesso, sugestão
+  function copiarTexto(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt);
+    return new Promise(function (ok, falha) {
+      var ta = h('textarea', {}); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : falha(new Error('cópia não permitida')); } catch (e) { falha(e); } ta.remove();
+    });
+  }
+  var pingAtivo = false;
+  function iniciarPing() {
+    if (pingAtivo) return; pingAtivo = true;
+    var enviar = function () { if (!document.hidden && eu) api('POST', 'ping', { pagina: location.hash.slice(1) || '/' }).catch(function () { /* ignora */ }); };
+    enviar(); setInterval(enviar, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) enviar(); });
+  }
+  function abrirSugestao(titulo) {
+    var texto = h('textarea', { rows: 5, placeholder: 'Descreva a sugestão ou o problema encontrado' }), msg = h('div', { class: 'oculto' });
+    var pagina = (titulo || 'Painel') + ' (' + (location.hash || '#/') + ')';
+    var fundo = modal([h('h3', {}, 'Enviar sugestão'),
+      h('p', { class: 'dica' }, 'Página: ' + pagina + ' · Enviada por: ' + eu.nome),
+      texto, msg,
+      h('p', {}, [h('button', { class: 'btn', onclick: function () {
+        api('POST', 'sugestoes', { pagina: pagina, texto: texto.value }).then(function () { aviso(msg, 'Sugestão enviada. Obrigado!', 'ok'); setTimeout(function () { fundo.remove(); }, 1200); })
+          .catch(function (e) { aviso(msg, e.message, 'erro'); });
+      } }, 'Enviar'), ' ', h('button', { class: 'btn sec', onclick: function () { fundo.remove(); } }, 'Cancelar')])]);
+  }
+
   function casca(ativo, titulo, conteudo, acoesTopo) {
+    iniciarPing();
     var tema = h('button', { class: 'icone', type: 'button', title: 'Alternar tema claro/escuro', onclick: function () {
       var n = document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro';
       document.documentElement.setAttribute('data-tema', n);
@@ -80,6 +109,7 @@
       tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
+      tem('Coordenador') ? link('evoluir', 'Evoluir', true) : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
       h('div', { class: 'marca' }, 'Se Liga Contador'), nav,
@@ -91,6 +121,7 @@
           api('POST', 'logout', {}).then(function () { eu = null; boot(); });
         } }, '⎋'),
       ]),
+      h('button', { class: 'btn sec sugestao', type: 'button', title: 'Enviar uma sugestão sobre esta página', onclick: function () { abrirSugestao(titulo); } }, '💡 Sugestão'),
     ]);
     var topo = h('div', { class: 'topo-pag' }, [h('h1', {}, titulo), acoesTopo || null]);
     raiz.replaceChildren(h('div', { class: 'app' }, [lateral, h('main', { class: 'conteudo' }, [topo, conteudo])]));
@@ -191,9 +222,9 @@
     var info = h('span');
     var porPag = h('select', { onchange: function () { pagina = 1; desenhar(); } }, [10, 25, 50].map(function (n) { return h('option', { value: n }, 'Exibir ' + n + ' linhas por página'); }));
     var msg = h('div', { class: 'oculto' });
-    var cartoesBox = h('div');
+    var cartoesBox = h('div'), topoBox = h('div'), filtroAtivo = null;
     var conteudo = h('div', {}, [
-      cartoesBox,
+      topoBox, cartoesBox,
       h('div', { class: 'barra' }, [cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), busca]),
       msg,
       h('table', {}, [h('thead', {}, h('tr', {}, cfg.colunas.map(function (c) { return h('th', {}, c.rotulo); }).concat(h('th')))), corpoTab]),
@@ -205,7 +236,7 @@
     casca(cfg.rota, cfg.titulo, conteudo);
     function desenhar() {
       var termo = busca.value.trim().toLowerCase();
-      var filtrado = dados.filter(function (r) { return !termo || JSON.stringify(r).toLowerCase().indexOf(termo) >= 0; });
+      var filtrado = dados.filter(function (r) { return (!filtroAtivo || filtroAtivo.fn(r)) && (!termo || JSON.stringify(r).toLowerCase().indexOf(termo) >= 0); });
       var n = parseInt(porPag.value, 10), total = Math.max(1, Math.ceil(filtrado.length / n));
       if (pagina > total) pagina = total;
       info.textContent = 'Página ' + pagina + ' de ' + total + ' · ' + filtrado.length + ' registro(s)';
@@ -220,7 +251,12 @@
         ])));
       }));
     }
-    function carregar() { api('GET', cfg.api).then(function (r) { dados = r; if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(r)); desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
+    // aplica (ou limpa, ao clicar de novo) o filtro de um cartão
+    function aplicar(chave, fn) {
+      filtroAtivo = filtroAtivo && filtroAtivo.chave === chave ? null : { chave: chave, fn: fn };
+      pagina = 1; if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(dados, aplicar, filtroAtivo && filtroAtivo.chave)); desenhar();
+    }
+    function carregar() { api('GET', cfg.api).then(function (r) { dados = r; if (cfg.topo) topoBox.replaceChildren(cfg.topo(r)); if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(r, aplicar, filtroAtivo && filtroAtivo.chave)); desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
     carregar();
   }
 
@@ -393,7 +429,20 @@
       if (ehEditor) colDir.push(h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Publicação'), h('label', {}, 'Data de publicação'), f.data,
         h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Publicado'), h('span', {}, 'Marque para publicar no site')]), f.publicado]),
         h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Destaque'), h('span', {}, 'Esta notícia é um destaque')]), f.destaque])]));
-      colDir.push(h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Autoria'), h('label', {}, 'Texto'), f.autoria_texto, h('label', {}, 'Fotos'), f.autoria_fotos]));
+      var selAutor = h('select', {}, [h('option', { value: '' }, 'Selecione um creditante...')]);
+      api('GET', 'autores').then(function (lista) {
+        lista.forEach(function (a) { selAutor.appendChild(h('option', { value: a.nome }, a.nome)); });
+      }).catch(function () { /* sem lista: o campo de texto continua livre */ });
+      var addAutor = function () {
+        var nome = selAutor.value; if (!nome) return;
+        var atuais = f.autoria_texto.value.split(';').map(function (t) { return t.trim(); }).filter(Boolean);
+        if (atuais.indexOf(nome) < 0) atuais.push(nome);
+        f.autoria_texto.value = atuais.join('; '); selAutor.value = '';
+      };
+      colDir.push(h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Autoria'),
+        h('label', {}, 'Adicionar autor da lista de creditantes'),
+        h('div', { class: 'linha-add' }, [selAutor, h('button', { class: 'btn sec', type: 'button', onclick: addAutor }, '+ Adicionar')]),
+        h('label', {}, 'Texto (vários autores separados por ponto e vírgula)'), f.autoria_texto, h('label', {}, 'Fotos'), f.autoria_fotos]));
       var catLinha = ehEditor ? [f.categoria, catEd, catAdd] : [f.categoria];
       var corpo = h('fieldset', { class: 'semborda', disabled: ro }, [
         h('div', { class: 'cols' }, [
@@ -407,6 +456,9 @@
       ]);
       var conteudo = h('div', {}, [faixas, corpo, msg]);
       var acoes = [];
+      acoes.push(h('button', { class: 'btn sec', type: 'button', title: 'Gerar um prompt de revisão para usar em uma IA', onclick: function () {
+        abrirPrompt({ titulo: f.titulo.value, subtitulo: f.subtitulo.value, categoria: f.categoria.value, autoria: f.autoria_texto.value, blocos: blocos.get() });
+      } }, 'Prompt'));
       if (id) acoes.push(h('button', { class: 'btn sec', onclick: function () { if (ro) window.open('/admin-preview/noticia/' + id, '_blank'); else salvar(true, false); } }, 'Preview'));
       else if (!ro) acoes.push(h('button', { class: 'btn sec', onclick: function () { salvar(true, false); } }, 'Preview'));
       if (!ro) acoes.push(h('button', { class: 'btn', onclick: function () { salvar(false, false); } }, ehEditor ? 'Salvar' : 'Salvar rascunho'));
@@ -511,6 +563,93 @@
           botaoInativar(r.fora));
       } }, 'Conferir')), saida]);
     return det;
+  }
+
+  // ---------- prompt de revisão para IA (texto neutro; copia e abre a IA escolhida)
+  function montarPrompt(d) {
+    var texto = d.blocos.filter(function (b) { return b.tipo === 'texto'; }).map(function (b) { return b.texto; }).join('\n\n');
+    return [
+      'Você atuará como revisor de textos técnicos de Contabilidade e Gestão. Abaixo está uma matéria escrita por estudante para o site Se Liga Contador, voltado a contadores e empresários.',
+      '',
+      'TAREFAS',
+      '1. Revisão do texto: ajuste ortografia, gramática, pontuação, concordância e clareza, mantendo o sentido, o público-alvo e o tom informativo.',
+      '2. Fundamentação: liste cada afirmação que traga dado, conceito técnico, norma ou valor numérico e indique, para cada uma, a fonte publicada que a sustenta (livro, artigo científico, norma ou página oficial), com autor, ano, título e link (DOI ou URL). Quando não localizar fonte verificável, escreva "fonte não localizada" e não crie referências.',
+      '3. Similaridade textual: indique trechos que reproduzam a redação de fontes conhecidas; para cada trecho, informe a fonte provável e proponha reescrita com palavras próprias ou citação com indicação de autoria. Informe que esta análise não substitui um verificador de similaridade.',
+      '4. Resultado: apresente (a) o texto revisado, (b) a tabela de afirmações e fontes, (c) a lista das alterações feitas, (d) os pontos que dependem de confirmação do autor.',
+      '',
+      'REGRAS',
+      '- Não acrescente fatos ausentes do original sem indicá-los como sugestão.',
+      '- Preserve a estrutura em Markdown, as tabelas e os links existentes.',
+      '- Use linguagem neutra e descritiva, sem termos de avaliação.',
+      '- Responda em português do Brasil.',
+      '',
+      'DADOS DA MATÉRIA',
+      'Título: ' + (d.titulo || '(sem título)'),
+      d.subtitulo ? 'Subtítulo: ' + d.subtitulo : null,
+      d.categoria ? 'Seção: ' + d.categoria : null,
+      d.autoria ? 'Autoria: ' + d.autoria : null,
+      '',
+      'TEXTO DO AUTOR',
+      texto || '(sem texto)',
+    ].filter(function (l) { return l !== null; }).join('\n');
+  }
+  function abrirPrompt(dados) {
+    var area = h('textarea', { rows: 14 }); area.value = montarPrompt(dados);
+    var msg = h('div', { class: 'oculto' });
+    var IAS = [
+      { nome: 'Claude', simbolo: '✳', url: 'https://claude.ai/new' },
+      { nome: 'Gemini', simbolo: '✦', url: 'https://gemini.google.com/app' },
+      { nome: 'ChatGPT', simbolo: '⬡', url: 'https://chatgpt.com/' },
+    ];
+    var botoes = IAS.map(function (ia) {
+      return h('button', { class: 'btn ia', type: 'button', title: 'Copiar o prompt com o texto do autor e abrir ' + ia.nome, onclick: function () {
+        var janela = window.open(ia.url, '_blank'); if (janela) janela.opener = null;
+        copiarTexto(area.value).then(function () { aviso(msg, 'Prompt copiado. Cole (Ctrl+V) na conversa do ' + ia.nome + (janela ? '.' : ' — abra ' + ia.url + ' (o navegador bloqueou a nova aba).'), 'ok'); })
+          .catch(function () { aviso(msg, 'Não consegui copiar automaticamente. Selecione o texto acima e copie (Ctrl+C).', 'erro'); });
+      } }, [h('span', { class: 'ia-ico', 'aria-hidden': 'true' }, ia.simbolo), ' Copiar e abrir ' + ia.nome]);
+    });
+    var fundo = modal([h('h3', {}, 'Prompt de revisão'),
+      h('p', { class: 'dica' }, 'O prompt inclui o texto do autor. Você pode editá-lo antes de copiar. Os símbolos dos botões são ilustrativos.'),
+      area, msg, h('p', { class: 'linha-ia' }, botoes),
+      h('p', {}, h('button', { class: 'btn sec', onclick: function () { fundo.remove(); } }, 'Fechar'))]);
+  }
+
+  // ---------- Evoluir: sugestões recebidas e melhorias feitas (só Coordenador)
+  function telaEvoluir() {
+    var corpo = h('div'), msg = h('div', { class: 'oculto' }), filtro = 'pendente', dados = null;
+    casca('evoluir', 'Evoluir', corpo);
+    var SITS = { pendente: 'Pendente', feito: 'Feito', negado: 'Negado' };
+    function desenhar() {
+      var sug = dados.sugestoes, cont = function (st) { return sug.filter(function (x) { return x.status === st; }).length; };
+      var cartao = function (chave, rotulo, n) { return h('button', { type: 'button', class: 'cartao clic' + (filtro === chave ? ' ativo' : ''), onclick: function () { filtro = chave; desenhar(); } }, [h('div', { class: 't' }, rotulo), h('div', { class: 'n' }, String(n))]); };
+      var lista = sug.filter(function (x) { return filtro === 'todas' || x.status === filtro; });
+      var muda = function (x, st) {
+        var resp = null;
+        if (st !== 'pendente') { resp = prompt('Resposta ao autor da sugestão (opcional):', x.resposta || ''); if (resp === null) return; }
+        api('PUT', 'sugestoes/' + x.id, { status: st, resposta: resp }).then(carregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
+      };
+      corpo.replaceChildren(
+        h('div', { class: 'cartoes' }, [cartao('pendente', 'Pendentes', cont('pendente')), cartao('feito', 'Feitas', cont('feito')), cartao('negado', 'Negadas', cont('negado')), cartao('todas', 'Todas', sug.length),
+          h('div', { class: 'cartao' }, [h('div', { class: 't' }, 'Melhorias registradas'), h('div', { class: 'n' }, String(dados.melhorias.length))])]),
+        msg,
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Sugestões (' + (SITS[filtro] || 'Todas') + ')'),
+          lista.length ? h('table', {}, [h('thead', {}, h('tr', {}, ['Data', 'Quem sugeriu', 'Página', 'Sugestão', 'Situação', ''].map(function (t) { return h('th', {}, t); }))),
+            h('tbody', {}, lista.map(function (x) {
+              return h('tr', {}, [h('td', {}, fmt(x.criado_em)), h('td', {}, x.usuario_nome), h('td', {}, x.pagina),
+                h('td', {}, [x.texto, x.resposta ? h('div', { class: 'dica' }, 'Resposta: ' + x.resposta) : null]), h('td', {}, SITS[x.status] || x.status),
+                h('td', { class: 'acoes' }, [
+                  x.status !== 'feito' ? h('button', { class: 'btn sec mini', onclick: function () { muda(x, 'feito'); } }, 'Feito') : null, ' ',
+                  x.status !== 'negado' ? h('button', { class: 'btn sec mini', onclick: function () { muda(x, 'negado'); } }, 'Negar') : null, ' ',
+                  x.status !== 'pendente' ? h('button', { class: 'btn sec mini', onclick: function () { muda(x, 'pendente'); } }, 'Reabrir') : null, ' ',
+                  h('button', { class: 'btn perigo mini', onclick: function () { if (confirm('Excluir esta sugestão?')) api('DELETE', 'sugestoes/' + x.id).then(carregar); } }, 'Excluir')])]);
+            }))]) : h('p', { class: 'dica' }, 'Nenhuma sugestão nesta situação.')]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Melhorias feitas no painel'),
+          dados.melhorias.length ? h('table', {}, [h('thead', {}, h('tr', {}, ['Data', 'Melhoria', 'Detalhes'].map(function (t) { return h('th', {}, t); }))),
+            h('tbody', {}, dados.melhorias.map(function (x) { return h('tr', {}, [h('td', {}, fmt(x.criado_em)), h('td', {}, h('b', {}, x.titulo)), h('td', {}, x.descricao || '')]); }))])
+            : h('p', { class: 'dica' }, 'Nenhuma melhoria registrada ainda.')]));
+    }
+    function carregar() { api('GET', 'sugestoes').then(function (r) { dados = r; desenhar(); }).catch(function (e) { aviso(corpo, e.message, 'erro'); }); }
+    carregar();
   }
 
   // ---------- configurações gerais (só Coordenador)
@@ -742,17 +881,23 @@
             api('POST', 'noticias/' + x.id + '/enviar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
           } }, 'Enviar p/ revisão');
         },
-        cartoes: function (rows) {
-          var c = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(v)), h('div', { class: 't' }, sub || '')]); };
-          var conta = function (lista) {
+        cartoes: function (rows, aplicar, ativo) {
+          var area = function (a) { return function (x) { return (x.categoria || 'Sem seção') === a; }; };
+          var sit = function (a, st) { return function (x) { return (a === null || (x.categoria || 'Sem seção') === a) && x.status === st; }; };
+          var link = function (chave, texto, fn) { return h('button', { type: 'button', class: 'sublink' + (ativo === chave ? ' ativo' : ''), onclick: function () { aplicar(chave, fn); } }, texto); };
+          var cartao = function (nome, lista) {
             var r = lista.filter(function (x) { return x.status === 'rascunho'; }).length, p = lista.filter(function (x) { return x.status === 'publicada'; }).length, o = lista.length - r - p;
-            return { total: lista.length, sub: r + (r === 1 ? ' rascunho' : ' rascunhos') + ' · ' + p + (p === 1 ? ' publicada' : ' publicadas') + (o ? ' · ' + o + ' em revisão/aprovada' : '') };
+            var ch = nome === null ? 'area:*' : 'area:' + nome;
+            return h('div', { class: 'cartao clic' + (ativo === ch ? ' ativo' : '') }, [
+              h('button', { type: 'button', class: 'cartao-topo', title: 'Clique para filtrar a lista', onclick: function () { aplicar(ch, nome === null ? function () { return true; } : area(nome)); } },
+                [h('span', { class: 't' }, nome === null ? 'Todas as áreas' : nome), h('span', { class: 'n' }, String(lista.length))]),
+              h('div', { class: 't' }, [link(ch + '|rascunho', r + (r === 1 ? ' rascunho' : ' rascunhos'), sit(nome, 'rascunho')), ' · ', link(ch + '|publicada', p + (p === 1 ? ' publicada' : ' publicadas'), sit(nome, 'publicada')),
+                o ? ' · ' + o + ' em revisão/aprovada' : ''])]);
           };
           var areas = {};
           rows.forEach(function (x) { var a = x.categoria || 'Sem seção'; (areas[a] = areas[a] || []).push(x); });
-          var geral = conta(rows);
-          var cartoes = [c('Todas as áreas', geral.total, geral.sub)];
-          Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (a) { var k = conta(areas[a]); cartoes.push(c(a, k.total, k.sub)); });
+          var cartoes = [cartao(null, rows)];
+          Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (a) { cartoes.push(cartao(a, areas[a])); });
           return h('div', { class: 'cartoes' }, cartoes);
         } });
     }
@@ -762,6 +907,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Enviada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
+    if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
@@ -775,19 +921,24 @@
       if (novo || id) return telaUsuario(id);
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
-        { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } }],
-        cartoes: function (rows) {
+        { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
+        { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); } },
+        { rotulo: 'Tempo de uso', f: function (x) { return duracao(x.segundos); } },
+        { rotulo: 'Última atividade', f: function (x) { return fmt(x.ultima_atividade || x.ultimo_acesso); } }],
+        topo: function (rows) { return painelConferencia(rows); },
+        cartoes: function (rows, aplicar, ativo) {
           var n = function (f) { return String(rows.filter(f).length); };
           var tem = function (p) { return function (x) { return x.perfis.indexOf(p) >= 0; }; };
-          var c = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, v), h('div', { class: 't' }, sub || '')]); };
-          return h('div', {}, [painelConferencia(rows), h('div', { class: 'cartoes' }, [
-            c('Usuários', String(rows.length), 'cadastrados'),
-            c('Ativos', n(function (x) { return x.ativo; }), 'com acesso liberado'),
-            c('Inativos', n(function (x) { return !x.ativo; }), 'sem acesso'),
-            c('Creditantes', n(tem('Creditante')), n(function (x) { return x.ativo && tem('Creditante')(x); }) + ' ativos'),
-            c('Líderes', n(tem('Líder')), n(function (x) { return x.ativo && tem('Líder')(x); }) + ' ativos'),
-            c('Coordenadores', n(tem('Coordenador')), n(function (x) { return x.ativo && tem('Coordenador')(x); }) + ' ativos'),
-          ])]);
+          var c = function (chave, t, v, sub, fn) { return h('button', { type: 'button', class: 'cartao clic' + (ativo === chave ? ' ativo' : ''), title: 'Clique para filtrar a lista', onclick: function () { aplicar(chave, fn); } }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, v), h('div', { class: 't' }, sub || '')]); };
+          var at = function (p) { return function (x) { return x.ativo && tem(p)(x); }; };
+          return h('div', { class: 'cartoes' }, [
+            c('todos', 'Usuários', String(rows.length), 'cadastrados', function () { return true; }),
+            c('ativos', 'Ativos', n(function (x) { return x.ativo; }), 'com acesso liberado', function (x) { return x.ativo; }),
+            c('inativos', 'Inativos', n(function (x) { return !x.ativo; }), 'sem acesso', function (x) { return !x.ativo; }),
+            c('creditantes', 'Creditantes', n(tem('Creditante')), n(at('Creditante')) + ' ativos', tem('Creditante')),
+            c('lideres', 'Líderes', n(tem('Líder')), n(at('Líder')) + ' ativos', tem('Líder')),
+            c('coord', 'Coordenadores', n(tem('Coordenador')), n(at('Coordenador')) + ' ativos', tem('Coordenador')),
+          ]);
         },
         extras: function (x, recarregar, msg) {
           return h('button', { class: 'btn sec mini', title: x.ativo ? 'Impedir o acesso deste usuário' : 'Liberar o acesso deste usuário', onclick: function () {

@@ -81,3 +81,19 @@ td.acoes{text-align:right;white-space:nowrap}
 .semborda{border:0;padding:0;margin:0;min-width:0}
 label.chk{display:inline-flex;gap:6px;align-items:center;font-weight:500;margin:4px 14px 4px 0}
 a.btn{display:inline-block;text-decoration:none}
+
+button.cartao{text-align:left;font:inherit;color:inherit;cursor:pointer}
+.cartao.clic{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.cartao.clic:hover{border-color:var(--pri,#be185d)}
+.cartao.clic.ativo{border-color:var(--pri,#be185d);box-shadow:0 0 0 2px var(--pri,#be185d) inset}
+.cartao-topo{all:unset;display:block;width:100%;cursor:pointer}
+.cartao-topo .t{display:block}
+.cartao-topo .n{display:block;font-size:1.6rem;font-weight:700}
+.sublink{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px;color:var(--mut)}
+.sublink:hover,.sublink.ativo{color:var(--pri,#be185d);font-weight:700}
+.sugestao{margin:8px 0 0;width:100%}
+
+.linha-add{display:flex;gap:8px;align-items:center}
+.linha-add select{flex:1}
+.linha-ia{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ia .ia-ico{font-size:1.1rem}
