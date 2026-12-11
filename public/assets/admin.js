@@ -498,7 +498,7 @@
         if (tem('Coordenador')) Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
           var rows = res[0], cfg = res[1];
           var meta = function (r) { return celulaMeta(r, cfg); };
-          var cre = rows.filter(function (r) { return r.perfis.indexOf('Creditante') >= 0 || r.perfis.indexOf('Líder') >= 0; });
+          var cre = rows.filter(function (r) { return r.perfis.indexOf('Creditante') >= 0; });
           var ativos = cre.filter(function (r) { return r.ativo; }).length;
           var tot = cre.reduce(function (s, r) { return s + r.saldo; }, 0), lanc = cre.reduce(function (s, r) { return s + r.lancamentos; }, 0);
           paineis.cred.appendChild(h('div', { class: 'caixa' }, [
