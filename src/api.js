@@ -333,6 +333,21 @@ export async function api(request, env, url, q) {
       from visualizacoes v left join noticias nt on v.caminho = '/noticia/' || nt.id::text or v.caminho = '/noticia/' || nt.slug
       left join paginas pg on v.caminho = '/p/' || pg.id::text or v.caminho = '/p/' || pg.slug
       where v.em >= $1::timestamptz group by 1, 2, 3, 4 order by n desc limit 50`, [desde]);
+    // código padronizado de cada linha: N = notícia, P = página, S = seção, A = autor (id do cadastro); as fixas mantêm o endereço
+    const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const dec = (x) => { try { return decodeURIComponent(x); } catch (e) { return x; } };
+    const cats = (await q('select id, nome from categorias')).map((c) => ({ id: c.id, nome: c.nome, k: norm(c.nome) }));
+    const usrs = (await q('select id, nome from usuarios')).map((c) => ({ id: c.id, nome: c.nome, k: norm(c.nome) }));
+    const acha = (lista, k) => lista.find((c) => c.k === k) || lista.find((c) => c.k.startsWith(k) || k.startsWith(c.k));
+    r.top = r.top.map((x) => {
+      const cam = dec(x.caminho);
+      let ref = null, titulo = x.titulo;
+      if (x.noticia_id) ref = 'N' + x.noticia_id;
+      else if (/^\/p\/\d+$/.test(cam)) ref = 'P' + cam.slice(3);
+      else if (cam.startsWith('/categoria/')) { const nome = cam.slice(11), c = acha(cats, norm(nome)); ref = c ? 'S' + c.id : 'S—'; titulo = 'Seção: ' + (c ? c.nome : nome); }
+      else if (cam.startsWith('/autor/')) { const nome = cam.slice(7).split(';')[0], c = acha(usrs, norm(nome)); ref = c ? 'A' + c.id : 'A—'; titulo = 'Autor: ' + (c ? c.nome : nome); }
+      return { ...x, ref: ref || x.caminho, titulo: titulo || cam };
+    });
     return json(r);
   }
 
