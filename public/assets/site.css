@@ -206,3 +206,4 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 [data-tema=escuro] .est-desce{color:#f87171}
 
 figure .fonte{display:block;color:var(--mut,#5b6672);font-size:.75rem;margin-top:2px}
+figure .fonte a{overflow-wrap:anywhere}

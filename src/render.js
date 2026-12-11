@@ -311,7 +311,7 @@ export function renderBlocos(blocos) {
   return (Array.isArray(blocos) ? blocos : []).map((b) => {
     if (b.tipo === 'texto') return `<div class="bloco-texto">${mdToHtml(b.texto)}</div>`;
     if (b.tipo === 'imagem') {
-      const fonteHtml = (f) => { f = String(f || '').trim(); if (!f) return ''; const m = /^https?:\/\/\S+$/i.test(f) ? new URL(f) : null; return m ? `<small class="fonte">Fonte: <a href="${esc(f)}" target="_blank" rel="noopener nofollow">${esc(m.hostname.replace(/^www\./, ''))}</a></small>` : `<small class="fonte">Fonte: ${esc(f)}</small>`; };
+      const fonteHtml = (f) => { f = String(f || '').trim(); if (!f) return ''; const m = /^https?:\/\/\S+$/i.test(f); return m ? `<small class="fonte">Fonte: <a href="${esc(f)}" target="_blank" rel="noopener nofollow">${esc(f)}</a></small>` : `<small class="fonte">Fonte: ${esc(f)}</small>`; };
       const itens = (b.itens || []).filter((i) => validDriveId(i.drive_id));
       const fig = (i, w) => `<figure><img src="${imgUrl(i.drive_id, w)}" alt="${esc(i.legenda || '')}" loading="lazy">${i.legenda ? `<figcaption>${esc(i.legenda)}</figcaption>` : ''}${fonteHtml(i.fonte)}</figure>`;
       if (itens.length === 1) return `<div class="bloco-imagem">${fig(itens[0], 1200)}</div>`;
