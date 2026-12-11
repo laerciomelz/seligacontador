@@ -29,6 +29,9 @@ const comUnico = async (fn) => {
   }
 };
 
+// matéria "é do usuário" se o nome dele consta na autoria (nomes separados por ';', sem distinguir acentos/maiúsculas); sem autoria, vale quem criou
+const SEM_ACENTO = (c) => `lower(translate(${c}, 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'))`;
+const DOS_AUTORES = `(exists (select 1 from regexp_split_to_table(coalesce(n.autoria_texto, ''), '\\s*;\\s*') x where ${SEM_ACENTO('trim(x)')} = ${SEM_ACENTO('trim(u.nome)')}) or (coalesce(trim(n.autoria_texto), '') = '' and n.criado_por = u.id))`;
 const CHAVES_CRED = ['credito_autor', 'credito_lider', 'credito_meta_materias', 'credito_meta_creditos', 'credito_perfis_autor', 'credito_perfis_lider'];
 async function valoresCredito(q) {
   const c = Object.fromEntries((await q(`select chave, valor from configuracoes where chave = any($1)`, [CHAVES_CRED])).map((r) => [r.chave, r.valor]));
@@ -303,8 +306,8 @@ export async function api(request, env, url, q) {
       return json({ usuario: p, saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
     }
     if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.meta_materias, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos,
-      (select count(*)::int from noticias n where n.criado_por = u.id and n.status in ('enviada','aprovada','publicada')) enviadas,
-      (select count(*)::int from noticias n where n.criado_por = u.id and n.status in ('aprovada','publicada')) validadas
+      (select count(*)::int from noticias n where ${DOS_AUTORES} and n.status in ('enviada','aprovada','publicada')) enviadas,
+      (select count(*)::int from noticias n where ${DOS_AUTORES} and n.status in ('aprovada','publicada')) validadas
       from usuarios u left join creditos c on c.usuario_id = u.id
       where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
   }
