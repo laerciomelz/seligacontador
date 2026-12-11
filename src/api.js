@@ -163,7 +163,24 @@ export async function api(request, env, url, q) {
     const cont = (st, f) => materias.filter((x) => x.status === st && (!f || f(x))).length;
     const soma = materias.reduce((a, x) => a + x.soma, 0), votos = materias.reduce((a, x) => a + x.votos, 0);
     const [{ saldo }] = await q(`select coalesce(sum(valor), 0)::float saldo from creditos where usuario_id = $1`, [u.id]);
-    return json({ ...p, materias, saldo,
+    // desempenho como revisor (Líder: matérias dos seus liderados; Coordenador: todas)
+    let revisao = null;
+    if (u.perfis.includes('Líder') || u.perfis.includes('Coordenador')) {
+      const todos = u.perfis.includes('Coordenador');
+      const lids = (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id);
+      const escopo = todos ? 'true' : 'n.criado_por = any($2::int[])';
+      const args = todos ? [u.id] : [u.id, lids];
+      const [fila] = await q(`select count(*) filter (where n.status = 'enviada')::int fila, min(n.atualizado_em) filter (where n.status = 'enviada') mais_antiga,
+        count(*) filter (where n.status = 'rascunho' and n.obs_revisao is not null)::int devolvidas from noticias n where ${escopo} and n.criado_por is distinct from $1`, args);
+      const aprov = await q(`select n.status, count(*)::int n, coalesce(sum(a.soma), 0)::int soma, coalesce(sum(a.votos), 0)::int votos from noticias n
+        left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id where n.aprovada_por = $1 group by n.status`, [u.id]);
+      const por = (st) => aprov.find((x) => x.status === st) || { n: 0, soma: 0, votos: 0 };
+      const [cr] = await q(`select count(*)::int n, coalesce(sum(valor), 0)::float valor from creditos where usuario_id = $1 and papel = 'lider'`, [u.id]);
+      revisao = { escopo: todos ? 'todos' : 'liderados', liderados: lids.length, fila: fila.fila, mais_antiga: fila.mais_antiga, devolvidas: fila.devolvidas,
+        aprovadas: por('aprovada').n + por('publicada').n, aguardando_publicacao: por('aprovada').n, publicadas: por('publicada').n,
+        estrelas: { soma: por('publicada').soma, votos: por('publicada').votos, media: por('publicada').votos ? por('publicada').soma / por('publicada').votos : null }, creditos: cr };
+    }
+    return json({ ...p, materias, saldo, revisao,
       contagem: { rascunho: cont('rascunho'), devolvidas: cont('rascunho', (x) => !!x.obs_revisao), enviada: cont('enviada'), aprovada: cont('aprovada'), publicada: cont('publicada') },
       estrelas: { soma, votos, media: votos ? soma / votos : null }, drive_ok: driveConfigurado(env) });
   }

@@ -230,6 +230,21 @@
         cartao('Créditos', String(p.saldo).replace('.', ','), p.lider_nome ? 'líder: ' + p.lider_nome : ''),
       ]);
 
+      var rv = p.revisao, painelRev = null;
+      if (rv) {
+        var dias = rv.mais_antiga ? Math.max(0, Math.floor((Date.now() - new Date(rv.mais_antiga).getTime()) / 86400000)) : null;
+        var cartaoRev = function (t, n, sub, rota) { return h(rota && !somenteLeitura ? 'button' : 'div', { type: rota ? 'button' : null, class: 'cartao' + (rota && !somenteLeitura ? ' clic' : ''), onclick: rota && !somenteLeitura ? function () { irPara(rota); } : null }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, sub || '')]); };
+        painelRev = h('div', {}, [h('h3', {}, 'Desempenho como revisor'),
+          h('p', { class: 'dica' }, rv.escopo === 'todos' ? 'Considera as matérias de todos os creditantes.' : 'Considera as matérias dos ' + rv.liderados + ' creditante' + (rv.liderados === 1 ? '' : 's') + ' que você lidera.'),
+          h('div', { class: 'cartoes' }, [
+            cartaoRev('Aguardando minha revisão', rv.fila, dias === null ? 'fila vazia' : 'a mais antiga há ' + dias + (dias === 1 ? ' dia' : ' dias'), 'revisao'),
+            cartaoRev('Devolvidas p/ ajustes', rv.devolvidas, 'aguardando o autor corrigir'),
+            cartaoRev('Aprovadas por mim', rv.aprovadas, rv.aguardando_publicacao + ' aguardando publicação'),
+            cartaoRev('Publicadas após minha aprovação', rv.publicadas, 'no site'),
+            cartaoRev('Estrelas das que aprovei', rv.estrelas.votos ? '★ ' + rv.estrelas.media.toFixed(2).replace('.', ',') : '—', rv.estrelas.votos ? 'soma ' + rv.estrelas.soma + ' · ' + rv.estrelas.votos + ' voto' + (rv.estrelas.votos === 1 ? '' : 's') : 'ainda sem avaliações'),
+            cartaoRev('Créditos de revisão', String(rv.creditos.valor).replace('.', ','), rv.creditos.n + ' lançamento' + (rv.creditos.n === 1 ? '' : 's')),
+          ])]);
+      }
       var caixaFoto = blocoFoto({ caminho: 'eu/foto', nome: p.nome, fotoId: p.foto_drive_id, driveOk: p.drive_ok, desativado: somenteLeitura });
 
       // biografia e e-mail
@@ -259,7 +274,7 @@
         h('table', {}, [h('thead', {}, h('tr', {}, ['ID', 'Título', 'Situação', 'Estrelas dos leitores', ''].map(function (c) { return h('th', {}, c); }))),
           h('tbody', {}, linhas.length ? linhas : h('tr', {}, h('td', { colspan: 5 }, 'Nenhuma matéria sua ainda.')))])]);
 
-      corpo.replaceChildren(cartoes, h('div', { class: 'duas' }, [caixaFoto, caixaDados]), tabela);
+      corpo.replaceChildren(cartoes, painelRev, h('div', { class: 'duas' }, [caixaFoto, caixaDados]), tabela);
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 
