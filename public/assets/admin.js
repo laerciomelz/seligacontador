@@ -1011,13 +1011,32 @@
     var editor = editorBlocos([]);
     var msg = h('div', { class: 'oculto' });
     var atual = { slug: '' };
+    var holder = null;
+    var jsonTx = h('textarea', { class: 'codigo', rows: 14, spellcheck: false, placeholder: '[ { "tipo": "texto", "texto": "## Título\\n\\nParágrafo" } ]' });
+    var jsonMsg = h('div', { class: 'oculto' });
+    function aplicarJson() {
+      var v;
+      try { v = JSON.parse(jsonTx.value); } catch (e) { aviso(jsonMsg, 'JSON inválido: ' + e.message, 'erro'); return; }
+      if (v && !Array.isArray(v) && Array.isArray(v.blocos)) v = v.blocos;
+      if (!Array.isArray(v)) { aviso(jsonMsg, 'Use uma lista de blocos: [ { "tipo": ... } ].', 'erro'); return; }
+      var ok = v.filter(function (b) { return b && CRIADORES[b.tipo]; });
+      editor = editorBlocos(ok); holder.replaceChildren(editor.el);
+      aviso(jsonMsg, 'Aplicado: ' + ok.length + ' bloco(s)' + (ok.length < v.length ? ' (' + (v.length - ok.length) + ' ignorado(s) por tipo desconhecido)' : '') + '. Clique em Salvar para gravar.', ok.length < v.length ? 'erro' : 'ok');
+    }
 
     function montar(p) {
       editor = editorBlocos(p.blocos || []);
       var conteudo = h('div', {}, [
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Cabeçalho'), h('label', {}, 'Título'), titulo, id ? slug.el : null,
           h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Publicada'), h('span', {}, 'A página fica acessível em /p/número')]), publicado])]),
-        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), editor.el]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), (holder = h('div', {}, [editor.el]))]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Avançado: conteúdo em JSON'),
+          h('p', { class: 'aviso' }, 'Edite ou cole a lista de blocos em JSON (tipos: texto, imagem, video, documento, citacao, botao, cartoes). "Mostrar JSON" copia os blocos atuais; "Aplicar JSON" substitui o conteúdo acima. Blocos inválidos são descartados ao salvar.'),
+          jsonTx, jsonMsg,
+          h('div', { class: 'linha' }, [
+            h('button', { class: 'btn sec', type: 'button', onclick: function () { jsonTx.value = JSON.stringify(editor.get(), null, 2); aviso(jsonMsg, 'JSON gerado a partir dos blocos atuais.', 'ok'); } }, 'Mostrar JSON'),
+            h('button', { class: 'btn sec', type: 'button', onclick: aplicarJson }, 'Aplicar JSON'),
+          ])]),
         msg, h('button', { class: 'btn', onclick: function () { salvar(false); } }, 'Salvar'),
       ]);
       casca('paginas', id ? 'Editar Página Dinâmica' : 'Nova Página Dinâmica', conteudo, h('div', { class: 'linha' }, [
