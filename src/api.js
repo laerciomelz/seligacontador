@@ -279,7 +279,9 @@ export async function api(request, env, url, q) {
       const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [p.id]);
       return json({ usuario: p, saldo: extrato.reduce((s, r) => s + r.valor, 0), extrato });
     }
-    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos
+    if (!m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, coalesce(sum(c.valor), 0)::float8 saldo, count(c.id)::int lancamentos,
+      (select count(*)::int from noticias n where n.criado_por = u.id and n.status in ('enviada','aprovada','publicada')) enviadas,
+      (select count(*)::int from noticias n where n.criado_por = u.id and n.status in ('aprovada','publicada')) validadas
       from usuarios u left join creditos c on c.usuario_id = u.id
       where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
   }

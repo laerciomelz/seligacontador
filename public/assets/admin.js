@@ -163,10 +163,10 @@
           var tot = cre.reduce(function (s, r) { return s + r.saldo; }, 0), lanc = cre.reduce(function (s, r) { return s + r.lancamentos; }, 0);
           corpo.appendChild(h('div', { class: 'caixa' }, [
             h('h2', {}, 'Créditos por Creditante'),
-            h('p', {}, ativos + ' ativo(s) de ' + cre.length + ' · ' + lanc + ' lançamento(s) · ' + String(tot).replace('.', ',') + ' crédito(s) no total'),
+            h('p', {}, ativos + ' ativo(s) de ' + cre.length + ' · ' + cre.reduce(function (s, r) { return s + r.enviadas; }, 0) + ' enviada(s) · ' + cre.reduce(function (s, r) { return s + r.validadas; }, 0) + ' validada(s) · ' + lanc + ' lançamento(s) · ' + String(tot).replace('.', ',') + ' crédito(s) no total'),
             h('table', {}, [
-              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Lançamentos', 'Créditos', ''].map(function (c) { return h('th', {}, c); }))),
-              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')),
+              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Matérias enviadas', 'Matérias validadas', 'Lançamentos', 'Créditos', ''].map(function (c) { return h('th', {}, c); }))),
+              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.enviadas), h('td', {}, r.validadas), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')),
                 h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); })),
             ]),
           ]));
