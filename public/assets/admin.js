@@ -672,7 +672,20 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
-        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }] });
+        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
+        cartoes: function (rows) {
+          var c = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(v)), h('div', { class: 't' }, sub || '')]); };
+          var conta = function (lista) {
+            var r = lista.filter(function (x) { return x.status === 'rascunho'; }).length, p = lista.filter(function (x) { return x.status === 'publicada'; }).length, o = lista.length - r - p;
+            return { total: lista.length, sub: r + (r === 1 ? ' rascunho' : ' rascunhos') + ' · ' + p + (p === 1 ? ' publicada' : ' publicadas') + (o ? ' · ' + o + ' em revisão/aprovada' : '') };
+          };
+          var areas = {};
+          rows.forEach(function (x) { var a = x.categoria || 'Sem seção'; (areas[a] = areas[a] || []).push(x); });
+          var geral = conta(rows);
+          var cartoes = [c('Todas as áreas', geral.total, geral.sub)];
+          Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (a) { var k = conta(areas[a]); cartoes.push(c(a, k.total, k.sub)); });
+          return h('div', { class: 'cartoes' }, cartoes);
+        } });
     }
     if (r[0] === 'revisao' && (tem('Líder') || tem('Coordenador'))) {
       if (id) return telaNoticia(id, 'revisao');
