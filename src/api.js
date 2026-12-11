@@ -4,6 +4,7 @@ import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
 import { APPS_SCRIPT } from './appsscript.js';
+import { sincronizarFotos, pastaImagens } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado } from './drive.js';
 
 export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
@@ -153,6 +154,7 @@ export async function api(request, env, url, q) {
 
   // ---------- meu perfil: cards de desempenho, biografia, e-mail e foto
   if (m[0] === 'eu' && m[1] === 'perfil' && metodo === 'GET') {
+    try { await sincronizarFotos(env, q, u.id); } catch (e) { /* Drive fora do ar: mostra a foto já guardada */ }
     const [p] = await q(`select u.id, u.nome, u.email, u.perfis, u.bio, u.foto_drive_id, u.meta_materias, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome from usuarios u where u.id = $1`, [u.id]);
     const materias = await q(`select n.id, n.titulo, n.status, n.publicada_em, n.obs_revisao, coalesce(a.soma, 0)::int soma, coalesce(a.votos, 0)::int votos
       from noticias n join usuarios u on u.id = $1
@@ -176,20 +178,33 @@ export async function api(request, env, url, q) {
     }
     return comUnico(async () => { await q('update usuarios set bio = $2, email = $3 where id = $1', [u.id, bio || null, email]); return json({ ok: true }); });
   }
-  if (m[0] === 'eu' && m[1] === 'foto' && metodo === 'POST') {
-    const b = await corpo();
+  // grava a foto (JPEG já recortado pelo painel) no Drive com o nome completo e guarda o ID no usuário
+  const salvarFoto = async (alvo, b) => {
     const base64 = String(b.imagem || '').replace(/^data:image\/jpeg;base64,/, '');
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length < 100 || base64.length > 450000) return json({ erro: 'Foto inválida ou grande demais (máximo ~300 KB).' }, 400);
     if (!base64.startsWith('/9j/')) return json({ erro: 'A foto precisa ser JPEG.' }, 400);
     if (!driveConfigurado(env)) return json({ erro: 'O envio ao Drive não está configurado (Apps Script).' }, 501);
-    const nome = u.nome.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 90) || `usuario ${u.id}`;
-    const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
-    const pasta = driveId(cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
+    const nome = alvo.nome.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 90) || `usuario ${alvo.id}`;
     try {
-      const fid = await enviarFoto(env, { nome: `${nome}.jpg`, base64, pasta: validDriveId(pasta) ? pasta : '' });
-      await q('update usuarios set foto_drive_id = $2 where id = $1', [u.id, fid]);
+      const fid = await enviarFoto(env, { nome: `${nome}.jpg`, base64, pasta: await pastaImagens(env, q) });
+      await q('update usuarios set foto_drive_id = $2 where id = $1', [alvo.id, fid]);
       return json({ ok: true, foto_drive_id: fid, arquivo: `${nome}.jpg` });
     } catch (e) { return json({ erro: e.message }, 502); }
+  };
+  if (m[0] === 'eu' && m[1] === 'foto' && metodo === 'POST') return salvarFoto(u, await corpo());
+  if (m[0] === 'usuarios' && id && m[2] === 'foto' && metodo === 'POST') {
+    const x = exige(); if (x) return x;
+    const [alvo] = await q('select id, nome from usuarios where id = $1', [id]);
+    return alvo ? salvarFoto(alvo, await corpo()) : json({ erro: 'Não encontrado' }, 404);
+  }
+  if (m[0] === 'usuarios' && id && m[2] === 'bio' && metodo === 'PUT') {
+    const x = exige(); if (x) return x;
+    const r = await q('update usuarios set bio = $2 where id = $1 returning id', [id, t((await corpo()).bio, 800) || null]);
+    return r.length ? json({ ok: true }) : json({ erro: 'Não encontrado' }, 404);
+  }
+  if (m[0] === 'usuarios' && m[1] === 'sincronizar-fotos' && metodo === 'POST') {
+    const x = exige(); if (x) return x;
+    try { return json(await sincronizarFotos(env, q)); } catch (e) { return json({ erro: 'Drive: ' + e.message }, 502); }
   }
 
   if (m[0] === 'eu' && m[1] === 'senha' && metodo === 'PUT') {
@@ -547,7 +562,7 @@ export async function api(request, env, url, q) {
       (select max(a.fim) from acessos a where a.usuario_id = u.id) as ultima_atividade
       from usuarios u order by u.id`));
     if (metodo === 'GET' && id) {
-      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias, lider_id from usuarios where id = $1', [id]);
+      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias, lider_id, bio, foto_drive_id from usuarios where id = $1', [id]);
       return r ? json(r) : json({ erro: 'Não encontrado' }, 404);
     }
     if (metodo === 'POST' && id && m[2] === 'ativo') {

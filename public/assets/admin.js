@@ -176,6 +176,43 @@
   }
 
 
+
+  // foto de usuário: escolhe a imagem, recorta em quadrado no navegador e envia ao Drive (caminho = 'eu/foto' ou 'usuarios/ID/foto')
+  function blocoFoto(o) {
+    var msgFoto = h('div', { class: 'oculto' });
+    var img = o.fotoId ? h('img', { class: 'foto-perfil', src: '/img/' + encodeURIComponent(o.fotoId) + '?w=400&v=' + Date.now(), alt: 'Foto' }) : h('div', { class: 'foto-perfil vazia' }, 'Sem foto');
+    var previa = h('div', { class: 'foto-box' }, img), preparada = null;
+    var arq = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', disabled: o.desativado });
+    var enviar = h('button', { class: 'btn', type: 'button', disabled: true, onclick: function () {
+      enviar.disabled = true; aviso(msgFoto, 'Enviando ao Drive…', 'ok');
+      api('POST', o.caminho, { imagem: preparada }).then(function (r) { aviso(msgFoto, 'Foto salva no Drive como "' + r.arquivo + '".', 'ok'); })
+        .catch(function (e) { enviar.disabled = false; aviso(msgFoto, e.message, 'erro'); });
+    } }, 'Enviar foto');
+    arq.addEventListener('change', function () {
+      var f = arq.files && arq.files[0]; enviar.disabled = true; preparada = null;
+      if (!f) return;
+      if (f.size > 15 * 1024 * 1024) { aviso(msgFoto, 'Escolha uma imagem de até 15 MB.', 'erro'); return; }
+      var lr = new FileReader();
+      lr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var lado = Math.min(im.width, im.height), cv = document.createElement('canvas');
+          cv.width = cv.height = 480;
+          cv.getContext('2d').drawImage(im, (im.width - lado) / 2, (im.height - lado) / 2, lado, lado, 0, 0, 480, 480);
+          preparada = cv.toDataURL('image/jpeg', 0.85);
+          previa.replaceChildren(h('img', { class: 'foto-perfil', src: preparada, alt: 'Prévia da foto' }));
+          limparAviso(msgFoto); enviar.disabled = false;
+        };
+        im.onerror = function () { aviso(msgFoto, 'Não foi possível ler essa imagem.', 'erro'); };
+        im.src = lr.result;
+      };
+      lr.readAsDataURL(f);
+    });
+    return h('div', { class: 'caixa' }, [h('h3', {}, 'Foto'),
+      h('p', { class: 'dica' }, o.driveOk === false ? 'O envio ao Drive ainda não está configurado.' : 'A imagem é recortada em quadrado e gravada na pasta de imagens do Drive com o nome completo (' + o.nome + '.jpg). Uma nova foto substitui a anterior. Se você colar o arquivo com esse nome direto na pasta do Drive, ele é usado automaticamente.'),
+      previa, h('p', {}, arq), msgFoto, h('p', {}, enviar)]);
+  }
+
   // ---------- meu perfil
   function telaPerfil() {
     var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
@@ -193,39 +230,7 @@
         cartao('Créditos', String(p.saldo).replace('.', ','), p.lider_nome ? 'líder: ' + p.lider_nome : ''),
       ]);
 
-      // foto
-      var msgFoto = h('div', { class: 'oculto' });
-      var img = p.foto_drive_id ? h('img', { class: 'foto-perfil', src: '/img/' + encodeURIComponent(p.foto_drive_id) + '?w=400&v=' + Date.now(), alt: 'Sua foto' }) : h('div', { class: 'foto-perfil vazia' }, 'Sem foto');
-      var previa = h('div', { class: 'foto-box' }, img), preparada = null;
-      var arq = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', disabled: somenteLeitura });
-      var enviar = h('button', { class: 'btn', type: 'button', disabled: true, onclick: function () {
-        enviar.disabled = true; aviso(msgFoto, 'Enviando ao Drive…', 'ok');
-        api('POST', 'eu/foto', { imagem: preparada }).then(function (r) { aviso(msgFoto, 'Foto salva no Drive como "' + r.arquivo + '".', 'ok'); })
-          .catch(function (e) { enviar.disabled = false; aviso(msgFoto, e.message, 'erro'); });
-      } }, 'Enviar foto');
-      arq.addEventListener('change', function () {
-        var f = arq.files && arq.files[0]; enviar.disabled = true; preparada = null;
-        if (!f) return;
-        if (f.size > 15 * 1024 * 1024) { aviso(msgFoto, 'Escolha uma imagem de até 15 MB.', 'erro'); return; }
-        var lr = new FileReader();
-        lr.onload = function () {
-          var im = new Image();
-          im.onload = function () {
-            var lado = Math.min(im.width, im.height), cv = document.createElement('canvas');
-            cv.width = cv.height = 480;
-            cv.getContext('2d').drawImage(im, (im.width - lado) / 2, (im.height - lado) / 2, lado, lado, 0, 0, 480, 480);
-            preparada = cv.toDataURL('image/jpeg', 0.85);
-            previa.replaceChildren(h('img', { class: 'foto-perfil', src: preparada, alt: 'Prévia da foto' }));
-            limparAviso(msgFoto); enviar.disabled = false;
-          };
-          im.onerror = function () { aviso(msgFoto, 'Não foi possível ler essa imagem.', 'erro'); };
-          im.src = lr.result;
-        };
-        lr.readAsDataURL(f);
-      });
-      var caixaFoto = h('div', { class: 'caixa' }, [h('h3', {}, 'Foto'),
-        h('p', { class: 'dica' }, p.drive_ok ? 'A imagem é recortada em quadrado e gravada na pasta de imagens do Drive com o seu nome completo (' + p.nome + '.jpg). Uma nova foto substitui a anterior.' : 'O envio ao Drive ainda não está configurado.'),
-        previa, h('p', {}, arq), msgFoto, h('p', {}, enviar)]);
+      var caixaFoto = blocoFoto({ caminho: 'eu/foto', nome: p.nome, fotoId: p.foto_drive_id, driveOk: p.drive_ok, desativado: somenteLeitura });
 
       // biografia e e-mail
       var bio = h('textarea', { rows: 6, maxlength: 800, disabled: somenteLeitura, placeholder: 'Conte em poucas linhas quem você é, seu curso e seus interesses.' }); bio.value = p.bio || '';
@@ -1023,8 +1028,9 @@
     var meta = h('input', { type: 'number', min: 0, max: 1000, step: 1, placeholder: 'Sem meta individual' });
     var perfis = PERFIS.map(function (p) { return { p: p, i: h('input', { type: 'checkbox' }) }; });
     var msg = h('div', { class: 'oculto' });
+    var bio = h('textarea', { rows: 5, maxlength: 800, placeholder: 'Minibiografia exibida na página de autor do site' }), fotoBox = h('div');
     function montar() {
-      casca('usuarios', id ? 'Editar Usuário' : 'Novo Usuário', h('div', { class: 'caixa' }, [
+      casca('usuarios', id ? 'Editar Usuário' : 'Novo Usuário', [h('div', { class: 'caixa' }, [
         h('label', {}, 'Nome'), nome, h('label', {}, 'E-mail (usado para entrar)'), email,
         h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
         h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
@@ -1032,22 +1038,25 @@
         h('label', {}, 'Líder responsável pela revisão das matérias deste usuário'), lider,
         h('label', {}, 'Meta individual (matérias validadas)'), meta,
         h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),
+        id ? [h('label', {}, 'Minibiografia (até 800 caracteres)'), bio] : null,
         h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Ativo'), h('span', {}, 'Usuário inativo não consegue entrar')]), ativo]),
         msg,
         h('div', { class: 'linha' }, [
           h('button', { class: 'btn', onclick: salvar }, 'Salvar'),
           h('button', { class: 'btn sec', onclick: function () { irPara('#/usuarios'); } }, 'Voltar'),
         ]),
-      ]));
+      ]), id ? fotoBox : null]);
     }
     function salvar() {
       var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, lider_id: lider.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
-      api(id ? 'PUT' : 'POST', 'usuarios' + (id ? '/' + id : ''), corpo).then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+      api(id ? 'PUT' : 'POST', 'usuarios' + (id ? '/' + id : ''), corpo)
+        .then(function () { return id ? api('PUT', 'usuarios/' + id + '/bio', { bio: bio.value }) : null; })
+        .then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
     api('GET', 'usuarios').then(function (todos) {
       todos.filter(function (x) { return x.ativo && x.perfis.indexOf('Líder') >= 0 && x.id !== id; }).forEach(function (x) { lider.appendChild(h('option', { value: x.id }, x.nome)); });
     }).catch(function () {}).then(function () { return (id ? api('GET', 'usuarios/' + id) : Promise.resolve({ perfis: ['Imprensa'], ativo: true })); }).then(function (u) {
-      montar(); lider.value = u.lider_id == null ? '' : String(u.lider_id); nome.value = u.nome || ''; email.value = u.email || ''; meta.value = u.meta_materias == null ? '' : u.meta_materias; ativo.checked = u.ativo !== false;
+      montar(); bio.value = u.bio || ''; if (id) fotoBox.replaceChildren(blocoFoto({ caminho: 'usuarios/' + id + '/foto', nome: u.nome, fotoId: u.foto_drive_id })); lider.value = u.lider_id == null ? '' : String(u.lider_id); nome.value = u.nome || ''; email.value = u.email || ''; meta.value = u.meta_materias == null ? '' : u.meta_materias; ativo.checked = u.ativo !== false;
       perfis.forEach(function (x) { x.i.checked = (u.perfis || []).indexOf(x.p) >= 0; });
     }).catch(function (e) { raiz.textContent = e.message; });
   }
@@ -1127,7 +1136,14 @@
         { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
         { rotulo: 'Tempo de uso', f: function (x) { return duracao(x.segundos); }, ord: function (x) { return x.segundos || 0; } },
         { rotulo: 'Última atividade', f: function (x) { return fmt(x.ultima_atividade || x.ultimo_acesso); }, ord: function (x) { return x.ultima_atividade || x.ultimo_acesso || ''; } }],
-        topo: function (rows) { return painelConferencia(rows); },
+        topo: function (rows) {
+          var m3 = h('div', { class: 'oculto' });
+          return h('div', {}, [painelConferencia(rows), h('p', {}, [h('button', { class: 'btn sec', type: 'button', title: 'Liga a cada usuário a foto da pasta do Drive que tem o nome completo dele', onclick: function () {
+            aviso(m3, 'Lendo a pasta do Drive…', 'ok');
+            api('POST', 'usuarios/sincronizar-fotos', {}).then(function (r) { aviso(m3, r.atualizadas + ' foto(s) ligada(s) a usuários. ' + (r.sem_foto.length ? 'Sem foto: ' + r.sem_foto.length + ' usuário(s).' : 'Todos os usuários têm foto.'), 'ok'); })
+              .catch(function (e) { aviso(m3, e.message, 'erro'); });
+          } }, 'Sincronizar fotos do Drive')]), m3]);
+        },
         cartoes: function (rows, aplicar, ativo) {
           var n = function (f) { return String(rows.filter(f).length); };
           var tem = function (p) { return function (x) { return x.perfis.indexOf(p) >= 0; }; };

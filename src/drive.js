@@ -99,3 +99,12 @@ export async function enviarFoto(env, { nome, base64, pasta }) {
   if (!r.ok || !j.id) throw new Error(`Drive: falha ao enviar a foto (${r.status})`);
   return j.id;
 }
+
+// Lista todas as imagens da pasta (até 3000). Se o Apps Script ainda for o antigo, cai para a lista das 100 mais recentes.
+export async function listarFotos(env, pasta) {
+  const r = await fetch(env.GDRIVE_APPS_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: env.GDRIVE_APPS_TOKEN, acao: 'fotos', pasta }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok && Array.isArray(j.arquivos)) return j.arquivos;
+  return listarImagens(env, pasta);
+}
+export const appsConfigurado = modoApps;
