@@ -133,6 +133,7 @@
       tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
+      tem('Coordenador') ? link('importar', 'Importar', true) : null,
       tem('Coordenador') ? link('evoluir', 'Evoluir', true) : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
@@ -160,29 +161,81 @@
     return fundo;
   }
 
-  // Importa matérias do site antigo (Google Sites) pelo endereço: o servidor lê a página e grava como rascunho
-  function importarAntigo() {
-    var urls = h('textarea', { rows: 8, placeholder: 'Cole um endereço por linha (https://sites.google.com/view/...)' });
-    var cat = h('input', { type: 'text', placeholder: 'Seção padrão (opcional; vale quando a página não informa a categoria)' });
-    var saida = h('div', { class: 'aviso' });
-    var ir = h('button', { class: 'btn', type: 'button' }, 'Importar');
-    var m = modal([h('h2', {}, 'Importar do site antigo'),
-      h('p', { class: 'aviso' }, 'Cada matéria vira rascunho, com título, autor e texto. Se já existir uma matéria vazia com o mesmo título, o texto é colocado nela. Imagens e tabelas não são trazidas.'),
-      h('label', {}, 'Endereços'), urls, h('label', {}, 'Seção'), cat, saida,
-      h('div', { class: 'linha' }, [ir, h('button', { class: 'btn sec', type: 'button', onclick: function () { m.remove(); if (feitas) location.reload(); } }, 'Fechar')])]);
-    var feitas = 0;
+  // ---------- importar matérias do site antigo (só Coordenador)
+  var ANTIGAS = [
+    'https://sites.google.com/view/cicnvm/3/300701 | Boas Práticas Gerenciais',
+    'https://sites.google.com/view/cicnvm/3/300702 | Boas Práticas Gerenciais',
+    'https://sites.google.com/view/cicnvm/3/300703 | Boas Práticas Gerenciais',
+    'https://sites.google.com/view/cicnvm/3/300704 | Boas Práticas Gerenciais',
+    'https://sites.google.com/view/cicnvm/3/300705 | Boas Práticas Gerenciais',
+    'https://sites.google.com/view/cicnvm/3/300706 | Boas Práticas Gerenciais',
+    'https://sites.google.com/view/cicnvm/5/500701 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500702 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500703 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500704 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500705 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500706 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500707 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500708 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500709 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/5/500710 | Popularização da Ciência Contábil',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/o-que-muda-para-sua-empresa | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/adiamento-da-remessa-conforme-2-0-evidencia-e-comércio-eletrônico | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/regularização-fiscal-tecnologia-e-planejamento | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/cbs-e-a-transformação-da-gestão-tributária | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/créditos-da-cbs-a-transformação-digital-da-apuração-e-os-novos-desafios | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/cbs-a-integração-tecnológica-na-gestão-e-no-controle-dos-pagamentos | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/cbs-a-nova-dinâmica-do-recolhimento-e-a-transformação-da-gestão-tributária | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/iss-sobre-ibs-e-cbs-a-reforma-tributária-inaugura-uma-nova-disputa-judicia | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/reforma-tributária-disputa-bilionária-sobre-ibs-e-cbs-amplia-insegurança | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/entre-a-promessa-de-simplificação-e-os-desafios-da-segurança-jurídica | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/reforma-tributária/um-novo-cenário-de-adequação-fiscal-tecnológica-e-aduaneira-no-brasil | Reforma Tributária',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/cobrado-pelo-invisível-como-se-defender-de-contas-não-autorizadas-no-fisco | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/lucro-sem-caixa | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/contabilidade-do-agronócio-custos-ativos-biológicos-e-o-produtor-rural | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/da-argila-ao-sped-a-evolução-da-contabilidade-em-uma-linha-do-tempo | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/ética-sigilo-e-responsabilidade-profissional-na-contabilidade | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/gestão-financeira-lucro-não-é-caixa | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/grandes-escândalos-financeiros-de-enron-e-worldcom-à-americanas | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/ia-e-o-futuro-da-contabilidade-em-2035-ferramentas-tarefas-e-o-novo-perfi | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/mei-simples-nacional-ou-lucro-presumido-como-escolher-o-melhor-regime-tri | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/perícia-contábil-e-auditoria-carreiras-além-do-escritório | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/reforma-tributária-o-que-muda-na-rotina-do-contador-ibs-cbs-e-a-transiçã | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/sustentabilidade-e-esg-o-papel-da-contabilidade-nesse-cenário | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/a-origem-da-contabilidade-da-necessidade-de-controle-à-construção-do-conhe | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/luca-pacioli-e-a-evolução-das-partidas-dobradas-um-marco-na-história-da-co | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/a-história-da-contabilidade-no-brasil-do-ensino-comercial-à-regulamentação | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/contador-o-que-faz-e-qual-sua-importância-para-as-empresas | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/a-ética-na-contabilidade-responsabilidade-e-confiança-no-exercício-profiss | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/a-auditoria-contábil-importância-para-a-transparência-e-a-confiabilidade-d | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/história-e-atualidades/demonstrações-contábeis-como-interpretar-a-situação-financeira-de-uma-empr | História e Atualidades',
+    'https://sites.google.com/view/cicnvm/contabilidade-4-0-a-transformação-digital-e-o-futuro-da-profissão-contábil',
+    'https://sites.google.com/view/cicnvm/contabilidade-pública-transparência-e-gestão-dos-recursos-públicos',
+    'https://sites.google.com/view/cicnvm/a-importância-da-contabilidade-para-o-crescimento-empresarial'
+  ];
+
+  function telaImportar() {
+    var urls = h('textarea', { rows: 14 }); urls.value = ANTIGAS.join('\n');
+    var saida = h('div', { class: 'dica' });
+    var ir = h('button', { class: 'btn', type: 'button' }, 'Importar tudo');
+    var corpo = h('div', {}, [
+      h('p', { class: 'dica' }, 'O servidor lê cada página do site antigo e grava a matéria como rascunho, com título, autor e texto. Se já existir uma matéria com o mesmo título e sem texto, o texto é colocado nela; se já tiver texto, a linha é pulada. Imagens não são trazidas. Formato por linha: endereço | seção (a seção é opcional). Revise cada rascunho antes de publicar.'),
+      h('label', {}, 'Endereços (um por linha)'), urls, h('p', {}, ir), saida]);
+    casca('importar', 'Importar do site antigo', corpo);
     ir.addEventListener('click', function () {
       var lista = urls.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
       if (!lista.length) { saida.textContent = 'Cole ao menos um endereço.'; return; }
-      ir.disabled = true; saida.textContent = '';
-      var i = 0;
+      ir.disabled = true; saida.replaceChildren();
+      var i = 0, ok = 0, puladas = 0, erros = 0;
+      var cont = h('p', {}); saida.appendChild(cont);
       (function prox() {
-        if (i >= lista.length) { ir.disabled = false; saida.appendChild(h('p', {}, 'Concluído: ' + feitas + ' matéria(s) gravada(s).')); return; }
-        var u = lista[i++];
-        api('POST', 'noticias/importar', { url: u, categoria: cat.value }).then(function (r) {
-          if (r.ok) feitas++;
-          saida.appendChild(h('div', {}, (r.ok ? '✔ ' + (r.acao === 'preenchida' ? 'Texto colocado em #' : 'Criada #') + r.id + ' — ' : '• Pulada — ') + (r.titulo || u) + (r.sem_cadastro ? ' (autor sem cadastro: ' + r.autor + ')' : '') + (r.motivo ? ' (' + r.motivo + ')' : '')));
-        }).catch(function (e) { saida.appendChild(h('div', {}, '✖ ' + u.slice(-50) + ' — ' + e.message)); }).then(prox);
+        cont.textContent = i + ' de ' + lista.length + ' · gravadas ' + ok + ' · puladas ' + puladas + ' · erros ' + erros;
+        if (i >= lista.length) { ir.disabled = false; return; }
+        var partes = lista[i++].split('|'), u = partes[0].trim(), c = (partes[1] || '').trim();
+        api('POST', 'noticias/importar', { url: u, categoria: c }).then(function (r) {
+          if (r.ok) ok++; else puladas++;
+          saida.appendChild(h('div', {}, (r.ok ? '✔ ' + (r.acao === 'preenchida' ? 'Texto colocado em #' : 'Criada #') + r.id : '• Pulada') + ' — ' + (r.titulo || decodeURIComponent(u.split('/').pop())) + (r.sem_cadastro ? ' (autor sem cadastro: ' + r.autor + ')' : '') + (r.motivo ? ' (' + r.motivo + ')' : '')));
+        }).catch(function (e) { erros++; saida.appendChild(h('div', {}, '✖ ' + decodeURIComponent(u.split('/').pop()) + ' — ' + e.message)); }).then(prox);
       })();
     });
   }
@@ -1169,7 +1222,6 @@
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
         { rotulo: 'Estrelas dos leitores', f: function (x) { return estrelasTxt(x.estrelas_soma, x.votos); }, ord: function (x) { return x.votos ? x.media : ''; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
-        topo: function () { return pode('Coordenador') ? h('p', {}, h('button', { class: 'btn sec', type: 'button', onclick: importarAntigo }, 'Importar do site antigo')) : null; },
         extras: function (x, recarregar, msg) {
           if (!pode('Imprensa') || x.status !== 'rascunho') return null;
           return h('button', { class: 'btn sec mini', title: 'Mandar esta matéria para a revisão de um líder', onclick: function () {
@@ -1211,6 +1263,7 @@
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
+    if (r[0] === 'importar' && tem('Coordenador')) return telaImportar();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
