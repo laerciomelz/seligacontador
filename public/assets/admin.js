@@ -525,7 +525,7 @@
   function telaLista(cfg) {
     var dados = [], pagina = 1, ordem = null; // ordem: { i: índice da coluna, dir: 1 | -1 }
     var idsBusca = null, tBusca = null; // ids achados pelo servidor (cfg.buscaApi): pesquisa em todos os campos do registro
-    var busca = h('input', { type: 'text', placeholder: cfg.buscaApi ? 'Pesquisar em qualquer campo (título, texto, autoria, palavras-chave…)' : 'Pesquisar', oninput: function () {
+    var busca = h('input', { type: 'text', placeholder: cfg.placeholderBusca || (cfg.buscaApi ? 'Pesquisar em qualquer campo (título, texto, autoria, palavras-chave…)' : 'Pesquisar'), oninput: function () {
       pagina = 1; idsBusca = null; desenhar();
       if (!cfg.buscaApi) return;
       clearTimeout(tBusca); var t0 = busca.value.trim();
@@ -592,7 +592,7 @@
     desenharCabeca();
     function desenhar() {
       var termo = busca.value.trim().toLowerCase();
-      var filtrado = dados.filter(function (r) { return (!filtroAtivo || filtroAtivo.fn(r)) && (!termo || JSON.stringify(r).toLowerCase().indexOf(termo) >= 0 || (idsBusca && idsBusca[r.id])); });
+      var filtrado = dados.filter(function (r) { return (!filtroAtivo || filtroAtivo.fn(r)) && (!termo || (cfg.camposBusca ? cfg.camposBusca(r) : JSON.stringify(r)).toLowerCase().indexOf(termo) >= 0 || (idsBusca && idsBusca[r.id])); });
       filtrado = ordenar(filtrado);
       var n = parseInt(porPag.value, 10), total = Math.max(1, Math.ceil(filtrado.length / n));
       if (pagina > total) pagina = total;
@@ -2021,7 +2021,7 @@
     if (r[0] === 'perfil') return telaPerfil();
     if (r[0] === 'noticias' && (area('noticias') || area('escrever'))) {
       if (novo || id) return telaNoticia(id);
-      return telaLista({ rota: 'noticias', api: 'noticias', buscaApi: 'noticias/busca', titulo: 'Notícias', colunas: [
+      return telaLista({ rota: 'noticias', api: 'noticias', camposBusca: function (x) { return [x.titulo, x.categoria, x.autoria_texto, typeof x.criado_por === 'string' ? x.criado_por : ''].join(' '); }, placeholderBusca: 'Pesquisar por nome do autor, título ou seção', titulo: 'Notícias', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); }, ord: function (x) { return x.publicada_em || ''; } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
