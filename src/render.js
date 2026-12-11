@@ -132,6 +132,9 @@ export function mdToHtml(src) {
 }
 
 // ---- Layout
+// Caduceu (símbolo clássico de Hermes, tradicional na contabilidade); herda a cor do texto.
+export const caduceu = (cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="M32 12v44" stroke-width="2.6"/><circle cx="32" cy="10.5" r="3.4" fill="currentColor" stroke="none"/><path d="M31 19C24 19 16 17 7 11c4 8 11 12 24 12zM33 19c7 0 15-2 24-8-4 8-11 12-24 12z" fill="currentColor" stroke="none"/><path d="M26 25C44 27 44 35 32 38c-12 3-12 11 6 13"/><path d="M38 25C20 27 20 35 32 38c12 3 12 11-6 13"/><circle cx="25" cy="25" r="2.2" fill="currentColor" stroke="none"/><circle cx="39" cy="25" r="2.2" fill="currentColor" stroke="none"/></g></svg>`;
+
 export function layout(env, { title, desc, path = '/', image, type = 'website', body, categorias = [], extraHead = '', publishedTime, keywords = '' }) {
   const site = env.SITE_URL || '';
   const name = env.SITE_NAME || 'Se Liga Contador';
@@ -168,9 +171,10 @@ ${extraHead}
 <body>
 <header class="topo">
   <div class="wrap topo-in">
-    <a class="marca" href="/"><span class="marca-nome">${esc(name)}</span></a>
+    <a class="marca" href="/">${caduceu('marca-ico')}<span class="marca-nome">${esc(name)}</span></a>
     <nav class="menu" aria-label="Principal">${nav}</nav>
     <form class="busca-topo" action="/busca" method="get" role="search"><input type="search" name="q" placeholder="Buscar" aria-label="Buscar no site" maxlength="80"><button type="submit">Buscar</button></form>
+    <a class="entrar" href="/admin">Entrar</a>
     <button id="tema" class="tema" type="button" aria-label="Alternar tema claro/escuro">◐</button>
   </div>
 </header>
@@ -230,6 +234,7 @@ const formBusca = (q = '') => `<form class="busca" action="/busca" method="get" 
 
 export function pageHome(env, { destaque, recentes, secoes, autores, total, categorias }) {
   const hero = `<section class="hero">
+${caduceu('hero-emblema')}
 <p class="hero-sup">Projeto de extensão · UNEMAT</p>
 <h1>Informação para contadores e empresários</h1>
 <p class="hero-sub">Matérias sobre contabilidade, gestão e atualidades, escritas pelos estudantes do projeto e revisadas por líderes de equipe.</p>
@@ -243,6 +248,21 @@ ${formBusca()}
   } else {
     miolo += '<p class="vazio">Em breve, as primeiras matérias serão publicadas aqui.</p>';
   }
+  const temas = [
+    ['Gestão financeira', 'Receita, lucro e caixa: entenda a diferença e use os números para decidir.'],
+    ['Custos e preço de venda', 'Como formar o preço, o markup e a margem sem perder dinheiro.'],
+    ['Reforma Tributária', 'IBS, CBS e o que muda no dia a dia de contadores e empresas.'],
+    ['Tecnologia e contabilidade', 'Inteligência artificial e ferramentas que já fazem parte da rotina contábil.'],
+    ['Boas práticas gerenciais', 'Rotinas, controles e indicadores como o EBITDA para gerir melhor o negócio.'],
+    ['Contabilidade gerencial', 'Informação contábil a serviço de quem toma decisões.'],
+  ];
+  miolo += `<section class="bloco-home"><h2 class="secao-titulo">O que você encontra aqui</h2><div class="pilares">${temas.map(([t, d]) => `<div class="pilar"><strong>${esc(t)}</strong><span>${esc(d)}</span></div>`).join('')}</div></section>`;
+  miolo += `<section class="bloco-home"><h2 class="secao-titulo">Como o conteúdo é feito</h2><ol class="passos">
+<li><b>Estudantes escrevem</b><span>As matérias são produzidas por estudantes de Ciências Contábeis participantes do projeto.</span></li>
+<li><b>Líderes revisam</b><span>Cada texto passa pela revisão de um líder de equipe antes de seguir.</span></li>
+<li><b>Coordenação publica</b><span>A coordenação do projeto aprova e publica, com os créditos de autoria.</span></li>
+</ol></section>
+<section class="bloco-home chamada"><h2>Contabilidade explicada para quem decide</h2><p>Leia as matérias, assine o RSS ou conheça o projeto de extensão da UNEMAT por trás do site.</p><p><a class="botao" href="/noticias">Ler as notícias</a><a class="botao sec" href="/p/sobre">Sobre o projeto</a><a class="botao sec" href="/rss.xml">Assinar o RSS</a></p></section>`;
   if (secoes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Seções</h2><div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div></section>`;
   if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${encodeURIComponent(a.nome)}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
   const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
