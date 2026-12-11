@@ -450,6 +450,69 @@
     }).catch(function (e) { raiz.textContent = e.message; });
   }
 
+  // ---------- conferência com a lista de participantes do SIGAA (tudo no navegador; o CPF não é guardado nem enviado)
+  function semAcento(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function lerListaSigaa(texto) {
+    var nomes = [], vistos = {};
+    String(texto || '').split(/\r?\n/).forEach(function (l) {
+      var m = l.match(/^\s*\d+\s*-\s*(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}\s+)?(.+?)\s*(?:\t|\s{2,}|\s+DISCENTE\b|$)/i);
+      if (!m) return;
+      var nome = m[1].replace(/\s+DISCENTE EM CREDITA[ÇC][ÃA]O.*$/i, '').trim();
+      if (nome.length < 5 || /\d/.test(nome)) return;
+      var k = semAcento(nome);
+      if (k && !vistos[k]) { vistos[k] = 1; nomes.push(nome); }
+    });
+    return nomes;
+  }
+  function conferirLista(texto, usuarios) {
+    var nomes = lerListaSigaa(texto);
+    var chaves = usuarios.map(function (u) { return { u: u, k: semAcento(u.nome) }; });
+    var achou = {}, ok = [], novos = [];
+    nomes.forEach(function (n) {
+      var k = semAcento(n);
+      var u = chaves.filter(function (c) { return c.k === k; })[0] || chaves.filter(function (c) { return c.k && (c.k.indexOf(k) === 0 || k.indexOf(c.k) === 0); })[0];
+      if (u) { achou[u.u.id] = 1; ok.push({ nome: n, u: u.u }); } else novos.push(n);
+    });
+    var fora = usuarios.filter(function (u) { return u.perfis.indexOf('Creditante') >= 0 && !achou[u.id]; });
+    return { total: nomes.length, ok: ok, novos: novos, fora: fora };
+  }
+  function painelConferencia(usuarios) {
+    var msgI = h('div', { class: 'oculto' });
+    function botaoInativar(fora) {
+      var alvo = fora.filter(function (u) { return u.ativo && u.perfis.indexOf('Coordenador') < 0; });
+      if (!alvo.length) return h('p', { class: 'dica' }, 'Nenhum usuário ativo a inativar.');
+      return h('p', {}, [h('button', { class: 'btn perigo', type: 'button', onclick: function () {
+        if (!confirm('Inativar ' + alvo.length + ' usuário(s) que não estão na lista?\n\n' + alvo.map(function (u) { return '• ' + u.nome; }).join('\n') + '\n\nEles perdem o acesso ao painel; os créditos já lançados são mantidos. Dá para reativar depois.')) return;
+        var feitos = 0, erros = 0;
+        alvo.reduce(function (p, u) {
+          return p.then(function () { return api('POST', 'usuarios/' + u.id + '/ativo', { ativo: false }).then(function () { feitos++; }).catch(function () { erros++; }); });
+        }, Promise.resolve()).then(function () {
+          aviso(msgI, feitos + ' inativado(s)' + (erros ? '; ' + erros + ' não puderam ser inativados.' : '.') + ' Recarregando a lista...', erros ? 'erro' : 'ok');
+          setTimeout(function () { location.reload(); }, 1200);
+        });
+      } }, 'Inativar os ' + alvo.length + ' que estão fora da lista'), msgI]);
+    }
+    var area = h('textarea', { rows: 6, placeholder: 'Cole aqui a Lista de Participantes do SIGAA (Lista de Discentes em Creditação)' });
+    var saida = h('div');
+    var lista = function (titulo, itens, dica) {
+      return h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, titulo + ' (' + itens.length + ')'), dica ? h('p', { class: 'dica' }, dica) : null,
+        itens.length ? h('ul', {}, itens.map(function (t) { return h('li', {}, t); })) : h('p', { class: 'dica' }, 'Nenhum.')]);
+    };
+    var det = h('details', { class: 'caixa' }, [h('summary', {}, 'Conferir lista de creditantes do SIGAA'),
+      h('p', { class: 'dica' }, 'Cole a lista e clique em Conferir. A análise é feita no seu navegador: os CPFs não são enviados nem guardados; só os nomes são comparados com os usuários cadastrados.'),
+      area, h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
+        var r = conferirLista(area.value, usuarios);
+        if (!r.total) { saida.replaceChildren(h('p', { class: 'msg erro' }, 'Não encontrei nomes. Cole a tabela "Lista de Discentes em Creditação" do SIGAA.')); return; }
+        saida.replaceChildren(
+          h('p', {}, r.total + ' nome(s) na lista do SIGAA.'),
+          lista('Na lista e já cadastrados', r.ok.map(function (x) { return x.nome + (x.u.ativo ? '' : ' (cadastrado como inativo)'); })),
+          lista('Na lista e sem cadastro', r.novos, 'Para cadastrar, use "Novo usuário" com o e-mail do estudante (a lista do SIGAA não traz e-mail).'),
+          lista('Cadastrados como Creditante e fora da lista', r.fora.map(function (u) { return u.nome + (u.ativo ? '' : ' (já inativo)'); }), 'Estes não constam na lista do SIGAA.'),
+          botaoInativar(r.fora));
+      } }, 'Conferir')), saida]);
+    return det;
+  }
+
   // ---------- configurações gerais (só Coordenador)
   function telaConfiguracoes() {
     var corpo = h('div');
@@ -711,14 +774,14 @@
           var n = function (f) { return String(rows.filter(f).length); };
           var tem = function (p) { return function (x) { return x.perfis.indexOf(p) >= 0; }; };
           var c = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, v), h('div', { class: 't' }, sub || '')]); };
-          return h('div', { class: 'cartoes' }, [
+          return h('div', {}, [painelConferencia(rows), h('div', { class: 'cartoes' }, [
             c('Usuários', String(rows.length), 'cadastrados'),
             c('Ativos', n(function (x) { return x.ativo; }), 'com acesso liberado'),
             c('Inativos', n(function (x) { return !x.ativo; }), 'sem acesso'),
             c('Creditantes', n(tem('Creditante')), n(function (x) { return x.ativo && tem('Creditante')(x); }) + ' ativos'),
             c('Líderes', n(tem('Líder')), n(function (x) { return x.ativo && tem('Líder')(x); }) + ' ativos'),
             c('Coordenadores', n(tem('Coordenador')), n(function (x) { return x.ativo && tem('Coordenador')(x); }) + ' ativos'),
-          ]);
+          ])]);
         },
         extras: function (x, recarregar, msg) {
           return h('button', { class: 'btn sec mini', title: x.ativo ? 'Impedir o acesso deste usuário' : 'Liberar o acesso deste usuário', onclick: function () {
