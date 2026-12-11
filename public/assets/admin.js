@@ -559,10 +559,17 @@
               lr.onload = function () {
                 var im = new Image();
                 im.onload = function () {
-                  var k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
-                  cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
-                  var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
-                  ok(cv.toDataURL('image/jpeg', 0.86));
+                  // o Apps Script do Drive aceita até ~600 mil caracteres em base64: reduz até caber
+                  var lado = 1800, q = 0.86, saida = '', cv = document.createElement('canvas');
+                  for (var t = 0; t < 12; t++) {
+                    var k = Math.min(1, lado / Math.max(im.width, im.height));
+                    cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+                    var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+                    saida = cv.toDataURL('image/jpeg', q);
+                    if (saida.length < 560000) break;
+                    if (q > 0.55) q -= 0.1; else lado = Math.round(lado * 0.8);
+                  }
+                  ok(saida);
                 };
                 im.onerror = function () { no(new Error(f.name + ': não consegui ler a imagem.')); };
                 im.src = lr.result;
