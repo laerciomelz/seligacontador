@@ -130,7 +130,7 @@
       podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
       tem('Coordenador') ? link('creditos', 'Créditos') : null,
       tem('Coordenador') ? link('usuarios', 'Usuários') : null,
-      tem('Coordenador') ? link('organograma', 'Organograma') : null,
+      area('organograma') ? link('organograma', 'Organograma') : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações') : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
@@ -1976,6 +1976,7 @@
 
   // ---------- organograma: árvore montada pelo líder de cada usuário (lider_id); quem tem função vira caixa, os demais aparecem na equipe do líder
   function telaOrganograma(guiaUrl) {
+    var edita = tem('Coordenador'); // Líder e demais perfis liberados só enxergam: sem banco de dados, sem cadastro e sem atribuição de líder
     var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
     var painelBanco = h('div', { class: 'oculto' }), bancoCarregado = false;
     var gOrg = h('button', { type: 'button', class: 'guia ativa' }, 'Organograma'), gBanco = h('button', { type: 'button', class: 'guia' }, 'Banco de dados');
@@ -1986,8 +1987,8 @@
       if (qual === 'banco' && !bancoCarregado) { bancoCarregado = true; telaBanco(painelBanco); }
     }
     gOrg.addEventListener('click', function () { mostrar('org', true); }); gBanco.addEventListener('click', function () { mostrar('banco', true); });
-    casca('organograma', 'Organograma', h('div', {}, [h('div', { class: 'guias' }, [gOrg, gBanco]), corpo, painelBanco]));
-    if (guiaUrl === 'banco') mostrar('banco');
+    casca('organograma', 'Organograma', h('div', {}, [edita ? h('div', { class: 'guias' }, [gOrg, gBanco]) : null, corpo, painelBanco].filter(Boolean)));
+    if (guiaUrl === 'banco' && edita) mostrar('banco');
     var aviso0 = h('div', { class: 'oculto' });
     // define o líder de um usuário pela caixa de seleção da lista "sem líder"; grava ao clicar em Salvar
     function atribuir(y, lider, falhou) {
@@ -2004,14 +2005,14 @@
       var porId = {}; rows.forEach(function (x) { porId[x.id] = x; });
       var no = function (x) { return !!(x && x.funcao); };
       var filhos = function (x) { return rows.filter(function (y) { return y.lider_id === x.id; }); };
-      var abrir = function (x) { return function () { irPara('#/usuarios/' + x.id); }; };
+      var abrir = function (x) { return edita ? function () { irPara('#/usuarios/' + x.id); } : null; };
       var qtd = function (n) { return n + (n === 1 ? ' matéria publicada' : ' matérias publicadas'); };
       function caixa(x) {
         var equipe = filhos(x).filter(function (y) { return !no(y); });
         var uniao = {}; (x.pub || []).forEach(function (i) { uniao[i] = 1; }); equipe.forEach(function (y) { (y.pub || []).forEach(function (i) { uniao[i] = 1; }); });
         var totalEquipe = Object.keys(uniao).length;
         var cxNo = h('div', { class: 'org-no' }, [
-          h('button', { type: 'button', class: 'org-cx' + (x.ativo ? '' : ' inativo'), title: 'Abrir o cadastro de ' + x.nome, onclick: abrir(x) }, [
+          h('button', { type: 'button', class: 'org-cx' + (x.ativo ? '' : ' inativo'), title: edita ? 'Abrir o cadastro de ' + x.nome : x.nome, onclick: abrir(x) }, [
             h('b', {}, x.funcao), x.tema ? h('i', {}, x.tema) : null, h('span', {}, x.nome),
             h('em', { class: 'qtd', title: x.andamento ? x.andamento + ' em andamento (rascunho, revisão ou aguardando publicação)' : '' }, qtd((x.pub || []).length))].filter(Boolean)),
           equipe.length ? h('div', { class: 'equipe' }, equipe.map(function (y) {
@@ -2031,9 +2032,9 @@
       corpo.replaceChildren.apply(corpo, [
         aviso0,
         h('p', { class: 'dica' }, 'Total do site: ' + qtd(Object.keys(rows.reduce(function (a, r) { (r.pub || []).forEach(function (i) { a[i] = 1; }); return a; }, {})).length) + '. Uma matéria com mais de um autor conta para cada autor, mas só uma vez no total da equipe.'),
-        h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro. Na lista de quem está sem líder, escolha o líder na caixa de seleção ao lado do nome e clique em Salvar.'),
+        !edita ? null : h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro. Na lista de quem está sem líder, escolha o líder na caixa de seleção ao lado do nome e clique em Salvar.'),
         raizes.length ? h('div', { class: 'org' }, arvore(raizes)) : h('p', { class: 'dica' }, 'Nenhum usuário tem função definida ainda. Edite um usuário e preencha "Função no organograma".'),
-        soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('p', { class: 'dica' }, 'Clique no nome para abrir o perfil. Escolha o líder na caixa ao lado para colocar a pessoa na equipe e clique em Salvar. Número = matérias publicadas.'),
+        edita && soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('p', { class: 'dica' }, 'Clique no nome para abrir o perfil. Escolha o líder na caixa ao lado para colocar a pessoa na equipe e clique em Salvar. Número = matérias publicadas.'),
           h('div', { class: 'solta-lista' }, soltos.map(function (y) {
             var salvar = h('button', { type: 'button', class: 'btn mini', disabled: true, title: 'Gravar o líder escolhido para ' + y.nome }, 'Salvar');
             var sel = h('select', { class: 'sel-lider', title: 'Escolher o líder de ' + y.nome, onchange: function () { salvar.disabled = !sel.value; } }, [h('option', { value: '' }, 'Escolher líder…')].concat(rows.filter(podeSerLider).filter(function (l) { return l.id !== y.id; }).map(function (l) {
@@ -2092,7 +2093,7 @@
     if (r[0] === 'xp' || (r[0] === 'creditos' && !tem('Coordenador'))) { location.hash = '#/perfil'; return; }
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
-    if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma(r[1]);
+    if (r[0] === 'organograma' && area('organograma')) return telaOrganograma(r[1]);
     if (r[0] === 'acessos' && tem('Coordenador')) return telaConfiguracoes('acessos');
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaConfiguracoes('evoluir');
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();

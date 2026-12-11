@@ -25,6 +25,7 @@ export const AREAS = [
   { id: 'escrever', menu: 'Imprensa › Notícias', rotulo: 'Escrever e enviar as próprias matérias', padrao: ['Líder', 'Creditante', 'Professor'] },
   { id: 'noticias', menu: 'Imprensa › Notícias', rotulo: 'Editar qualquer matéria, categorias e publicar', padrao: ['Imprensa'] },
   { id: 'revisao', menu: 'Imprensa › Revisão', rotulo: 'Revisar e aprovar matérias dos liderados', padrao: ['Líder'] },
+  { id: 'organograma', menu: 'Organograma', rotulo: 'Ver o organograma da equipe (somente leitura)', padrao: ['Líder'] },
   { id: 'tcc', menu: 'TCC › Documentos e bancas', rotulo: 'Documentos e bancas dos trabalhos que orienta', padrao: ['Professor'] },
   { id: 'tcc_aluno', menu: 'TCC › Meus documentos', rotulo: 'Documentos do próprio trabalho (acadêmico)', padrao: ['Aluno TCC'] },
   { id: 'imagens', menu: 'Dentro das telas', rotulo: 'Escolher e enviar imagens (Drive)', padrao: ['Imprensa', 'Creditante', 'Líder', 'Professor'] },
@@ -813,7 +814,7 @@ export async function api(request, env, url, q) {
   }
 
   if (m[0] === 'organograma' && metodo === 'GET') {
-    const x = exige(); if (x) return x;
+    const x = exigeArea('organograma'); if (x) return x;
     return json(await q(`select u.id, u.nome, u.perfis, u.ativo, u.lider_id, u.funcao, u.tema, u.ordem_org, u.foto_drive_id,
       coalesce((select array_agg(n.id) from noticias n where n.status = 'publicada' and ${DOS_AUTORES}), '{}') pub,
       (select count(*)::int from noticias n where n.status in ('rascunho', 'enviada', 'aprovada') and ${DOS_AUTORES}) andamento
