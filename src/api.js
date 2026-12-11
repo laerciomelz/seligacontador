@@ -4,6 +4,7 @@ import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
 import { APPS_SCRIPT } from './appsscript.js';
+import MAPA_DADOS from './mapa-dados.json';
 import { sincronizarFotos, pastaImagens, normNome } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado, enviarEmail } from './drive.js';
 
@@ -672,6 +673,31 @@ export async function api(request, env, url, q) {
   }
 
   // ---------- organograma (só Coordenador): quem lidera quem, com função e tema; professores sem função ficam de fora
+  // estrutura do banco (tabelas, campos, chaves) + quais telas usam cada tabela e campo (varredura do código: scripts/gerar-mapa-dados.mjs)
+  if (m[0] === 'banco' && m[1] === 'estrutura' && metodo === 'GET') {
+    const x = exige(); if (x) return x;
+    const cols = await q(`select table_name t, column_name c, data_type tipo, is_nullable = 'YES' nulo, column_default padrao from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position`);
+    const chaves = await q(`select tc.table_name t, kcu.column_name c, tc.constraint_type k, ccu.table_name ft, ccu.column_name fc
+      from information_schema.table_constraints tc
+      join information_schema.key_column_usage kcu on kcu.constraint_name = tc.constraint_name and kcu.table_schema = tc.table_schema
+      left join information_schema.constraint_column_usage ccu on ccu.constraint_name = tc.constraint_name and tc.constraint_type = 'FOREIGN KEY'
+      where tc.table_schema = 'public' and tc.constraint_type in ('PRIMARY KEY', 'FOREIGN KEY')`);
+    const nomes = [...new Set(cols.map((c) => c.t))].filter((n) => /^[a-z_][a-z0-9_]*$/.test(n));
+    const cont = nomes.length ? await q(nomes.map((n) => `select '${n}' t, count(*)::int n from "${n}"`).join(' union all ')) : [];
+    const linhas = Object.fromEntries(cont.map((c) => [c.t, c.n]));
+    const tabelas = nomes.map((n) => ({
+      nome: n, linhas: linhas[n] ?? null,
+      telas: (MAPA_DADOS.tabelas[n] || {}).telas || [],
+      colunas: cols.filter((c) => c.t === n).map((c) => {
+        const ks = chaves.filter((k) => k.t === n && k.c === c.c);
+        return { nome: c.c, tipo: c.tipo, nulo: c.nulo, padrao: c.padrao, pk: ks.some((k) => k.k === 'PRIMARY KEY'),
+          fk: (ks.find((k) => k.k === 'FOREIGN KEY') || {}).ft ? ks.find((k) => k.k === 'FOREIGN KEY').ft + '.' + ks.find((k) => k.k === 'FOREIGN KEY').fc : null,
+          telas: ((MAPA_DADOS.tabelas[n] || {}).colunas || {})[c.c] || null };
+      }),
+    }));
+    return json({ gerado_em: MAPA_DADOS.gerado_em, tabelas });
+  }
+
   if (m[0] === 'organograma' && metodo === 'GET') {
     const x = exige(); if (x) return x;
     return json(await q(`select u.id, u.nome, u.perfis, u.ativo, u.lider_id, u.funcao, u.tema, u.ordem_org, u.foto_drive_id,

@@ -1,0 +1,924 @@
+{
+ "gerado_em": "2026-12-11T18:19:42.223Z",
+ "tabelas": {
+  "acessos": {
+   "telas": [
+    "Painel › Início (ranking de XP)",
+    "Painel › Tempo de uso (acessos)",
+    "Painel › Usuários e Perfil"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Início (ranking de XP)",
+     "Painel › Tempo de uso (acessos)",
+     "Painel › Usuários e Perfil"
+    ],
+    "usuario_id": [
+     "Painel › Início (ranking de XP)",
+     "Painel › Tempo de uso (acessos)",
+     "Painel › Usuários e Perfil"
+    ],
+    "inicio": [
+     "Painel › Início (ranking de XP)",
+     "Painel › Tempo de uso (acessos)",
+     "Painel › Usuários e Perfil"
+    ],
+    "fim": [
+     "Painel › Início (ranking de XP)",
+     "Painel › Tempo de uso (acessos)",
+     "Painel › Usuários e Perfil"
+    ],
+    "ultima_pagina": [
+     "Painel › Tempo de uso (acessos)"
+    ]
+   }
+  },
+  "avaliacoes": {
+   "telas": [
+    "Painel › Créditos",
+    "Painel › Notícias, Revisão e editor",
+    "Painel › Usuários e Perfil",
+    "Site › Avaliação por estrelas",
+    "Site › Matéria",
+    "Site › Todas as páginas (visitas e manutenção)"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Créditos",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Usuários e Perfil",
+     "Site › Avaliação por estrelas",
+     "Site › Matéria",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "noticia_id": [
+     "Painel › Créditos",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Usuários e Perfil",
+     "Site › Avaliação por estrelas",
+     "Site › Matéria",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "visitante": [
+     "Site › Avaliação por estrelas",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "nota": [
+     "Painel › Créditos",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Usuários e Perfil",
+     "Site › Avaliação por estrelas",
+     "Site › Matéria",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "criado_em": [
+     "Painel › Notícias, Revisão e editor"
+    ],
+    "atualizado_em": [
+     "Painel › Usuários e Perfil",
+     "Site › Avaliação por estrelas",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ]
+   }
+  },
+  "categorias": {
+   "telas": [
+    "Painel › Configurações › Categorias",
+    "Painel › Início",
+    "Painel › Notícias, Revisão e editor"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Configurações › Categorias",
+     "Painel › Início",
+     "Painel › Notícias, Revisão e editor"
+    ],
+    "nome": [
+     "Painel › Configurações › Categorias",
+     "Painel › Início",
+     "Painel › Notícias, Revisão e editor"
+    ]
+   }
+  },
+  "configuracoes": {
+   "telas": [
+    "Painel › Configurações e Acesso aos menus",
+    "Painel › Fotos dos usuários",
+    "Painel › Imagens do Drive",
+    "Painel › Início (ranking de XP)",
+    "Painel › Todas as telas (sessão e permissões)",
+    "Site › Avaliação por estrelas",
+    "Site › Todas as páginas (visitas e manutenção)"
+   ],
+   "colunas": {
+    "chave": [
+     "Painel › Configurações e Acesso aos menus",
+     "Painel › Fotos dos usuários",
+     "Painel › Imagens do Drive",
+     "Painel › Início (ranking de XP)",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Site › Avaliação por estrelas",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "valor": [
+     "Painel › Configurações e Acesso aos menus",
+     "Painel › Fotos dos usuários",
+     "Painel › Imagens do Drive",
+     "Painel › Início (ranking de XP)",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Site › Avaliação por estrelas",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ]
+   }
+  },
+  "creditos": {
+   "telas": [
+    "Painel › Créditos",
+    "Painel › Estatísticas",
+    "Painel › Todas as telas (sessão e permissões)",
+    "Painel › Usuários e Perfil"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Créditos",
+     "Painel › Estatísticas",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil"
+    ],
+    "usuario_id": [
+     "Painel › Créditos",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil"
+    ],
+    "noticia_id": [
+     "Painel › Créditos",
+     "Painel › Todas as telas (sessão e permissões)"
+    ],
+    "noticia_titulo": [
+     "Painel › Créditos",
+     "Painel › Todas as telas (sessão e permissões)"
+    ],
+    "papel": [
+     "Painel › Créditos",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil"
+    ],
+    "valor": [
+     "Painel › Créditos",
+     "Painel › Estatísticas",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil"
+    ],
+    "criado_em": [
+     "Painel › Créditos",
+     "Painel › Estatísticas"
+    ],
+    "sugestao_id": []
+   }
+  },
+  "login_falhas": {
+   "telas": [
+    "Painel › Entrar",
+    "Painel › Esqueci minha senha",
+    "Painel › Primeira instalação"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Primeira instalação"
+    ],
+    "email": [
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Primeira instalação"
+    ],
+    "ip": [
+     "Painel › Entrar",
+     "Painel › Primeira instalação"
+    ],
+    "em": [
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Primeira instalação"
+    ]
+   }
+  },
+  "melhorias": {
+   "telas": [
+    "Painel › Evoluir e botão Sugestão"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "titulo": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "descricao": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "sugestao_id": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "criado_em": [
+     "Painel › Evoluir e botão Sugestão"
+    ]
+   }
+  },
+  "noticias": {
+   "telas": [
+    "Painel e Site › Blocos de página",
+    "Painel › Configurações › Categorias",
+    "Painel › Créditos",
+    "Painel › Estatísticas",
+    "Painel › Início",
+    "Painel › Início (ranking de XP)",
+    "Painel › Notícias, Revisão e editor",
+    "Painel › Organograma",
+    "Painel › Prévia de matéria e página",
+    "Painel › Todas as telas (sessão e permissões)",
+    "Painel › Usuários e Perfil",
+    "Site › Autores",
+    "Site › Avaliação por estrelas",
+    "Site › Busca",
+    "Site › Lista de matérias e seções",
+    "Site › Matéria",
+    "Site › Montagem das páginas",
+    "Site › Nuvem de palavras (Início)",
+    "Site › Página do autor",
+    "Site › Página inicial",
+    "Site › RSS, sitemap e robots",
+    "Site › Seções",
+    "Site › Todas as páginas (visitas e manutenção)"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Configurações › Categorias",
+     "Painel › Créditos",
+     "Painel › Estatísticas",
+     "Painel › Início",
+     "Painel › Início (ranking de XP)",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Prévia de matéria e página",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Site › Autores",
+     "Site › Avaliação por estrelas",
+     "Site › Busca",
+     "Site › Lista de matérias e seções",
+     "Site › Matéria",
+     "Site › Página do autor",
+     "Site › Página inicial",
+     "Site › RSS, sitemap e robots",
+     "Site › Seções",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "slug": [
+     "Painel › Início",
+     "Painel › Notícias, Revisão e editor",
+     "Site › Matéria",
+     "Site › RSS, sitemap e robots"
+    ],
+    "titulo": [
+     "Painel › Configurações › Categorias",
+     "Painel › Créditos",
+     "Painel › Estatísticas",
+     "Painel › Início",
+     "Painel › Início (ranking de XP)",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Prévia de matéria e página",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Site › Autores",
+     "Site › Avaliação por estrelas",
+     "Site › Busca",
+     "Site › Lista de matérias e seções",
+     "Site › Matéria",
+     "Site › Página do autor",
+     "Site › Página inicial",
+     "Site › RSS, sitemap e robots",
+     "Site › Seções",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "subtitulo": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Busca",
+     "Site › Montagem das páginas",
+     "Site › Nuvem de palavras (Início)",
+     "Site › Página inicial",
+     "Site › RSS, sitemap e robots"
+    ],
+    "palavras_chave": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Busca",
+     "Site › Montagem das páginas",
+     "Site › Nuvem de palavras (Início)",
+     "Site › Página inicial"
+    ],
+    "categoria": [
+     "Painel › Configurações › Categorias",
+     "Painel › Notícias, Revisão e editor",
+     "Site › Busca",
+     "Site › Lista de matérias e seções",
+     "Site › Montagem das páginas",
+     "Site › Página inicial",
+     "Site › Seções",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "autoria_texto": [
+     "Painel › Início",
+     "Painel › Notícias, Revisão e editor",
+     "Site › Autores",
+     "Site › Busca",
+     "Site › Montagem das páginas",
+     "Site › Página do autor",
+     "Site › Página inicial",
+     "Site › RSS, sitemap e robots"
+    ],
+    "autoria_fotos": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Montagem das páginas"
+    ],
+    "destaque": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Montagem das páginas",
+     "Site › Página inicial"
+    ],
+    "status": [
+     "Painel › Configurações › Categorias",
+     "Painel › Créditos",
+     "Painel › Estatísticas",
+     "Painel › Início",
+     "Painel › Início (ranking de XP)",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Prévia de matéria e página",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Site › Autores",
+     "Site › Avaliação por estrelas",
+     "Site › Busca",
+     "Site › Lista de matérias e seções",
+     "Site › Matéria",
+     "Site › Página do autor",
+     "Site › Página inicial",
+     "Site › RSS, sitemap e robots",
+     "Site › Seções",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "publicada_em": [
+     "Painel › Estatísticas",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Usuários e Perfil",
+     "Site › Avaliação por estrelas",
+     "Site › Busca",
+     "Site › Lista de matérias e seções",
+     "Site › Montagem das páginas",
+     "Site › Página do autor",
+     "Site › Página inicial",
+     "Site › RSS, sitemap e robots",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "blocos": [
+     "Painel e Site › Blocos de página",
+     "Painel › Notícias, Revisão e editor",
+     "Site › Busca",
+     "Site › Montagem das páginas",
+     "Site › Nuvem de palavras (Início)",
+     "Site › Página inicial"
+    ],
+    "imagem_drive_id": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Montagem das páginas"
+    ],
+    "imagem_legenda": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Montagem das páginas"
+    ],
+    "criado_por": [
+     "Painel › Estatísticas",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil"
+    ],
+    "criado_em": [
+     "Painel › Estatísticas",
+     "Painel › Início",
+     "Painel › Notícias, Revisão e editor"
+    ],
+    "atualizado_em": [
+     "Painel › Estatísticas",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Usuários e Perfil",
+     "Site › Montagem das páginas",
+     "Site › RSS, sitemap e robots"
+    ],
+    "aprovada_por": [
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil"
+    ],
+    "aprovada_em": [
+     "Painel › Estatísticas",
+     "Painel › Notícias, Revisão e editor"
+    ],
+    "obs_revisao": [
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Usuários e Perfil"
+    ],
+    "enviada_em": [
+     "Painel › Estatísticas",
+     "Painel › Notícias, Revisão e editor"
+    ],
+    "imagens_seq": [
+     "Painel › Notícias, Revisão e editor"
+    ]
+   }
+  },
+  "paginas": {
+   "telas": [
+    "Painel e Site › Blocos de página",
+    "Painel › Início",
+    "Painel › Prévia de matéria e página",
+    "Painel › Páginas Dinâmicas",
+    "Site › Montagem das páginas",
+    "Site › Nuvem de palavras (Início)",
+    "Site › Páginas dinâmicas (/p/id)",
+    "Site › RSS, sitemap e robots"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Início",
+     "Painel › Prévia de matéria e página",
+     "Painel › Páginas Dinâmicas",
+     "Site › Páginas dinâmicas (/p/id)",
+     "Site › RSS, sitemap e robots"
+    ],
+    "slug": [
+     "Painel › Início",
+     "Painel › Páginas Dinâmicas",
+     "Site › Páginas dinâmicas (/p/id)",
+     "Site › RSS, sitemap e robots"
+    ],
+    "titulo": [
+     "Painel › Início",
+     "Painel › Prévia de matéria e página",
+     "Painel › Páginas Dinâmicas",
+     "Site › Páginas dinâmicas (/p/id)",
+     "Site › RSS, sitemap e robots"
+    ],
+    "blocos": [
+     "Painel e Site › Blocos de página",
+     "Painel › Páginas Dinâmicas",
+     "Site › Montagem das páginas",
+     "Site › Nuvem de palavras (Início)"
+    ],
+    "status": [
+     "Painel › Início",
+     "Painel › Prévia de matéria e página",
+     "Painel › Páginas Dinâmicas",
+     "Site › Páginas dinâmicas (/p/id)",
+     "Site › RSS, sitemap e robots"
+    ],
+    "criado_por": [
+     "Painel › Páginas Dinâmicas"
+    ],
+    "criado_em": [
+     "Painel › Início",
+     "Painel › Páginas Dinâmicas"
+    ],
+    "atualizado_em": [
+     "Painel › Páginas Dinâmicas",
+     "Site › Montagem das páginas",
+     "Site › RSS, sitemap e robots"
+    ]
+   }
+  },
+  "redefinicoes": {
+   "telas": [
+    "Painel › Esqueci minha senha",
+    "Painel › TCC"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Esqueci minha senha",
+     "Painel › TCC"
+    ],
+    "usuario_id": [
+     "Painel › Esqueci minha senha",
+     "Painel › TCC"
+    ],
+    "token_hash": [
+     "Painel › Esqueci minha senha",
+     "Painel › TCC"
+    ],
+    "criado_em": [
+     "Painel › Esqueci minha senha"
+    ],
+    "expira_em": [
+     "Painel › Esqueci minha senha",
+     "Painel › TCC"
+    ],
+    "usado_em": [
+     "Painel › Esqueci minha senha"
+    ]
+   }
+  },
+  "sessoes": {
+   "telas": [
+    "Painel › Entrada e sessão",
+    "Painel › Entrar",
+    "Painel › Esqueci minha senha",
+    "Painel › Meu perfil e troca de senha",
+    "Painel › Usuários e Perfil",
+    "Painel › Usuários › Ver como"
+   ],
+   "colunas": {
+    "token_hash": [
+     "Painel › Entrada e sessão",
+     "Painel › Entrar",
+     "Painel › Usuários e Perfil",
+     "Painel › Usuários › Ver como"
+    ],
+    "usuario_id": [
+     "Painel › Entrada e sessão",
+     "Painel › Esqueci minha senha",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Usuários e Perfil"
+    ],
+    "criada_em": [],
+    "expira_em": [
+     "Painel › Entrada e sessão"
+    ],
+    "real_usuario_id": [
+     "Painel › Entrada e sessão"
+    ]
+   }
+  },
+  "sugestoes": {
+   "telas": [
+    "Painel › Evoluir e botão Sugestão",
+    "Painel › Início (ranking de XP)"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Evoluir e botão Sugestão",
+     "Painel › Início (ranking de XP)"
+    ],
+    "usuario_id": [
+     "Painel › Evoluir e botão Sugestão",
+     "Painel › Início (ranking de XP)"
+    ],
+    "usuario_nome": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "pagina": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "texto": [
+     "Painel › Evoluir e botão Sugestão",
+     "Painel › Início (ranking de XP)"
+    ],
+    "status": [
+     "Painel › Evoluir e botão Sugestão",
+     "Painel › Início (ranking de XP)"
+    ],
+    "resposta": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "criado_em": [
+     "Painel › Evoluir e botão Sugestão"
+    ],
+    "atualizado_em": [
+     "Painel › Evoluir e botão Sugestão"
+    ]
+   }
+  },
+  "tcc_documentos": {
+   "telas": [
+    "Painel › TCC"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › TCC"
+    ],
+    "trabalho_id": [
+     "Painel › TCC"
+    ],
+    "modelo_id": [
+     "Painel › TCC"
+    ],
+    "aluno": [
+     "Painel › TCC"
+    ],
+    "tipo": [
+     "Painel › TCC"
+    ],
+    "usuario_id": [
+     "Painel › TCC"
+    ],
+    "criado_em": []
+   }
+  },
+  "tcc_modelos": {
+   "telas": [
+    "Painel › TCC"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › TCC"
+    ],
+    "nome": [
+     "Painel › TCC"
+    ],
+    "tipo": [
+     "Painel › TCC"
+    ],
+    "fase": [
+     "Painel › TCC"
+    ],
+    "html": [
+     "Painel › TCC"
+    ]
+   }
+  },
+  "tcc_parametros": {
+   "telas": [
+    "Painel › TCC"
+   ],
+   "colunas": {
+    "chave": [
+     "Painel › TCC"
+    ],
+    "valor": [
+     "Painel › TCC"
+    ],
+    "descricao": []
+   }
+  },
+  "tcc_trabalhos": {
+   "telas": [
+    "Painel › TCC"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › TCC"
+    ],
+    "fase": [
+     "Painel › TCC"
+    ],
+    "status": [
+     "Painel › TCC"
+    ],
+    "matricula": [],
+    "aluno": [
+     "Painel › TCC"
+    ],
+    "orientador": [],
+    "membro1": [],
+    "membro2": [],
+    "coorientador": [],
+    "titulo": [
+     "Painel › TCC"
+    ],
+    "inicio": [
+     "Painel › TCC"
+    ],
+    "sem_qualificacao": [],
+    "sem_defesa": [],
+    "data_qualificacao": [],
+    "data_banca": [],
+    "horario": [],
+    "sala": [],
+    "criado_em": [],
+    "ref": [
+     "Painel › TCC"
+    ],
+    "etapa": [
+     "Painel › TCC"
+    ],
+    "situacao": [
+     "Painel › TCC"
+    ],
+    "sem_tcc1": [],
+    "sem_tcc2": [],
+    "email_aluno": [
+     "Painel › TCC"
+    ],
+    "fim": [
+     "Painel › TCC"
+    ]
+   }
+  },
+  "usuarios": {
+   "telas": [
+    "Painel › Créditos",
+    "Painel › Editor de notícias (autoria)",
+    "Painel › Entrada e sessão",
+    "Painel › Entrar",
+    "Painel › Esqueci minha senha",
+    "Painel › Estatísticas",
+    "Painel › Fotos dos usuários",
+    "Painel › Início",
+    "Painel › Início (ranking de XP)",
+    "Painel › Meu perfil e troca de senha",
+    "Painel › Notícias, Revisão e editor",
+    "Painel › Organograma",
+    "Painel › Primeira instalação",
+    "Painel › Páginas Dinâmicas",
+    "Painel › TCC",
+    "Painel › Todas as telas (sessão e permissões)",
+    "Painel › Usuários e Perfil",
+    "Painel › Usuários › Ver como",
+    "Site › Autores",
+    "Site › Montagem das páginas",
+    "Site › Página do autor",
+    "Site › Sobre (organograma)"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Créditos",
+     "Painel › Editor de notícias (autoria)",
+     "Painel › Entrada e sessão",
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Estatísticas",
+     "Painel › Fotos dos usuários",
+     "Painel › Início",
+     "Painel › Início (ranking de XP)",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Primeira instalação",
+     "Painel › Páginas Dinâmicas",
+     "Painel › TCC",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Painel › Usuários › Ver como",
+     "Site › Autores",
+     "Site › Página do autor",
+     "Site › Sobre (organograma)"
+    ],
+    "nome": [
+     "Painel › Créditos",
+     "Painel › Editor de notícias (autoria)",
+     "Painel › Entrada e sessão",
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Estatísticas",
+     "Painel › Fotos dos usuários",
+     "Painel › Início",
+     "Painel › Início (ranking de XP)",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Primeira instalação",
+     "Painel › Páginas Dinâmicas",
+     "Painel › TCC",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Painel › Usuários › Ver como",
+     "Site › Autores",
+     "Site › Página do autor",
+     "Site › Sobre (organograma)"
+    ],
+    "email": [
+     "Painel › Créditos",
+     "Painel › Editor de notícias (autoria)",
+     "Painel › Entrada e sessão",
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Estatísticas",
+     "Painel › Fotos dos usuários",
+     "Painel › Início",
+     "Painel › Início (ranking de XP)",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Primeira instalação",
+     "Painel › Páginas Dinâmicas",
+     "Painel › TCC",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Painel › Usuários › Ver como",
+     "Site › Autores",
+     "Site › Página do autor",
+     "Site › Sobre (organograma)"
+    ],
+    "senha_hash": [
+     "Painel › Esqueci minha senha",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Primeira instalação",
+     "Painel › TCC",
+     "Painel › Usuários e Perfil"
+    ],
+    "perfis": [
+     "Painel › Créditos",
+     "Painel › Editor de notícias (autoria)",
+     "Painel › Entrada e sessão",
+     "Painel › Início (ranking de XP)",
+     "Painel › Organograma",
+     "Painel › Primeira instalação",
+     "Painel › TCC",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Site › Sobre (organograma)"
+    ],
+    "ativo": [
+     "Painel › Créditos",
+     "Painel › Editor de notícias (autoria)",
+     "Painel › Entrada e sessão",
+     "Painel › Entrar",
+     "Painel › Esqueci minha senha",
+     "Painel › Fotos dos usuários",
+     "Painel › Início (ranking de XP)",
+     "Painel › Organograma",
+     "Painel › Todas as telas (sessão e permissões)",
+     "Painel › Usuários e Perfil",
+     "Painel › Usuários › Ver como",
+     "Site › Autores",
+     "Site › Página do autor",
+     "Site › Sobre (organograma)"
+    ],
+    "criado_em": [
+     "Painel › Estatísticas",
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Páginas Dinâmicas"
+    ],
+    "ultimo_acesso": [
+     "Painel › Entrar",
+     "Painel › Usuários e Perfil"
+    ],
+    "meta_materias": [
+     "Painel › Créditos",
+     "Painel › Usuários e Perfil"
+    ],
+    "lider_id": [
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Organograma",
+     "Painel › Usuários e Perfil",
+     "Site › Montagem das páginas",
+     "Site › Sobre (organograma)"
+    ],
+    "bio": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Usuários e Perfil",
+     "Site › Página do autor"
+    ],
+    "foto_drive_id": [
+     "Painel › Fotos dos usuários",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Organograma",
+     "Painel › Usuários e Perfil",
+     "Site › Montagem das páginas",
+     "Site › Página do autor"
+    ],
+    "funcao": [
+     "Painel › Organograma",
+     "Painel › Usuários e Perfil",
+     "Site › Montagem das páginas",
+     "Site › Sobre (organograma)"
+    ],
+    "tema": [
+     "Painel › Organograma",
+     "Painel › Usuários e Perfil",
+     "Site › Sobre (organograma)"
+    ],
+    "ordem_org": [
+     "Painel › Organograma",
+     "Painel › Usuários e Perfil",
+     "Site › Sobre (organograma)"
+    ],
+    "trocar_senha": [
+     "Painel › Entrada e sessão",
+     "Painel › Esqueci minha senha",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Usuários e Perfil"
+    ]
+   }
+  },
+  "visualizacoes": {
+   "telas": [
+    "Painel › Início",
+    "Site › Todas as páginas (visitas e manutenção)"
+   ],
+   "colunas": {
+    "id": [
+     "Painel › Início",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "caminho": [
+     "Painel › Início",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ],
+    "em": [
+     "Painel › Início",
+     "Site › Todas as páginas (visitas e manutenção)"
+    ]
+   }
+  }
+ }
+}

@@ -1546,10 +1546,62 @@
     casca('usuarios', 'Novo Usuário', caixaAdminUsuario(null, { perfis: ['Imprensa'], ativo: true }));
   }
 
+  // aba "Banco de dados": estrutura das tabelas do Neon e quais telas usam cada tabela e campo (mapa gerado por varredura do código)
+  function telaBanco(alvo) {
+    alvo.replaceChildren(h('p', { class: 'dica' }, 'Carregando a estrutura do banco…'));
+    api('GET', 'banco/estrutura').then(function (r) {
+      var sel = { tabela: null, campo: null }, busca = h('input', { type: 'search', placeholder: 'Filtrar tabelas ou campos…' });
+      var lista = h('div', { class: 'bd-lista' }), detalhe = h('div', { class: 'bd-detalhe' });
+      var tl = function (arr) { return arr && arr.length ? h('ul', { class: 'bd-telas' }, arr.map(function (t) { return h('li', {}, t); })) : h('p', { class: 'dica' }, 'Nenhuma tela encontrada na varredura.'); };
+      function tabelaAtual() { return r.tabelas.filter(function (t) { return t.nome === sel.tabela; })[0]; }
+      function desenharLista() {
+        var f = busca.value.trim().toLowerCase();
+        lista.replaceChildren.apply(lista, r.tabelas.filter(function (t) {
+          return !f || t.nome.indexOf(f) >= 0 || t.colunas.some(function (c) { return c.nome.indexOf(f) >= 0; });
+        }).map(function (t) {
+          return h('button', { type: 'button', class: 'bd-tab' + (t.nome === sel.tabela ? ' ativa' : ''), onclick: function () { sel.tabela = t.nome; sel.campo = null; desenharLista(); desenharDetalhe(); } },
+            [h('b', {}, t.nome), h('em', {}, t.colunas.length + ' campos · ' + (t.linhas == null ? '?' : t.linhas) + ' linhas · ' + t.telas.length + ' telas')]);
+        }));
+      }
+      function desenharDetalhe() {
+        var t = tabelaAtual();
+        if (!t) { detalhe.replaceChildren(h('p', { class: 'dica' }, 'Escolha uma tabela à esquerda para ver os campos e as telas que a usam.')); return; }
+        var c = sel.campo ? t.colunas.filter(function (x) { return x.nome === sel.campo; })[0] : null;
+        var ref = r.tabelas.filter(function (o) { return o.colunas.some(function (x) { return x.fk && x.fk.split('.')[0] === t.nome; }); });
+        detalhe.replaceChildren(
+          h('h3', {}, t.nome),
+          h('p', { class: 'dica' }, t.linhas + ' linhas. Clique em um campo para ver as telas que o usam.'),
+          h('div', { class: 'rolagem' }, h('table', {}, [
+            h('thead', {}, h('tr', {}, ['Campo', 'Tipo', 'Chave', 'Telas'].map(function (x) { return h('th', {}, x); }))),
+            h('tbody', {}, t.colunas.map(function (x) {
+              return h('tr', { class: 'bd-campo' + (x.nome === sel.campo ? ' ativa' : ''), onclick: function () { sel.campo = x.nome; desenharDetalhe(); } }, [
+                h('td', {}, x.nome), h('td', {}, x.tipo + (x.nulo ? '' : ' · obrigatório')),
+                h('td', {}, [x.pk ? 'PK' : '', x.fk ? ' → ' + x.fk : ''].join('') || '—'), h('td', {}, x.telas ? String(x.telas.length) : '?')]);
+            }))])),
+          c ? h('div', { class: 'caixa' }, [h('h4', {}, 'Telas que usam ' + t.nome + '.' + c.nome), c.telas ? tl(c.telas) : h('p', { class: 'dica' }, 'Campo novo, ainda fora do mapa. Rode scripts/gerar-mapa-dados.mjs.')]) : null,
+          h('div', { class: 'caixa' }, [h('h4', {}, 'Telas que usam a tabela ' + t.nome), tl(t.telas)]),
+          ref.length ? h('p', { class: 'dica' }, 'Referenciada por: ' + ref.map(function (o) { return o.nome; }).join(', ') + '.') : null);
+      }
+      busca.addEventListener('input', desenharLista);
+      alvo.replaceChildren(
+        h('p', { class: 'dica' }, 'A estrutura vem do Neon ao vivo. As telas vêm de uma varredura automática do código (consultas SQL de cada tela e do site), gerada em ' + fmt(r.gerado_em) + '; é aproximada, e campos genéricos (id, nome, status…) aparecem em todas as telas que usam a tabela.'),
+        h('div', { class: 'bd' }, [h('div', {}, [busca, lista]), detalhe]));
+      desenharLista(); desenharDetalhe();
+    }).catch(function (e) { alvo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
+  }
+
   // ---------- organograma: árvore montada pelo líder de cada usuário (lider_id); quem tem função vira caixa, os demais aparecem na equipe do líder
   function telaOrganograma() {
     var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
-    casca('organograma', 'Organograma', corpo);
+    var painelBanco = h('div', { class: 'oculto' }), bancoCarregado = false;
+    var gOrg = h('button', { type: 'button', class: 'guia ativa' }, 'Organograma'), gBanco = h('button', { type: 'button', class: 'guia' }, 'Banco de dados');
+    function mostrar(qual) {
+      gOrg.className = 'guia' + (qual === 'org' ? ' ativa' : ''); gBanco.className = 'guia' + (qual === 'banco' ? ' ativa' : '');
+      corpo.className = qual === 'org' ? '' : 'oculto'; painelBanco.className = qual === 'banco' ? '' : 'oculto';
+      if (qual === 'banco' && !bancoCarregado) { bancoCarregado = true; telaBanco(painelBanco); }
+    }
+    gOrg.addEventListener('click', function () { mostrar('org'); }); gBanco.addEventListener('click', function () { mostrar('banco'); });
+    casca('organograma', 'Organograma', h('div', {}, [h('div', { class: 'guias' }, [gOrg, gBanco]), corpo, painelBanco]));
     var aviso0 = h('div', { class: 'oculto' });
     // define o líder de um usuário pela caixa de seleção da lista "sem líder"; grava ao clicar em Salvar
     function atribuir(y, lider, falhou) {
