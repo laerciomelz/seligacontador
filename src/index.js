@@ -139,7 +139,7 @@ export default {
           q(`select slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
           q(`select slug, atualizado_em from paginas where status = 'publicada' limit 5000`),
           categorias(q),
-          q(`select distinct autoria_texto from noticias where ${pub} and coalesce(autoria_texto,'') <> ''`),
+          q(`select distinct trim(a) autoria_texto from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> ''`),
         ]);
         return xml(sitemap(env, ns, ps, cs, as.map((x) => x.autoria_texto)));
       }
@@ -153,7 +153,7 @@ export default {
         const [recentes, secoes, autores, [{ n: total }]] = await Promise.all([
           q(`select ${CAMPOS} from noticias where ${pub} and ($1::text is null or slug <> $1) order by publicada_em desc limit 6`, [dest ? dest.slug : null]),
           q(`select categoria, count(*)::int n from noticias where ${pub} and coalesce(categoria,'') <> '' group by 1 order by n desc, 1`),
-          q(`select autoria_texto nome, count(*)::int n from noticias where ${pub} and coalesce(autoria_texto,'') <> '' group by 1 order by n desc, 1`),
+          q(`select trim(a) nome, count(*)::int n from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> '' group by 1 order by n desc, 1`),
           q(`select count(*)::int n from noticias where ${pub}`),
         ]);
         let nuvem = cacheNuvem.v;
@@ -171,14 +171,14 @@ export default {
       }
 
       if (pathname === '/autores') {
-        const autores = await q(`select autoria_texto nome, count(*)::int n from noticias where ${pub} and coalesce(autoria_texto,'') <> '' group by 1 order by 1`);
+        const autores = await q(`select trim(a) nome, count(*)::int n from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> '' group by 1 order by 1`);
         return html(pageAutores(env, { autores, categorias: cats }));
       }
 
       const ma = pathname.match(/^\/autor\/([^/]+)$/);
       if (ma) {
         const nome = decodeURIComponent(ma[1]);
-        const lista = await q(`select ${CAMPOS} from noticias where ${pub} and autoria_texto = $1 order by publicada_em desc limit 60`, [nome]);
+        const lista = await q(`select ${CAMPOS} from noticias where ${pub} and $1 = any(array(select trim(x) from regexp_split_to_table(coalesce(autoria_texto,''), '\\s*;\\s*') x)) order by publicada_em desc limit 60`, [nome]);
         if (!lista.length) return html(page404(env, cats), 404);
         registrar(ctx, q, request, pathname);
         return html(pageAutor(env, { nome, noticias: lista, categorias: cats }));
