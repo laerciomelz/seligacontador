@@ -486,19 +486,22 @@
       h('p', { class: 'dica' }, 'Devolvida: volta ao autor como rascunho, com a observação do revisor. O Coordenador também pode publicar uma matéria ainda em revisão.')]);
   }
 
-  function telaDashboard() {
+  // coloca o caminho da guia na barra de endereço sem recarregar a tela (voltar/avançar do navegador reabre a guia)
+  function urlGuia(caminho) { var h0 = '#/' + caminho; if (location.hash !== h0) { try { history.pushState(null, '', h0); } catch (e) { /* sem histórico */ } } }
+
+  function telaDashboard(guiaUrl) {
     var corpo = h('div');
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
     var ga = h('a', { class: 'btn sec', href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer', title: 'Abrir o Google Analytics em outra aba (entre com a conta do Google que administra o site)' }, '📊 Google Analytics');
     casca('', 'Dashboard', corpo, h('div', { class: 'linha' }, [ga, periodo]));
     // guias do Dashboard: Resumo, Mais vistas e, para o Coordenador, Ranking de XP e Créditos por Creditante
-    var guiaAtual = 'resumo';
+    var guiaAtual = guiaUrl || 'resumo';
     function montarGuias(resumo, vistas) {
       var xp = h('div'), cred = h('div');
       var defs = [{ id: 'resumo', r: 'Resumo', p: resumo }, { id: 'vistas', r: 'Mais vistas', p: vistas }]
-        .concat(tem('Coordenador') ? [{ id: 'xp', r: 'Ranking de XP', p: xp }, { id: 'cred', r: 'Créditos por Creditante', p: cred }] : []);
-      var ir = function (id) { guiaAtual = id; defs.forEach(function (g) { g.b.className = 'guia' + (g.id === id ? ' ativa' : ''); g.p.hidden = g.id !== id; }); };
-      defs.forEach(function (g) { g.b = h('button', { type: 'button', class: 'guia', onclick: function () { ir(g.id); } }, g.r); });
+        .concat(tem('Coordenador') ? [{ id: 'xp', r: 'Ranking de XP', p: xp }, { id: 'creditos', r: 'Créditos por Creditante', p: cred }] : []);
+      var ir = function (id, empurrar) { guiaAtual = id; if (empurrar) urlGuia('dashboard/' + id); defs.forEach(function (g) { g.b.className = 'guia' + (g.id === id ? ' ativa' : ''); g.p.hidden = g.id !== id; }); };
+      defs.forEach(function (g) { g.b = h('button', { type: 'button', class: 'guia', onclick: function () { ir(g.id, true); } }, g.r); });
       corpo.replaceChildren.apply(corpo, [h('div', { class: 'guias' }, defs.map(function (g) { return g.b; }))].concat(defs.map(function (g) { return g.p; })));
       ir(defs.some(function (g) { return g.id === guiaAtual; }) ? guiaAtual : 'resumo');
       return { resumo: resumo, xp: xp, cred: cred };
@@ -1521,9 +1524,10 @@
     ];
     GUIAS.forEach(function (g) {
       g.botao = h('button', { type: 'button', class: 'guia' }, g.rotulo);
-      g.botao.addEventListener('click', function () { mostrarGuia(g.id); });
+      g.botao.addEventListener('click', function () { mostrarGuia(g.id, true); });
     });
-    function mostrarGuia(qual) {
+    function mostrarGuia(qual, empurrar) {
+      if (empurrar) urlGuia(qual === 'geral' ? 'configuracoes' : qual);
       GUIAS.forEach(function (g) {
         g.botao.className = 'guia' + (g.id === qual ? ' ativa' : '');
         if (g.id === 'geral') corpo.hidden = qual !== 'geral'; else g.painel.className = g.id === qual ? '' : 'oculto';
@@ -1973,17 +1977,19 @@
   }
 
   // ---------- organograma: árvore montada pelo líder de cada usuário (lider_id); quem tem função vira caixa, os demais aparecem na equipe do líder
-  function telaOrganograma() {
+  function telaOrganograma(guiaUrl) {
     var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
     var painelBanco = h('div', { class: 'oculto' }), bancoCarregado = false;
     var gOrg = h('button', { type: 'button', class: 'guia ativa' }, 'Organograma'), gBanco = h('button', { type: 'button', class: 'guia' }, 'Banco de dados');
-    function mostrar(qual) {
+    function mostrar(qual, empurrar) {
+      if (empurrar) urlGuia(qual === 'banco' ? 'organograma/banco' : 'organograma');
       gOrg.className = 'guia' + (qual === 'org' ? ' ativa' : ''); gBanco.className = 'guia' + (qual === 'banco' ? ' ativa' : '');
       corpo.className = qual === 'org' ? '' : 'oculto'; painelBanco.className = qual === 'banco' ? '' : 'oculto';
       if (qual === 'banco' && !bancoCarregado) { bancoCarregado = true; telaBanco(painelBanco); }
     }
-    gOrg.addEventListener('click', function () { mostrar('org'); }); gBanco.addEventListener('click', function () { mostrar('banco'); });
+    gOrg.addEventListener('click', function () { mostrar('org', true); }); gBanco.addEventListener('click', function () { mostrar('banco', true); });
     casca('organograma', 'Organograma', h('div', {}, [h('div', { class: 'guias' }, [gOrg, gBanco]), corpo, painelBanco]));
+    if (guiaUrl === 'banco') mostrar('banco');
     var aviso0 = h('div', { class: 'oculto' });
     // define o líder de um usuário pela caixa de seleção da lista "sem líder"; grava ao clicar em Salvar
     function atribuir(y, lider, falhou) {
@@ -2088,7 +2094,7 @@
     if (r[0] === 'xp' || (r[0] === 'creditos' && !tem('Coordenador'))) { location.hash = '#/perfil'; return; }
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
-    if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma();
+    if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma(r[1]);
     if (r[0] === 'acessos' && tem('Coordenador')) return telaConfiguracoes('acessos');
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaConfiguracoes('evoluir');
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
@@ -2146,7 +2152,7 @@
           } }, x.ativo ? 'Inativar' : 'Ativar')]);
         } });
     }
-    telaDashboard();
+    telaDashboard(r[0] === 'dashboard' ? r[1] : null);
   }
 
   function boot() {
