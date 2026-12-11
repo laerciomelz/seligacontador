@@ -266,7 +266,7 @@ ${formBusca()}
 </ol></section>
 <section class="bloco-home chamada"><h2>Contabilidade explicada para quem decide</h2><p>Leia as matérias, assine o RSS ou conheça o projeto de extensão da UNEMAT por trás do site.</p><p><a class="botao" href="/noticias">Ler as notícias</a><a class="botao sec" href="/p/1">Sobre o projeto</a><a class="botao sec" href="/rss.xml">Assinar o RSS</a></p></section>`;
   if (secoes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Seções</h2><div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div></section>`;
-  if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${encodeURIComponent(a.nome)}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
+  if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${a.slug}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
   const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
   const nuvemHtml = nuvem.length ? `<section class="bloco-home"><h2 class="secao-titulo">Palavras mais presentes nas matérias</h2><p class="nuvem">${nuvem.map((w) => `<a class="p${w.nivel}" href="/busca?q=${encodeURIComponent(w.palavra)}" title="Ver matérias com “${esc(w.palavra)}”">${esc(w.palavra)}</a>`).join(' ')}</p></section>` : '';
   return layout(env, { title: '', path: '/', body: hero + destaqueHtml + nuvemHtml + stats + miolo, categorias,
@@ -282,17 +282,17 @@ export function pageSecoes(env, { secoes, categorias }) {
 
 export function pageAutores(env, { autores, categorias }) {
   const corpo = autores.length
-    ? `<div class="secoes">${autores.map((a) => `<a class="secao-card" href="/autor/${encodeURIComponent(a.nome)}"><strong>${esc(a.nome)}</strong><span>${plural(a.n, 'matéria', 'matérias')}</span></a>`).join('')}</div>`
+    ? `<div class="secoes">${autores.map((a) => `<a class="secao-card" href="/autor/${a.slug}"><strong>${esc(a.nome)}</strong><span>${plural(a.n, 'matéria', 'matérias')}</span></a>`).join('')}</div>`
     : '<p class="vazio">Os autores aparecem aqui quando houver matérias publicadas.</p>';
   return layout(env, { title: 'Autores', path: '/autores', body: `<h1 class="titulo-pagina">Autores</h1><p class="intro">Estudantes do projeto que escrevem as matérias do site.</p>${corpo}`, categorias, desc: 'Autores das matérias do Se Liga Contador.' });
 }
 
-export function pageAutor(env, { nome, noticias, categorias, perfil }) {
+export function pageAutor(env, { nome, slug, noticias, categorias, perfil }) {
   const foto = perfil && perfil.foto_drive_id && validDriveId(perfil.foto_drive_id) ? `<img class="autor-foto" src="${imgUrl(perfil.foto_drive_id, 400)}" alt="Foto de ${esc(nome)}" width="120" height="120" loading="lazy">` : '';
   const bio = perfil && perfil.bio ? `<p class="autor-bio">${esc(perfil.bio).replace(/\n/g, '<br>')}</p>` : '';
   const cab = foto || bio ? `<div class="autor-cab"><div class="autor-texto"><h1 class="titulo-pagina">${esc(nome)}</h1>${bio}</div>${foto}</div>` : `<h1 class="titulo-pagina">${esc(nome)}</h1>`;
   const body = `${cab}<p class="intro">${plural(noticias.length, 'matéria publicada', 'matérias publicadas')}.</p>${grade(noticias)}<p class="ver-mais"><a href="/autores">← Todos os autores</a></p>`;
-  return layout(env, { title: nome, path: `/autor/${encodeURIComponent(nome)}`, body, categorias, desc: `Matérias escritas por ${nome}.` });
+  return layout(env, { title: nome, path: `/autor/${slug}`, body, categorias, desc: `Matérias escritas por ${nome}.` });
 }
 
 export function pageBusca(env, { termo, noticias, categorias }) {
