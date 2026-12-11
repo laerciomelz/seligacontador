@@ -586,6 +586,15 @@
       window.__blocoImg = window.__blocoImg && window.__blocoImg.isConnected ? window.__blocoImg : lista;
       var acoes = h('div', { class: 'linha' }, [
         h('button', { class: 'btn sec mini', type: 'button', onclick: function () { arqUp.click(); } }, 'Enviar imagem do computador'), arqUp,
+        h('button', { class: 'btn sec mini', type: 'button', onclick: function () {
+          if (!navigator.clipboard || !navigator.clipboard.read) { aviso(msgUp, 'Este navegador não permite o botão Colar. Clique no bloco e use Ctrl+V.', 'erro'); return; }
+          navigator.clipboard.read().then(function (its) {
+            var ps = [];
+            its.forEach(function (it) { var tp = it.types.filter(function (x) { return /^image\//.test(x); })[0]; if (tp) ps.push(it.getType(tp).then(function (bl) { return new File([bl], 'colada.' + tp.split('/')[1], { type: tp }); })); });
+            if (!ps.length) { aviso(msgUp, 'Não há imagem na área de transferência. Copie uma imagem e tente de novo.', 'erro'); return; }
+            return Promise.all(ps).then(enviarArquivos);
+          }).catch(function () { aviso(msgUp, 'O navegador não liberou a área de transferência. Permita o acesso ou clique no bloco e use Ctrl+V.', 'erro'); });
+        } }, 'Colar imagem'),
         h('button', { class: 'btn sec mini', type: 'button', onclick: function () { linha('', ''); } }, '+ Imagem'),
         h('button', { class: 'btn sec mini', type: 'button', onclick: function () { seletorDrive(function (id) { var r = linha(id, ''); r._set(id); }); } }, 'Escolher da pasta do Drive'),
       ]);
