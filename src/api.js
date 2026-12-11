@@ -3,7 +3,7 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
-import { listarImagens } from './drive.js';
+import { listarImagens, enviarFoto, driveConfigurado } from './drive.js';
 
 export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
 
@@ -124,6 +124,72 @@ export async function api(request, env, url, q) {
   const exige = (...p) => (temPerfil(u, ...p) ? null : json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403));
 
   if (m[0] === 'eu' && !m[1] && metodo === 'GET') return json(u);
+
+  // ---------- "entrar como": o administrador vê o painel como o usuário vê (somente leitura)
+  if (m[0] === 'visao' && m[1] === 'sair' && metodo === 'POST') {
+    if (!u.visao_de) return json({ erro: 'Você não está no modo "entrar como".' }, 400);
+    const tk = lerCookie(request);
+    if (tk) await q('delete from sessoes where token_hash = $1', [await sha256hex(tk)]);
+    const [real] = await q('select id from usuarios where id = $1 and ativo', [u.visao_de.id]);
+    if (!real) return json({ ok: true }, 200, { 'set-cookie': cookieSessao('', 0) });
+    return json({ ok: true }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, real.id)) });
+  }
+  if (u.visao_de && metodo !== 'GET') { // modo visualização: nada é gravado em nome do usuário visto
+    if (m[0] === 'ping') return json({ ok: true });
+    return json({ erro: 'Modo visualização: não é possível alterar dados em nome do usuário. Volte ao seu usuário para editar.' }, 403);
+  }
+  if (m[0] === 'usuarios' && m[2] === 'entrar-como' && metodo === 'POST') {
+    const x = exige(); if (x) return x;
+    if (u.visao_de) return json({ erro: 'Volte ao seu usuário antes de entrar como outro.' }, 400);
+    if (!id || id === u.id) return json({ erro: 'Escolha outro usuário.' }, 400);
+    const [alvo] = await q('select id, nome, ativo from usuarios where id = $1', [id]);
+    if (!alvo) return json({ erro: 'Usuário não encontrado.' }, 404);
+    if (!alvo.ativo) return json({ erro: 'Este usuário está inativo.' }, 400);
+    const tk = lerCookie(request);
+    if (tk) await q('delete from sessoes where token_hash = $1', [await sha256hex(tk)]);
+    return json({ ok: true, nome: alvo.nome }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, alvo.id, u.id, 2), 2 * 3600) });
+  }
+
+  // ---------- meu perfil: cards de desempenho, biografia, e-mail e foto
+  if (m[0] === 'eu' && m[1] === 'perfil' && metodo === 'GET') {
+    const [p] = await q(`select u.id, u.nome, u.email, u.perfis, u.bio, u.foto_drive_id, u.meta_materias, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome from usuarios u where u.id = $1`, [u.id]);
+    const materias = await q(`select n.id, n.titulo, n.status, n.publicada_em, n.obs_revisao, coalesce(a.soma, 0)::int soma, coalesce(a.votos, 0)::int votos
+      from noticias n join usuarios u on u.id = $1
+      left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id
+      where ${DOS_AUTORES} order by n.atualizado_em desc`, [u.id]);
+    const cont = (st, f) => materias.filter((x) => x.status === st && (!f || f(x))).length;
+    const soma = materias.reduce((a, x) => a + x.soma, 0), votos = materias.reduce((a, x) => a + x.votos, 0);
+    const [{ saldo }] = await q(`select coalesce(sum(valor), 0)::float saldo from creditos where usuario_id = $1`, [u.id]);
+    return json({ ...p, materias, saldo,
+      contagem: { rascunho: cont('rascunho'), devolvidas: cont('rascunho', (x) => !!x.obs_revisao), enviada: cont('enviada'), aprovada: cont('aprovada'), publicada: cont('publicada') },
+      estrelas: { soma, votos, media: votos ? soma / votos : null }, drive_ok: driveConfigurado(env) });
+  }
+  if (m[0] === 'eu' && m[1] === 'perfil' && metodo === 'PUT') {
+    const b = await corpo();
+    const bio = t(b.bio, 800);
+    const email = t(b.email, 200).toLowerCase();
+    if (!emailOk(email)) return json({ erro: 'Informe um e-mail válido.' }, 400);
+    const [atual] = await q('select email, senha_hash from usuarios where id = $1', [u.id]);
+    if (email !== atual.email.toLowerCase()) {
+      if (!(await confereSenha(String(b.senha_atual || ''), atual.senha_hash))) return json({ erro: 'Para trocar o e-mail, informe sua senha atual.' }, 400);
+    }
+    return comUnico(async () => { await q('update usuarios set bio = $2, email = $3 where id = $1', [u.id, bio || null, email]); return json({ ok: true }); });
+  }
+  if (m[0] === 'eu' && m[1] === 'foto' && metodo === 'POST') {
+    const b = await corpo();
+    const base64 = String(b.imagem || '').replace(/^data:image\/jpeg;base64,/, '');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length < 100 || base64.length > 450000) return json({ erro: 'Foto inválida ou grande demais (máximo ~300 KB).' }, 400);
+    if (!base64.startsWith('/9j/')) return json({ erro: 'A foto precisa ser JPEG.' }, 400);
+    if (!driveConfigurado(env)) return json({ erro: 'O envio ao Drive não está configurado (Apps Script).' }, 501);
+    const nome = u.nome.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 90) || `usuario ${u.id}`;
+    const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
+    const pasta = driveId(cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
+    try {
+      const fid = await enviarFoto(env, { nome: `${nome}.jpg`, base64, pasta: validDriveId(pasta) ? pasta : '' });
+      await q('update usuarios set foto_drive_id = $2 where id = $1', [u.id, fid]);
+      return json({ ok: true, foto_drive_id: fid, arquivo: `${nome}.jpg` });
+    } catch (e) { return json({ erro: e.message }, 502); }
+  }
 
   if (m[0] === 'eu' && m[1] === 'senha' && metodo === 'PUT') {
     const b = await corpo();

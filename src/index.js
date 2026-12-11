@@ -214,7 +214,8 @@ export default {
         const lista = await q(`select ${CAMPOS} from noticias where ${pub} and $1 = any(array(select trim(x) from regexp_split_to_table(coalesce(autoria_texto,''), '\\s*;\\s*') x)) order by publicada_em desc limit 60`, [nome]);
         if (!lista.length) return html(page404(env, cats), 404);
         registrar(ctx, q, request, pathname);
-        return html(pageAutor(env, { nome, noticias: lista, categorias: cats }));
+        const [perfil] = await q(`select bio, foto_drive_id from usuarios where ativo and lower(nome) = lower($1) limit 1`, [nome]);
+        return html(pageAutor(env, { nome, noticias: lista, categorias: cats, perfil }));
       }
 
       if (pathname === '/busca') {

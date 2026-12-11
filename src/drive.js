@@ -81,3 +81,21 @@ export async function listarImagens(env, pasta) {
   if (!r.ok || !Array.isArray(j.arquivos)) throw new Error(j.erro || 'Apps Script não respondeu.');
   return j.arquivos;
 }
+
+// Envia a foto (JPEG em base64) de um usuário. O Apps Script apaga a foto anterior de mesmo nome. Devolve o ID do arquivo.
+export async function enviarFoto(env, { nome, base64, pasta }) {
+  if (modoApps(env)) {
+    const r = await fetch(env.GDRIVE_APPS_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: env.GDRIVE_APPS_TOKEN, acao: 'foto', nome, base64, pasta }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id) throw new Error(j.erro === 'nome inválido' ? 'O Apps Script do Drive precisa ser atualizado para aceitar fotos (copie o novo Code.gs e publique uma nova versão).' : `Drive (Apps Script): falha ao enviar a foto (${r.status}${j.erro ? ' ' + j.erro : ''})`);
+    return j.id;
+  }
+  const token = await tokenDrive(env);
+  const limite = `sc${crypto.randomUUID().replace(/-/g, '')}`;
+  const meta = JSON.stringify({ name: nome, mimeType: 'image/jpeg', parents: [pasta || env.DRIVE_TABELAS_PASTA] });
+  const corpo = `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: image/jpeg\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--${limite}--`;
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': `multipart/related; boundary=${limite}` }, body: corpo });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.id) throw new Error(`Drive: falha ao enviar a foto (${r.status})`);
+  return j.id;
+}

@@ -121,6 +121,8 @@
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
       link('', 'Dashboard'),
+      h('div', { class: 'grupo' }, 'Minha conta'),
+      link('perfil', 'Meu perfil', true),
       (pode('Imprensa') || pode('Publicações') || autorRole()) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
       (pode('Imprensa') || autorRole()) ? link('noticias', 'Notícias', true) : null,
       (tem('Líder') || tem('Coordenador')) ? link('revisao', 'Revisão', true) : null,
@@ -146,7 +148,10 @@
       h('button', { class: 'btn sec sugestao', type: 'button', title: 'Enviar uma sugestão sobre esta página', onclick: function () { abrirSugestao(titulo); } }, '💡 Sugestão'),
     ]);
     var topo = h('div', { class: 'topo-pag' }, [h('h1', {}, titulo), acoesTopo || null]);
-    raiz.replaceChildren(h('div', { class: 'app' }, [lateral, h('main', { class: 'conteudo' }, [topo, conteudo])]));
+    var faixa = eu.visao_de ? h('div', { class: 'faixa-visao' }, [
+      h('span', {}, 'Visualizando como ' + eu.nome + ' (somente leitura). Você é ' + eu.visao_de.nome + '.'),
+      h('button', { class: 'btn mini', type: 'button', onclick: function () { api('POST', 'visao/sair', {}).then(function () { location.hash = '#/usuarios'; boot(); }); } }, 'Voltar ao meu usuário')]) : null;
+    raiz.replaceChildren(faixa, h('div', { class: 'app' }, [lateral, h('main', { class: 'conteudo' }, [topo, conteudo])]));
   }
 
   function modal(corpo) {
@@ -168,6 +173,89 @@
         h('button', { class: 'btn sec', onclick: function () { m.remove(); } }, 'Cancelar'),
       ]),
     ]);
+  }
+
+
+  // ---------- meu perfil
+  function telaPerfil() {
+    var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
+    casca('perfil', 'Meu perfil', corpo);
+    var somenteLeitura = !!eu.visao_de;
+    api('GET', 'eu/perfil').then(function (p) {
+      var c = p.contagem, est = p.estrelas;
+      var cartao = function (t, n, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, sub || '')]); };
+      var cartoes = h('div', { class: 'cartoes' }, [
+        cartao('Rascunhos', c.rascunho, c.devolvidas ? c.devolvidas + ' devolvida' + (c.devolvidas === 1 ? '' : 's') + ' para ajustes' : 'em elaboração'),
+        cartao('Em revisão', c.enviada, 'aguardando o líder'),
+        cartao('Aprovadas', c.aprovada, 'aguardando publicação'),
+        cartao('Publicadas', c.publicada, p.meta_materias != null ? 'meta: ' + p.meta_materias + ' matérias' : 'no site'),
+        cartao('Estrelas dos leitores', est.votos ? '★ ' + est.media.toFixed(2).replace('.', ',') : '—', est.votos ? 'soma ' + est.soma + ' · ' + est.votos + ' voto' + (est.votos === 1 ? '' : 's') : 'ainda sem avaliações'),
+        cartao('Créditos', String(p.saldo).replace('.', ','), p.lider_nome ? 'líder: ' + p.lider_nome : ''),
+      ]);
+
+      // foto
+      var msgFoto = h('div', { class: 'oculto' });
+      var img = p.foto_drive_id ? h('img', { class: 'foto-perfil', src: '/img/' + encodeURIComponent(p.foto_drive_id) + '?w=400&v=' + Date.now(), alt: 'Sua foto' }) : h('div', { class: 'foto-perfil vazia' }, 'Sem foto');
+      var previa = h('div', { class: 'foto-box' }, img), preparada = null;
+      var arq = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', disabled: somenteLeitura });
+      var enviar = h('button', { class: 'btn', type: 'button', disabled: true, onclick: function () {
+        enviar.disabled = true; aviso(msgFoto, 'Enviando ao Drive…', 'ok');
+        api('POST', 'eu/foto', { imagem: preparada }).then(function (r) { aviso(msgFoto, 'Foto salva no Drive como "' + r.arquivo + '".', 'ok'); })
+          .catch(function (e) { enviar.disabled = false; aviso(msgFoto, e.message, 'erro'); });
+      } }, 'Enviar foto');
+      arq.addEventListener('change', function () {
+        var f = arq.files && arq.files[0]; enviar.disabled = true; preparada = null;
+        if (!f) return;
+        if (f.size > 15 * 1024 * 1024) { aviso(msgFoto, 'Escolha uma imagem de até 15 MB.', 'erro'); return; }
+        var lr = new FileReader();
+        lr.onload = function () {
+          var im = new Image();
+          im.onload = function () {
+            var lado = Math.min(im.width, im.height), cv = document.createElement('canvas');
+            cv.width = cv.height = 480;
+            cv.getContext('2d').drawImage(im, (im.width - lado) / 2, (im.height - lado) / 2, lado, lado, 0, 0, 480, 480);
+            preparada = cv.toDataURL('image/jpeg', 0.85);
+            previa.replaceChildren(h('img', { class: 'foto-perfil', src: preparada, alt: 'Prévia da foto' }));
+            limparAviso(msgFoto); enviar.disabled = false;
+          };
+          im.onerror = function () { aviso(msgFoto, 'Não foi possível ler essa imagem.', 'erro'); };
+          im.src = lr.result;
+        };
+        lr.readAsDataURL(f);
+      });
+      var caixaFoto = h('div', { class: 'caixa' }, [h('h3', {}, 'Foto'),
+        h('p', { class: 'dica' }, p.drive_ok ? 'A imagem é recortada em quadrado e gravada na pasta de imagens do Drive com o seu nome completo (' + p.nome + '.jpg). Uma nova foto substitui a anterior.' : 'O envio ao Drive ainda não está configurado.'),
+        previa, h('p', {}, arq), msgFoto, h('p', {}, enviar)]);
+
+      // biografia e e-mail
+      var bio = h('textarea', { rows: 6, maxlength: 800, disabled: somenteLeitura, placeholder: 'Conte em poucas linhas quem você é, seu curso e seus interesses.' }); bio.value = p.bio || '';
+      var cont = h('span', { class: 'dica' }, bio.value.length + '/800');
+      bio.addEventListener('input', function () { cont.textContent = bio.value.length + '/800'; });
+      var email = h('input', { type: 'email', value: p.email, disabled: somenteLeitura, autocomplete: 'email' });
+      var senhaAtual = h('input', { type: 'password', autocomplete: 'current-password', disabled: somenteLeitura });
+      var msgDados = h('div', { class: 'oculto' });
+      var caixaDados = h('div', { class: 'caixa' }, [h('h3', {}, 'Minibiografia e acesso'),
+        h('label', {}, 'Nome (definido pelo Coordenador)'), h('input', { type: 'text', value: p.nome, disabled: true }),
+        h('label', {}, 'Minibiografia (aparece na sua página de autor, no site)'), bio, cont,
+        h('label', {}, 'E-mail'), email,
+        h('label', {}, 'Senha atual (só para trocar o e-mail)'), senhaAtual, msgDados,
+        h('p', {}, [h('button', { class: 'btn', type: 'button', disabled: somenteLeitura, onclick: function () {
+          api('PUT', 'eu/perfil', { bio: bio.value, email: email.value, senha_atual: senhaAtual.value }).then(function () { senhaAtual.value = ''; aviso(msgDados, 'Dados salvos.', 'ok'); })
+            .catch(function (e) { aviso(msgDados, e.message, 'erro'); });
+        } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', disabled: somenteLeitura, onclick: trocarSenha }, 'Trocar senha')]),
+        somenteLeitura ? h('p', { class: 'dica' }, 'Modo visualização: edição desativada.') : null]);
+
+      // minhas matérias
+      var linhas = p.materias.map(function (x) {
+        return h('tr', {}, [h('td', {}, String(x.id)), h('td', {}, x.titulo), h('td', {}, (SIT[x.status] || x.status) + (x.status === 'rascunho' && x.obs_revisao ? ' (devolvida)' : '')), h('td', {}, estrelasTxt(x.soma, x.votos)),
+          h('td', { class: 'acoes' }, (pode('Imprensa') || autorRole()) && !somenteLeitura ? h('button', { class: 'btn sec mini', onclick: function () { irPara('#/noticias/' + x.id); } }, 'Abrir') : '')]);
+      });
+      var tabela = h('div', { class: 'caixa' }, [h('h3', {}, 'Minhas matérias'),
+        h('table', {}, [h('thead', {}, h('tr', {}, ['ID', 'Título', 'Situação', 'Estrelas dos leitores', ''].map(function (c) { return h('th', {}, c); }))),
+          h('tbody', {}, linhas.length ? linhas : h('tr', {}, h('td', { colspan: 5 }, 'Nenhuma matéria sua ainda.')))])]);
+
+      corpo.replaceChildren(cartoes, h('div', { class: 'duas' }, [caixaFoto, caixaDados]), tabela);
+    }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 
   // ---------- login e instalação
@@ -959,6 +1047,7 @@
     var r = location.hash.replace(/^#\/?/, '').split('/');
     var id = r[1] && /^\d+$/.test(r[1]) ? parseInt(r[1], 10) : null;
     var novo = r[1] === 'novo';
+    if (r[0] === 'perfil') return telaPerfil();
     if (r[0] === 'noticias' && (pode('Imprensa') || autorRole())) {
       if (novo || id) return telaNoticia(id);
       return telaLista({ rota: 'noticias', api: 'noticias', titulo: 'Notícias', colunas: [
@@ -1043,9 +1132,11 @@
           ]);
         },
         extras: function (x, recarregar, msg) {
-          return h('button', { class: 'btn sec mini', title: x.ativo ? 'Impedir o acesso deste usuário' : 'Liberar o acesso deste usuário', onclick: function () {
+          return h('span', {}, [x.ativo && x.id !== eu.id ? h('button', { class: 'btn sec mini', title: 'Ver o painel como este usuário vê (somente leitura)', onclick: function () {
+            api('POST', 'usuarios/' + x.id + '/entrar-como', {}).then(function () { location.hash = '#/perfil'; boot(); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+          } }, 'Entrar como') : null, ' ', h('button', { class: 'btn sec mini', title: x.ativo ? 'Impedir o acesso deste usuário' : 'Liberar o acesso deste usuário', onclick: function () {
             api('POST', 'usuarios/' + x.id + '/ativo', { ativo: !x.ativo }).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
-          } }, x.ativo ? 'Inativar' : 'Ativar');
+          } }, x.ativo ? 'Inativar' : 'Ativar')]);
         } });
     }
     telaDashboard();

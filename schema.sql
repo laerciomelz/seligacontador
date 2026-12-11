@@ -45,3 +45,7 @@ alter table usuarios add column if not exists meta_materias int check (meta_mate
 -- avaliações dos leitores (1 a 5 estrelas por matéria; 1 voto por visitante, que pode ser alterado)
 create table if not exists avaliacoes (id serial primary key, noticia_id int not null references noticias(id) on delete cascade, visitante text not null, nota smallint not null check (nota between 1 and 5), criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now(), unique (noticia_id, visitante));
 alter table usuarios add column if not exists lider_id int references usuarios(id) on delete set null; -- líder responsável pela revisão das matérias do creditante
+
+alter table usuarios add column if not exists bio text check (bio is null or char_length(bio) <= 800);
+alter table usuarios add column if not exists foto_drive_id text;
+alter table sessoes add column if not exists real_usuario_id int references usuarios(id) on delete cascade;

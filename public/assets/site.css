@@ -167,3 +167,5 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 
 .aviso-materia{max-width:740px;margin:22px auto 0;padding:14px 18px;border-left:4px solid #ff4fa3;background:rgba(255,255,255,.04);border-radius:8px;font-size:.9rem;line-height:1.55;opacity:.9}
 .aviso-materia p{margin:0}
+
+.autor-cab{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.autor-foto{width:120px;height:120px;border-radius:50%;object-fit:cover;border:1px solid var(--lin,#ddd)}.autor-bio{max-width:62ch;margin:6px 0 0;line-height:1.5}

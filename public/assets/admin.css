@@ -103,3 +103,9 @@ th.ord:hover{color:var(--pri,#be185d)}
 
 .meta-cel{display:flex;flex-direction:column;gap:2px;min-width:170px}
 .meta-cel progress{width:100%;height:10px;accent-color:var(--pri,#be185d)}
+
+.faixa-visao{position:sticky;top:0;z-index:40;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#b45309;color:#fff;font-weight:600}
+.foto-box{margin:8px 0}.foto-perfil{width:160px;height:160px;border-radius:50%;object-fit:cover;border:1px solid var(--lin);display:block}
+.foto-perfil.vazia{display:flex;align-items:center;justify-content:center;color:var(--mut);background:var(--card)}
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:16px}
+.faixa-visao .btn{background:#fff;color:#7c2d12;border-color:#fff}

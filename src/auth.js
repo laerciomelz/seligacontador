@@ -61,19 +61,24 @@ export async function usuarioAtual(request, q) {
   const token = lerCookie(request);
   if (!token) return null;
   const r = await q(
-    `select u.id, u.nome, u.email, u.perfis from sessoes s join usuarios u on u.id = s.usuario_id
+    `select u.id, u.nome, u.email, u.perfis, s.real_usuario_id, (select r.nome from usuarios r where r.id = s.real_usuario_id) as real_nome
+     from sessoes s join usuarios u on u.id = s.usuario_id
      where s.token_hash = $1 and s.expira_em > now() and u.ativo`,
     [await sha256hex(token)],
   );
   const u = r[0] || null;
+  if (u) { // sessão de "entrar como": guarda quem está olhando (o administrador)
+    u.visao_de = u.real_usuario_id ? { id: u.real_usuario_id, nome: u.real_nome } : null;
+    delete u.real_usuario_id; delete u.real_nome;
+  }
   // Vice-coordenador tem os mesmos poderes do Coordenador: vale como Coordenador em toda verificação de acesso
   if (u && u.perfis.includes('Vice-coordenador') && !u.perfis.includes('Coordenador')) u.perfis = [...u.perfis, 'Coordenador'];
   return u;
 }
 
-export async function criarSessao(q, usuarioId) {
+export async function criarSessao(q, usuarioId, realId = null, horas = DIAS_SESSAO * 24) {
   const token = novoToken();
-  await q(`insert into sessoes (token_hash, usuario_id, expira_em) values ($1, $2, now() + ($3 || ' days')::interval)`, [await sha256hex(token), usuarioId, String(DIAS_SESSAO)]);
+  await q(`insert into sessoes (token_hash, usuario_id, real_usuario_id, expira_em) values ($1, $2, $3, now() + ($4 || ' hours')::interval)`, [await sha256hex(token), usuarioId, realId, String(horas)]);
   await q('delete from sessoes where expira_em < now()');
   return token;
 }
