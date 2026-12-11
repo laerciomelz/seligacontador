@@ -138,7 +138,7 @@
       tem('Coordenador') ? link('evoluir', 'Evoluir', true) : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
-      h('div', { class: 'marca' }, 'Se Liga Contador'), nav,
+      h('div', { class: 'marca' }, [h('img', { src: '/assets/favicon-48.png', width: 24, height: 24, alt: '' }), h('span', {}, 'Se Liga Contador')]), nav,
       h('div', { class: 'rodape-lat' }, [
         h('a', { class: 'quem' + (ativo === 'perfil' ? ' ativo' : ''), href: '#/perfil', title: 'Abrir meu perfil (' + eu.email + ')' }, eu.nome),
         h('button', { class: 'icone', type: 'button', title: 'Trocar minha senha', onclick: trocarSenha }, '🔑'),
