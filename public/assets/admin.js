@@ -308,6 +308,17 @@
           ])]);
       }
       var caixaFoto = blocoFoto({ caminho: ext ? 'usuarios/' + alvoId + '/foto' : 'eu/foto', nome: p.nome, fotoId: p.foto_drive_id, driveOk: p.drive_ok, desativado: somenteLeitura });
+      if (ext) {
+        var msgAtivo = h('div', { class: 'oculto' });
+        caixaFoto.appendChild(h('div', {}, [msgAtivo, h('p', {}, [p.ativo
+          ? h('button', { class: 'btn sec', type: 'button', title: 'O usuário deixa de conseguir entrar; matérias e créditos são mantidos', onclick: function () {
+            if (!confirm('Inativar ' + p.nome + '? O acesso dele(a) será bloqueado e as sessões abertas encerradas. Matérias e créditos são mantidos.')) return;
+            api('POST', 'usuarios/' + alvoId + '/ativo', { ativo: false }).then(function () { telaPerfil(alvoId); }).catch(function (e) { aviso(msgAtivo, e.message, 'erro'); });
+          } }, 'Inativar usuário')
+          : h('button', { class: 'btn', type: 'button', onclick: function () {
+            api('POST', 'usuarios/' + alvoId + '/ativo', { ativo: true }).then(function () { telaPerfil(alvoId); }).catch(function (e) { aviso(msgAtivo, e.message, 'erro'); });
+          } }, 'Reativar usuário'), p.ativo ? null : h('span', { class: 'dica' }, ' Usuário inativo: não consegue entrar.')].filter(Boolean))]));
+      }
 
       // biografia e e-mail
       var bio = h('textarea', { rows: 6, maxlength: 800, disabled: somenteLeitura, placeholder: 'Conte em poucas linhas quem você é, seu curso e seus interesses.' }); bio.value = p.bio || '';
