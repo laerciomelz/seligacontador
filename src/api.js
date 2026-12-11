@@ -210,29 +210,35 @@ export async function api(request, env, url, q) {
   }
 
   // ---------- meu perfil: cards de desempenho, biografia, e-mail e foto
-  if (m[0] === 'eu' && m[1] === 'perfil' && metodo === 'GET') {
-    try { await sincronizarFotos(env, q, u.id); } catch (e) { /* Drive fora do ar: mostra a foto já guardada */ }
-    const [p] = await q(`select u.id, u.nome, u.email, u.perfis, u.bio, u.foto_drive_id, u.meta_materias, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome from usuarios u where u.id = $1`, [u.id]);
+  const perfilProprio = m[0] === 'eu' && m[1] === 'perfil' && metodo === 'GET';
+  const perfilDeOutro = m[0] === 'usuarios' && id && m[2] === 'perfil' && metodo === 'GET';
+  if (perfilProprio || perfilDeOutro) {
+    if (perfilDeOutro) { const x = exige(); if (x) return x; }
+    const [alvo] = await q('select id, perfis from usuarios where id = $1', [perfilProprio ? u.id : id]);
+    if (!alvo) return json({ erro: 'Não encontrado' }, 404);
+    const uu = alvo; // usuário cujo perfil é montado (o próprio, ou outro quando o Coordenador abre a edição)
+    try { await sincronizarFotos(env, q, uu.id); } catch (e) { /* Drive fora do ar: mostra a foto já guardada */ }
+    const [p] = await q(`select u.id, u.nome, u.email, u.perfis, u.bio, u.foto_drive_id, u.meta_materias, u.ativo, u.lider_id, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome from usuarios u where u.id = $1`, [uu.id]);
     const materias = await q(`select n.id, n.titulo, n.status, n.publicada_em, n.obs_revisao, coalesce(a.soma, 0)::int soma, coalesce(a.votos, 0)::int votos
       from noticias n join usuarios u on u.id = $1
       left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id
-      where ${DOS_AUTORES} order by n.atualizado_em desc`, [u.id]);
+      where ${DOS_AUTORES} order by n.atualizado_em desc`, [uu.id]);
     const cont = (st, f) => materias.filter((x) => x.status === st && (!f || f(x))).length;
     const soma = materias.reduce((a, x) => a + x.soma, 0), votos = materias.reduce((a, x) => a + x.votos, 0);
-    const [{ saldo }] = await q(`select coalesce(sum(valor), 0)::float saldo from creditos where usuario_id = $1`, [u.id]);
+    const [{ saldo }] = await q(`select coalesce(sum(valor), 0)::float saldo from creditos where usuario_id = $1`, [uu.id]);
     // desempenho como revisor (Líder: matérias dos seus liderados; Coordenador: todas)
     let revisao = null;
-    if (u.perfis.includes('Líder') || u.perfis.includes('Coordenador')) {
-      const todos = u.perfis.includes('Coordenador');
-      const lids = (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id);
+    if (uu.perfis.includes('Líder') || uu.perfis.includes('Coordenador')) {
+      const todos = uu.perfis.includes('Coordenador');
+      const lids = (await q('select id from usuarios where lider_id = $1', [uu.id])).map((r) => r.id);
       const escopo = todos ? 'true' : 'n.criado_por = any($2::int[])';
-      const args = todos ? [u.id] : [u.id, lids];
+      const args = todos ? [uu.id] : [uu.id, lids];
       const [fila] = await q(`select count(*) filter (where n.status = 'enviada')::int fila, min(n.atualizado_em) filter (where n.status = 'enviada') mais_antiga,
         count(*) filter (where n.status = 'rascunho' and n.obs_revisao is not null)::int devolvidas from noticias n where ${escopo} and n.criado_por is distinct from $1`, args);
       const aprov = await q(`select n.status, count(*)::int n, coalesce(sum(a.soma), 0)::int soma, coalesce(sum(a.votos), 0)::int votos from noticias n
-        left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id where n.aprovada_por = $1 group by n.status`, [u.id]);
+        left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id where n.aprovada_por = $1 group by n.status`, [uu.id]);
       const por = (st) => aprov.find((x) => x.status === st) || { n: 0, soma: 0, votos: 0 };
-      const [cr] = await q(`select count(*)::int n, coalesce(sum(valor), 0)::float valor from creditos where usuario_id = $1 and papel = 'lider'`, [u.id]);
+      const [cr] = await q(`select count(*)::int n, coalesce(sum(valor), 0)::float valor from creditos where usuario_id = $1 and papel = 'lider'`, [uu.id]);
       revisao = { escopo: todos ? 'todos' : 'liderados', liderados: lids.length, fila: fila.fila, mais_antiga: fila.mais_antiga, devolvidas: fila.devolvidas,
         aprovadas: por('aprovada').n + por('publicada').n, aguardando_publicacao: por('aprovada').n, publicadas: por('publicada').n,
         estrelas: { soma: por('publicada').soma, votos: por('publicada').votos, media: por('publicada').votos ? por('publicada').soma / por('publicada').votos : null }, creditos: cr };
@@ -753,7 +759,8 @@ export async function api(request, env, url, q) {
       from usuarios u where u.ativo and u.perfis && $1::text[] order by u.nome`, [ELEGIVEIS]);
     const lista = linhas.map((r) => ({ ...r, xp: r.materias * pesos.materia + r.sugestoes * pesos.sugestao + r.acessos * pesos.acesso }))
       .sort((x, y) => y.xp - x.xp || x.nome.localeCompare(y.nome));
-    const eu = lista.find((r) => r.id === u.id) || null;
+    const alvoXp = u.perfis.includes('Coordenador') && /^\d+$/.test(url.searchParams.get('usuario') || '') ? parseInt(url.searchParams.get('usuario'), 10) : u.id;
+    const eu = lista.find((r) => r.id === alvoXp) || null;
     return json({ pesos, eu, posicao: eu ? lista.indexOf(eu) + 1 : null, total: lista.length, ranking: u.perfis.includes('Coordenador') ? lista : null });
   }
 

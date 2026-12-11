@@ -275,11 +275,13 @@
   }
 
   // ---------- meu perfil
-  function telaPerfil() {
+  // alvoId = null: o próprio perfil; com id (só Coordenador): a mesma tela do usuário escolhido, com os campos de administração no lugar de "Minibiografia e acesso"
+  function telaPerfil(alvoId) {
+    var ext = alvoId != null;
     var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
-    casca('perfil', 'Meu perfil', corpo);
-    var somenteLeitura = !!eu.visao_de;
-    Promise.all([api('GET', 'eu/perfil'), api('GET', 'xp').catch(function () { return null; }), api('GET', 'creditos/meu').catch(function () { return null; })]).then(function (rs) {
+    casca(ext ? 'usuarios' : 'perfil', ext ? 'Editar usuário' : 'Meu perfil', corpo);
+    var somenteLeitura = !ext && !!eu.visao_de;
+    Promise.all([api('GET', ext ? 'usuarios/' + alvoId + '/perfil' : 'eu/perfil'), api('GET', ext ? 'xp?usuario=' + alvoId : 'xp').catch(function () { return null; }), api('GET', ext ? 'creditos/usuario/' + alvoId : 'creditos/meu').catch(function () { return null; })]).then(function (rs) {
       var p = rs[0], xpd = rs[1], cre = rs[2];
       var c = p.contagem, est = p.estrelas;
       var cartao = function (t, n, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, sub || '')]); };
@@ -307,7 +309,7 @@
             cartaoRev('Créditos de revisão', String(rv.creditos.valor).replace('.', ','), rv.creditos.n + ' lançamento' + (rv.creditos.n === 1 ? '' : 's')),
           ])]);
       }
-      var caixaFoto = blocoFoto({ caminho: 'eu/foto', nome: p.nome, fotoId: p.foto_drive_id, driveOk: p.drive_ok, desativado: somenteLeitura });
+      var caixaFoto = blocoFoto({ caminho: ext ? 'usuarios/' + alvoId + '/foto' : 'eu/foto', nome: p.nome, fotoId: p.foto_drive_id, driveOk: p.drive_ok, desativado: somenteLeitura });
 
       // biografia e e-mail
       var bio = h('textarea', { rows: 6, maxlength: 800, disabled: somenteLeitura, placeholder: 'Conte em poucas linhas quem você é, seu curso e seus interesses.' }); bio.value = p.bio || '';
@@ -332,7 +334,7 @@
         return h('tr', {}, [h('td', {}, String(x.id)), h('td', {}, x.titulo), h('td', {}, (SIT[x.status] || x.status) + (x.status === 'rascunho' && x.obs_revisao ? ' (devolvida)' : '')), h('td', {}, estrelasTxt(x.soma, x.votos)),
           h('td', { class: 'acoes' }, (area('noticias') || area('escrever')) && !somenteLeitura ? h('button', { class: 'btn sec mini', onclick: function () { irPara('#/noticias/' + x.id); } }, 'Abrir') : '')]);
       });
-      var tabela = h('div', { class: 'caixa' }, [h('h3', {}, 'Minhas matérias'),
+      var tabela = h('div', { class: 'caixa' }, [h('h3', {}, ext ? 'Matérias do usuário' : 'Minhas matérias'),
         h('table', {}, [h('thead', {}, h('tr', {}, ['ID', 'Título', 'Situação', 'Estrelas dos leitores', ''].map(function (c) { return h('th', {}, c); }))),
           h('tbody', {}, linhas.length ? linhas : h('tr', {}, h('td', { colspan: 5 }, 'Nenhuma matéria sua ainda.')))])]);
 
@@ -345,7 +347,7 @@
       }
       // extrato de horas creditadas
       var extBox = null;
-      if (cre && (cre.extrato.length || p.saldo || tem('Creditante') || tem('Líder'))) {
+      if (cre && (cre.extrato.length || p.saldo || p.perfis.indexOf('Creditante') >= 0 || p.perfis.indexOf('Líder') >= 0)) {
         var rotP = { autor: 'Autor da matéria', lider: 'Líder (aprovação)' }, nm = function (v) { return String(v).replace('.', ','); };
         extBox = h('div', { class: 'caixa' }, [h('h3', {}, 'Extrato de horas creditadas'),
           h('p', { class: 'dica' }, 'Saldo: ' + nm(cre.saldo) + (p.meta_creditos != null ? ' · meta: ' + nm(p.meta_creditos) : '')),
@@ -353,7 +355,7 @@
             h('tbody', {}, cre.extrato.length ? cre.extrato.map(function (x) { return h('tr', {}, [h('td', {}, fmt(x.criado_em)), h('td', {}, x.noticia_titulo || '—'), h('td', {}, rotP[x.papel] || x.papel), h('td', {}, nm(x.valor))]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Nenhum crédito lançado ainda.')))])]);
       }
       var topo = h('div', { class: 'perfil-topo' }, [caixaFoto, h('div', { class: 'perfil-id' }, [h('h2', {}, p.nome), h('p', { class: 'dica' }, (p.perfis || []).join(' · ')), p.lider_nome ? h('p', { class: 'dica' }, 'Líder: ' + p.lider_nome) : null].filter(Boolean))]);
-      corpo.replaceChildren.apply(corpo, [topo, cartoes, painelRev, xpBox, caixaDados, extBox, tabela].filter(Boolean));
+      corpo.replaceChildren.apply(corpo, [topo, cartoes, painelRev, xpBox, ext ? caixaAdminUsuario(alvoId, p) : caixaDados, extBox, tabela].filter(Boolean));
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 
@@ -1456,44 +1458,41 @@
     }).catch(function (e) { raiz.textContent = e.message; });
   }
 
-  function telaUsuario(id) {
-    var nome = h('input', { type: 'text' }), email = h('input', { type: 'email' }), senha = h('input', { type: 'password', autocomplete: 'new-password' });
-    var ativo = h('input', { type: 'checkbox', checked: true });
+  // campos de administração de um usuário (nome, e-mail, senha, perfis, líder, meta, bio, ativo); usado na tela do perfil (edição) e no cadastro novo
+  function caixaAdminUsuario(id, u) {
+    var nome = h('input', { type: 'text', value: u.nome || '' }), email = h('input', { type: 'email', value: u.email || '' }), senha = h('input', { type: 'password', autocomplete: 'new-password' });
+    var ativo = h('input', { type: 'checkbox', checked: u.ativo !== false });
     var lider = h('select', {}, [h('option', { value: '' }, 'Sem líder (revisa o Coordenador)')]);
-    var meta = h('input', { type: 'number', min: 0, max: 1000, step: 1, placeholder: 'Sem meta individual' });
-    var perfis = PERFIS.map(function (p) { return { p: p, i: h('input', { type: 'checkbox' }) }; });
+    var meta = h('input', { type: 'number', min: 0, max: 1000, step: 1, placeholder: 'Sem meta individual', value: u.meta_materias == null ? '' : u.meta_materias });
+    var perfis = PERFIS.map(function (p) { return { p: p, i: h('input', { type: 'checkbox', checked: (u.perfis || []).indexOf(p) >= 0 }) }; });
     var msg = h('div', { class: 'oculto' });
-    var bio = h('textarea', { rows: 5, maxlength: 800, placeholder: 'Minibiografia exibida na página de autor do site' }), fotoBox = h('div');
-    function montar() {
-      casca('usuarios', id ? 'Editar Usuário' : 'Novo Usuário', [h('div', { class: 'caixa' }, [
-        h('label', {}, 'Nome'), nome, h('label', {}, 'E-mail (usado para entrar)'), email,
-        h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
-        h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
-        h('p', { class: 'dica' }, 'Coordenador e Vice-coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
-        h('label', {}, 'Líder responsável pela revisão das matérias deste usuário'), lider,
-        h('label', {}, 'Meta individual (matérias validadas)'), meta,
-        h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),
-        id ? [h('label', {}, 'Minibiografia (até 800 caracteres)'), bio] : null,
-        h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Ativo'), h('span', {}, 'Usuário inativo não consegue entrar')]), ativo]),
-        msg,
-        h('div', { class: 'linha' }, [
-          h('button', { class: 'btn', onclick: salvar }, 'Salvar'),
-          h('button', { class: 'btn sec', onclick: function () { irPara('#/usuarios'); } }, 'Voltar'),
-        ]),
-      ]), id ? fotoBox : null]);
-    }
+    var bio = h('textarea', { rows: 5, maxlength: 800, placeholder: 'Minibiografia exibida na página de autor do site' }); bio.value = u.bio || '';
+    api('GET', 'usuarios').then(function (todos) {
+      todos.filter(function (x) { return x.ativo && x.perfis.indexOf('Líder') >= 0 && x.id !== id; }).forEach(function (x) { lider.appendChild(h('option', { value: x.id }, x.nome)); });
+      lider.value = u.lider_id == null ? '' : String(u.lider_id);
+    }).catch(function () {});
     function salvar() {
       var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, lider_id: lider.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
       api(id ? 'PUT' : 'POST', 'usuarios' + (id ? '/' + id : ''), corpo)
         .then(function () { return id ? api('PUT', 'usuarios/' + id + '/bio', { bio: bio.value }) : null; })
         .then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
-    api('GET', 'usuarios').then(function (todos) {
-      todos.filter(function (x) { return x.ativo && x.perfis.indexOf('Líder') >= 0 && x.id !== id; }).forEach(function (x) { lider.appendChild(h('option', { value: x.id }, x.nome)); });
-    }).catch(function () {}).then(function () { return (id ? api('GET', 'usuarios/' + id) : Promise.resolve({ perfis: ['Imprensa'], ativo: true })); }).then(function (u) {
-      montar(); bio.value = u.bio || ''; if (id) fotoBox.replaceChildren(blocoFoto({ caminho: 'usuarios/' + id + '/foto', nome: u.nome, fotoId: u.foto_drive_id })); lider.value = u.lider_id == null ? '' : String(u.lider_id); nome.value = u.nome || ''; email.value = u.email || ''; meta.value = u.meta_materias == null ? '' : u.meta_materias; ativo.checked = u.ativo !== false;
-      perfis.forEach(function (x) { x.i.checked = (u.perfis || []).indexOf(x.p) >= 0; });
-    }).catch(function (e) { raiz.textContent = e.message; });
+    return h('div', { class: 'caixa' }, [h('h3', {}, id ? 'Dados e acesso do usuário' : 'Novo usuário'),
+      h('label', {}, 'Nome'), nome, h('label', {}, 'E-mail (usado para entrar)'), email,
+      h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
+      h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
+      h('p', { class: 'dica' }, 'Coordenador e Vice-coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
+      h('label', {}, 'Líder responsável pela revisão das matérias deste usuário'), lider,
+      h('label', {}, 'Meta individual (matérias validadas)'), meta,
+      h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),
+      id ? [h('label', {}, 'Minibiografia (até 800 caracteres)'), bio] : null,
+      h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Ativo'), h('span', {}, 'Usuário inativo não consegue entrar')]), ativo]),
+      msg,
+      h('div', { class: 'linha' }, [h('button', { class: 'btn', onclick: salvar }, 'Salvar'), h('button', { class: 'btn sec', onclick: function () { irPara('#/usuarios'); } }, 'Voltar')])]);
+  }
+  function telaUsuario(id) {
+    if (id) return telaPerfil(id); // edição = a mesma tela do perfil
+    casca('usuarios', 'Novo Usuário', caixaAdminUsuario(null, { perfis: ['Imprensa'], ativo: true }));
   }
 
   // ---------- roteamento
