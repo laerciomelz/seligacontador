@@ -91,12 +91,22 @@ async function valoresCredito(q) {
 // Lança os créditos quando a matéria é publicada (uma vez por matéria e papel).
 async function lancarCreditos(q, nid) {
   const cfg = await valoresCredito(q);
-  const [n] = await q(`select n.id, n.titulo, n.criado_por, n.aprovada_por, a.perfis as perfis_autor, l.perfis as perfis_lider
+  const [n] = await q(`select n.id, n.titulo, n.criado_por, n.aprovada_por, n.autoria_texto, a.perfis as perfis_autor, l.perfis as perfis_lider
     from noticias n left join usuarios a on a.id = n.criado_por left join usuarios l on l.id = n.aprovada_por where n.id = $1`, [nid]);
   if (!n) return;
   const eh = (perfis, ...ps) => Array.isArray(perfis) && ps.some((p) => perfis.includes(p));
-  if (n.criado_por && cfg.autor > 0 && eh(n.perfis_autor, ...cfg.perfis_autor))
-    await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'autor',$4) on conflict do nothing`, [n.criado_por, n.id, n.titulo, cfg.autor]);
+  // o crédito de autor vai para as pessoas citadas em "Texto:" (autoria), e não para quem apenas salvou a matéria no painel;
+  // sem nenhum autor reconhecido no cadastro, vale quem criou a matéria
+  if (cfg.autor > 0) {
+    const sa = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const nomes = String(n.autoria_texto || '').split(';').map(sa).filter(Boolean);
+    let autores = nomes.length ? await q(`select id, perfis from usuarios where ativo and ${SEM_ACENTO('trim(nome)')} = any($1::text[]) order by array_position($1::text[], ${SEM_ACENTO('trim(nome)')})`, [nomes]) : [];
+    if (!autores.length && n.criado_por) autores = [{ id: n.criado_por, perfis: n.perfis_autor }];
+    // há um só crédito de autor por matéria (índice único): vale o primeiro autor citado que tenha perfil de creditação
+    const a1 = autores.find((a) => eh(a.perfis, ...cfg.perfis_autor));
+    if (a1)
+      await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'autor',$4) on conflict do nothing`, [a1.id, n.id, n.titulo, cfg.autor]);
+  }
   if (n.aprovada_por && n.aprovada_por !== n.criado_por && cfg.lider > 0 && eh(n.perfis_lider, ...cfg.perfis_lider))
     await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'lider',$4) on conflict do nothing`, [n.aprovada_por, n.id, n.titulo, cfg.lider]);
 }
