@@ -555,6 +555,14 @@
     var msg = h('div', { class: 'oculto' });
     var cabeca = h('thead'), sel = {}, botaoLote = null;
     var cartoesBox = h('div'), topoBox = h('div'), filtroAtivo = cfg.filtroInicial || null;
+    // filtro em lista suspensa na linha da busca (cfg.seletor = { todos: 'Todas as seções', valores: function (dados), de: function (linha) })
+    var seletor = cfg.seletor ? h('select', { class: 'sel-filtro', title: 'Filtrar', onchange: function () { pagina = 1; desenhar(); } }, h('option', { value: '' }, cfg.seletor.todos)) : null;
+    function montarSeletor() {
+      if (!seletor) return;
+      var atual = seletor.value, vs = cfg.seletor.valores(dados);
+      seletor.replaceChildren.apply(seletor, [h('option', { value: '' }, cfg.seletor.todos)].concat(vs.map(function (v) { return h('option', { value: v }, v); })));
+      seletor.value = vs.indexOf(atual) >= 0 ? atual : '';
+    }
     var conteudo = h('div', {}, [
       topoBox, cartoesBox,
       h('div', { class: 'barra' }, [cfg.lote ? (botaoLote = h('button', { class: 'btn', onclick: function () {
@@ -565,7 +573,7 @@
           sel = {}; carregar();
           aviso(msg, r.publicadas + ' publicada(s).' + (falhas.length ? ' Não publicadas: ' + falhas.map(function (x) { return '#' + x.id + ' (' + x.erro + ')'; }).join('; ') : ''), falhas.length ? 'erro' : 'ok');
         }).catch(function (e) { aviso(msg, e.message, 'erro'); });
-      } }, 'Publicar selecionadas')) : null, cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), busca]),
+      } }, 'Publicar selecionadas')) : null, cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), seletor, busca]),
       msg,
       h('table', {}, [cabeca, corpoTab]),
       h('div', { class: 'pag' }, [
@@ -607,7 +615,7 @@
     desenharCabeca();
     function desenhar() {
       var termo = busca.value.trim().toLowerCase();
-      var filtrado = dados.filter(function (r) { return (!filtroAtivo || filtroAtivo.fn(r)) && (!termo || (cfg.camposBusca ? cfg.camposBusca(r) : JSON.stringify(r)).toLowerCase().indexOf(termo) >= 0 || (idsBusca && idsBusca[r.id])); });
+      var filtrado = dados.filter(function (r) { return (!filtroAtivo || filtroAtivo.fn(r)) && (!seletor || !seletor.value || cfg.seletor.de(r) === seletor.value) && (!termo || (cfg.camposBusca ? cfg.camposBusca(r) : JSON.stringify(r)).toLowerCase().indexOf(termo) >= 0 || (idsBusca && idsBusca[r.id])); });
       filtrado = ordenar(filtrado);
       var n = parseInt(porPag.value, 10), total = Math.max(1, Math.ceil(filtrado.length / n));
       if (pagina > total) pagina = total;
@@ -629,7 +637,7 @@
       filtroAtivo = filtroAtivo && filtroAtivo.chave === chave ? null : { chave: chave, fn: fn };
       pagina = 1; if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(dados, aplicar, filtroAtivo && filtroAtivo.chave)); desenhar();
     }
-    function carregar() { api('GET', cfg.api).then(function (r) { dados = r; if (cfg.topo) topoBox.replaceChildren(cfg.topo(r)); if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(r, aplicar, filtroAtivo && filtroAtivo.chave)); desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
+    function carregar() { api('GET', cfg.api).then(function (r) { dados = r; montarSeletor(); if (cfg.topo) topoBox.replaceChildren(cfg.topo(r)); if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(r, aplicar, filtroAtivo && filtroAtivo.chave)); desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
     carregar();
   }
 
@@ -2062,25 +2070,8 @@
             api('POST', 'noticias/' + x.id + '/enviar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
           } }, 'Enviar p/ revisão');
         },
-        cartoes: function (rows, aplicar, ativo) {
-          var area = function (a) { return function (x) { return (x.categoria || 'Sem seção') === a; }; };
-          var sit = function (a, st) { return function (x) { return (a === null || (x.categoria || 'Sem seção') === a) && x.status === st; }; };
-          var link = function (chave, texto, fn) { return h('button', { type: 'button', class: 'sublink' + (ativo === chave ? ' ativo' : ''), onclick: function () { aplicar(chave, fn); } }, texto); };
-          var cartao = function (nome, lista) {
-            var r = lista.filter(function (x) { return x.status === 'rascunho'; }).length, p = lista.filter(function (x) { return x.status === 'publicada'; }).length, o = lista.length - r - p;
-            var ch = nome === null ? 'area:*' : 'area:' + nome;
-            return h('div', { class: 'cartao clic' + (ativo === ch ? ' ativo' : '') }, [
-              h('button', { type: 'button', class: 'cartao-topo', title: 'Clique para filtrar a lista', onclick: function () { aplicar(ch, nome === null ? function () { return true; } : area(nome)); } },
-                [h('span', { class: 't' }, nome === null ? 'Todas as áreas' : nome), h('span', { class: 'n' }, String(lista.length))]),
-              h('div', { class: 't' }, [link(ch + '|rascunho', r + (r === 1 ? ' rascunho' : ' rascunhos'), sit(nome, 'rascunho')), ' · ', link(ch + '|publicada', p + (p === 1 ? ' publicada' : ' publicadas'), sit(nome, 'publicada')),
-                o ? ' · ' + o + ' em revisão/aprovada' : ''])]);
-          };
-          var areas = {};
-          rows.forEach(function (x) { var a = x.categoria || 'Sem seção'; (areas[a] = areas[a] || []).push(x); });
-          var cartoes = [cartao(null, rows)];
-          Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (a) { cartoes.push(cartao(a, areas[a])); });
-          return h('div', {}, [fluxoEtapas(rows, aplicar, ativo), h('div', { class: 'cartoes' }, cartoes)]);
-        } });
+        seletor: { todos: 'Todas as seções', valores: function (rows) { var v = {}; rows.forEach(function (x) { v[x.categoria || 'Sem seção'] = 1; }); return Object.keys(v).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }); }, de: function (x) { return x.categoria || 'Sem seção'; } },
+        cartoes: function (rows, aplicar, ativo) { return fluxoEtapas(rows, aplicar, ativo); } });
     }
     if (r[0] === 'revisao' && area('revisao')) {
       if (id) return telaNoticia(id, 'revisao');
