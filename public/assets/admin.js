@@ -60,6 +60,8 @@
     var base = pc !== null ? pc : pm;
     return { pc: pc, pm: pm, base: base, texto: partes.length ? partes.join(' · ') : '—' };
   }
+  // estrelas dos leitores: soma das notas, nº de votos e média
+  function estrelasTxt(soma, votos) { return votos ? '★ ' + (soma / votos).toFixed(2).replace('.', ',') + ' (soma ' + soma + ' · ' + votos + ' voto' + (votos === 1 ? '' : 's') + ')' : '—'; }
   function celulaMeta(r, cfg) {
     var m = progressoMeta(r, cfg);
     if (m.base === null) return h('span', {}, '—');
@@ -220,8 +222,8 @@
             h('h2', {}, 'Créditos por Creditante'),
             h('p', {}, ativos + ' ativo(s) de ' + cre.length + ' · ' + cre.reduce(function (s, r) { return s + r.enviadas; }, 0) + ' enviada(s) · ' + cre.reduce(function (s, r) { return s + r.validadas; }, 0) + ' validada(s) · ' + lanc + ' lançamento(s) · ' + String(tot).replace('.', ',') + ' crédito(s) no total'),
             h('table', {}, [
-              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Matérias enviadas', 'Matérias validadas', 'Lançamentos', 'Créditos', 'Meta', ''].map(function (c) { return h('th', {}, c); }))),
-              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.enviadas), h('td', {}, r.validadas), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')), h('td', {}, meta(r)),
+              h('thead', {}, h('tr', {}, ['Nome', 'Situação', 'Matérias enviadas', 'Matérias validadas', 'Lançamentos', 'Créditos', 'Meta', 'Estrelas dos leitores', ''].map(function (c) { return h('th', {}, c); }))),
+              h('tbody', {}, cre.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.ativo ? 'Ativo' : 'Inativo'), h('td', {}, r.enviadas), h('td', {}, r.validadas), h('td', {}, r.lancamentos), h('td', {}, String(r.saldo).replace('.', ',')), h('td', {}, meta(r)), h('td', {}, estrelasTxt(r.estrelas_soma, r.estrelas_votos)),
                 h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); })),
             ]),
           ]));
@@ -852,9 +854,9 @@
       Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
         var rows = res[0], cfgC = res[1];
         lista.replaceChildren(h('table', {}, [
-          h('thead', {}, h('tr', {}, ['Nome', 'E-mail', 'Perfil', 'Lançamentos', 'Saldo', 'Progresso da meta', ''].map(function (c) { return h('th', {}, c); }))),
-          h('tbody', {}, rows.length ? rows.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.email), h('td', {}, r.perfis.filter(function (p) { return p === 'Líder' || p === 'Creditante'; }).join(', ')), h('td', {}, r.lancamentos), h('td', {}, num(r.saldo)), h('td', {}, celulaMeta(r, cfgC)),
-            h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); }) : h('tr', {}, h('td', { colspan: 7 }, 'Nenhum Creditante ou Líder cadastrado.'))),
+          h('thead', {}, h('tr', {}, ['Nome', 'E-mail', 'Perfil', 'Lançamentos', 'Saldo', 'Progresso da meta', 'Estrelas dos leitores', ''].map(function (c) { return h('th', {}, c); }))),
+          h('tbody', {}, rows.length ? rows.map(function (r) { return h('tr', {}, [h('td', {}, r.nome), h('td', {}, r.email), h('td', {}, r.perfis.filter(function (p) { return p === 'Líder' || p === 'Creditante'; }).join(', ')), h('td', {}, r.lancamentos), h('td', {}, num(r.saldo)), h('td', {}, celulaMeta(r, cfgC)), h('td', {}, estrelasTxt(r.estrelas_soma, r.estrelas_votos)),
+            h('td', { class: 'acoes' }, h('button', { class: 'btn sec mini', onclick: function () { irPara('#/creditos/' + r.id); } }, 'Extrato'))]); }) : h('tr', {}, h('td', { colspan: 8 }, 'Nenhum Creditante ou Líder cadastrado.'))),
         ]));
       }).catch(falha);
       corpo.replaceChildren(
@@ -949,7 +951,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); }, ord: function (x) { return x.publicada_em || ''; } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
-        { rotulo: 'Nota dos leitores', f: function (x) { return x.votos ? '★ ' + String(x.media).replace('.', ',') + ' (' + x.votos + ')' : '—'; }, ord: function (x) { return x.votos ? x.media : ''; } },
+        { rotulo: 'Estrelas dos leitores', f: function (x) { return estrelasTxt(x.estrelas_soma, x.votos); }, ord: function (x) { return x.votos ? x.media : ''; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
         extras: function (x, recarregar, msg) {
           if (!pode('Imprensa') || x.status !== 'rascunho') return null;
