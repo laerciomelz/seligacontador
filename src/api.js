@@ -718,7 +718,8 @@ export async function api(request, env, url, q) {
         ORIENTADOR: tr.orientador, ALUNO: tr.aluno, MATRICULA: tr.matricula, TITULO: tr.titulo, COORIENTADOR: tr.coorientador || 'não há',
         SEMESTRE: tr.sem_defesa || tr.sem_qualificacao || tr.inicio, MEMBRO1: tr.membro1, MEMBRO2: tr.membro2,
         DATA_DEFESA: tr.data_banca, HORARIO: tr.horario, SALA: tr.sala, DATA_EXTENSO: dataExtenso,
-        NOTA: t(b.nota, 10), DECLARANTE: t(b.declarante, 120),
+        CAMPUS: par.CAMPUS, UNIDADE: par.UNIDADE, INICIO: tr.inicio, FIM: '', DISCIPLINA: tr.fase === 'TCC 1' ? 'TCC I' : tr.fase === 'TCC 2' ? 'TCC II' : tr.fase,
+        NOVO_ORIENTADOR: t(b.novo_orientador, 120), DECLARANTE: t(b.declarante, 120),
       };
       const faltando = new Set();
       const html = mo.html.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, k) => { const val = String(v[k] == null ? '' : v[k]).trim(); if (!val) { faltando.add(k); return '________'; } return esc(val); });

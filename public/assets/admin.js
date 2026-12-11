@@ -922,13 +922,13 @@
   function telaTcc() {
     var corpo = h('div'); casca('tcc', 'TCC: emissor de documentos', corpo);
     var msg = h('div', { class: 'oculto' });
-    var nota = h('input', { type: 'text', placeholder: 'Nota final (ata)' }), decl = h('input', { type: 'text', placeholder: 'Nome do declarante (declaração de banca)' });
+    var nota = h('input', { type: 'text', placeholder: 'Orientador pretendido (substituição)' }), decl = h('input', { type: 'text', placeholder: 'Nome do declarante (declaração de banca)' });
     var busca = h('input', { type: 'search', placeholder: 'Buscar por acadêmico, orientador ou título' });
     var fase = h('select', {}, [h('option', { value: '' }, 'Todas as fases'), h('option', { value: 'TCC 1' }, 'TCC 1'), h('option', { value: 'TCC 2' }, 'TCC 2')]);
     var sit = h('select', {}, [h('option', { value: '' }, 'Todas as situações'), h('option', { value: 'Ativo' }, 'Ativo'), h('option', { value: 'Aprovado' }, 'Aprovado'), h('option', { value: 'Inativo' }, 'Inativo'), h('option', { value: 'Desistente' }, 'Desistente')]);
     var lista = h('div'), dados = [], modelos = [];
     function abrir(t, mo) {
-      api('POST', 'tcc/emitir', { trabalho_id: t.id, modelo_id: mo.id, nota: nota.value, declarante: decl.value }).then(function (r) {
+      api('POST', 'tcc/emitir', { trabalho_id: t.id, modelo_id: mo.id, novo_orientador: nota.value, declarante: decl.value }).then(function (r) {
         var doc = h('div', { class: 'doc' }); doc.innerHTML = r.html;
         var fecha = function () { m.remove(); };
         var m = modal([
