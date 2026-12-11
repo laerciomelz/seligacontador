@@ -124,13 +124,13 @@
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
       link('', 'Início'),
+      area('paginas') ? link('paginas', 'Páginas Dinâmicas', false) : null,
       (area('noticias') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
       (area('noticias') || area('escrever')) ? link('noticias', 'Notícias', true) : null,
       area('revisao') ? link('revisao', 'Revisão', true) : null,
       podeTcc() ? h('div', { class: 'grupo' }, 'TCC') : null,
       podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
-      (tem('Coordenador') || area('paginas')) ? h('div', { class: 'grupo' }, 'Configurações') : null,
-      area('paginas') ? link('paginas', 'Páginas Dinâmicas', true) : null,
+      tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
       tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
       tem('Coordenador') ? link('organograma', 'Organograma', true) : null,
