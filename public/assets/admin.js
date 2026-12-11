@@ -136,7 +136,6 @@
       tem('Coordenador') ? link('organograma', 'Organograma', true) : null,
       tem('Coordenador') ? link('acessos', 'Acesso aos menus', true) : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
-      tem('Coordenador') ? link('evoluir', 'Evoluir', true) : null,
     ]);
     var lateral = h('aside', { class: 'lateral' }, [
       h('div', { class: 'marca' }, [h('img', { src: '/assets/favicon-48.png', width: 24, height: 24, alt: '' }), h('span', {}, 'Se Liga Contador')]), nav,
@@ -1054,9 +1053,9 @@
   }
 
   // ---------- Evoluir: sugestões recebidas e melhorias feitas (só Coordenador)
-  function telaEvoluir() {
-    var corpo = h('div'), msg = h('div', { class: 'oculto' }), filtro = 'pendente', dados = null;
-    casca('evoluir', 'Evoluir', corpo);
+  function telaEvoluir(alvo) {
+    var corpo = alvo || h('div'), msg = h('div', { class: 'oculto' }), filtro = 'pendente', dados = null;
+    if (!alvo) casca('evoluir', 'Evoluir', corpo);
     var SITS = { pendente: 'Pendente', feito: 'Feito', negado: 'Negado' };
     function desenhar() {
       var sug = dados.sugestoes, cont = function (st) { return sug.filter(function (x) { return x.status === st; }).length; };
@@ -1323,9 +1322,17 @@
   }
 
   // ---------- configurações gerais (só Coordenador)
-  function telaConfiguracoes() {
-    var corpo = h('div');
-    casca('configuracoes', 'Configurações', corpo);
+  function telaConfiguracoes(guiaInicial) {
+    var corpo = h('div'), painelEvo = h('div', { class: 'oculto' }), evoCarregado = false;
+    var gGeral = h('button', { type: 'button', class: 'guia ativa' }, 'Geral'), gEvo = h('button', { type: 'button', class: 'guia' }, 'Evoluir');
+    function mostrarGuia(qual) {
+      gGeral.className = 'guia' + (qual === 'geral' ? ' ativa' : ''); gEvo.className = 'guia' + (qual === 'evoluir' ? ' ativa' : '');
+      corpo.hidden = qual !== 'geral'; painelEvo.className = qual === 'evoluir' ? '' : 'oculto';
+      if (qual === 'evoluir' && !evoCarregado) { evoCarregado = true; telaEvoluir(painelEvo); }
+    }
+    gGeral.addEventListener('click', function () { mostrarGuia('geral'); }); gEvo.addEventListener('click', function () { mostrarGuia('evoluir'); });
+    casca('configuracoes', 'Configurações', h('div', {}, [h('div', { class: 'guias' }, [gGeral, gEvo]), corpo, painelEvo]));
+    if (guiaInicial === 'evoluir') mostrarGuia('evoluir');
     var msg = h('div', { class: 'oculto' });
     api('GET', 'configuracoes/geral').then(function (c) {
       var pasta = h('input', { type: 'text', value: c.pasta_imagens, placeholder: c.pasta_padrao ? 'Vazio = ' + c.pasta_padrao : 'Link ou ID da pasta do Drive' });
@@ -1831,7 +1838,7 @@
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
     if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma();
     if (r[0] === 'acessos' && tem('Coordenador')) return telaAcessos();
-    if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
+    if (r[0] === 'evoluir' && tem('Coordenador')) return telaConfiguracoes('evoluir');
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
     if (r[0] === 'creditos' && (autorRole() || tem('Coordenador'))) return telaCreditos(id);
