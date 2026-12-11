@@ -189,11 +189,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .btn.mini:disabled,.btn.mini[disabled]{background:var(--card);color:var(--mut);border-color:var(--lin)}
 
 .fluxo{list-style:none;margin:8px 0;padding:0;display:flex;gap:30px;flex-wrap:wrap;align-items:stretch}
-.fl-etapa{position:relative;flex:1 1 170px;min-width:160px;display:flex;flex-direction:column;gap:3px;background:var(--bg);border:1px solid var(--lin);border-top:4px solid var(--acc);border-radius:10px;padding:10px 12px}
-.fl-etapa:not(:last-child)::after{content:"\2192";position:absolute;right:-24px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--pri);font-weight:700}
-.fl-etapa.fl-fim{border-top-color:var(--pri)}
+.fl-item{position:relative;flex:1 1 170px;min-width:160px;display:flex}
+.fl-item:not(:last-child)::after{content:"\2192";position:absolute;right:-24px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--pri);font-weight:700}
+.fl-etapa{font:inherit;color:var(--fg);text-align:left;cursor:pointer;width:100%;position:relative;display:flex;flex-direction:column;gap:3px;background:var(--bg);border:1px solid var(--lin);border-top:4px solid var(--acc);border-radius:10px;padding:10px 12px}
+.fl-etapa:hover{background:var(--card)}
+.fl-etapa.ativo{background:var(--card);box-shadow:0 0 0 2px var(--acc)}
+.fl-etapa.fl-fim{border-top-color:var(--pri)}.fl-etapa.fl-fim.ativo{box-shadow:0 0 0 2px var(--pri)}
 .fl-n{width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-fg);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
 .fl-fim .fl-n{background:var(--pri);color:var(--pri-fg)}
+.fl-qtd{position:absolute;top:8px;right:12px;font-size:1.6rem;font-weight:700;line-height:1}
 .fl-quem{color:var(--mut);font-size:.78rem;font-weight:600}
-.fl-txt{font-size:.85rem}
-@media(max-width:700px){.fluxo{flex-direction:column}.fl-etapa:not(:last-child)::after{content:"\2193";right:50%;top:auto;bottom:-27px;transform:translateX(50%)}}
+.fl-txt{font-size:.85rem;color:var(--fg)}
+@media(max-width:700px){.fluxo{flex-direction:column}.fl-item:not(:last-child)::after{content:"\2193";right:50%;top:auto;bottom:-27px;transform:translateX(50%)}}

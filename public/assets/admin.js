@@ -126,8 +126,7 @@
       link('', 'Dashboard'),
       area('paginas') ? link('paginas', 'Páginas Dinâmicas', false) : null,
       (area('noticias') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
-      (area('noticias') || area('escrever')) ? link('noticias', 'Notícias', true) : null,
-      area('revisao') ? link('revisao', 'Revisão', true) : null,
+      (area('noticias') || area('escrever') || area('revisao')) ? link('noticias', 'Notícias', true) : null,
       podeTcc() ? h('div', { class: 'grupo' }, 'TCC') : null,
       podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
       tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
@@ -467,16 +466,17 @@
     return caixa;
   }
 
-  // quadro do caminho de uma matéria até o site (tela de revisão)
-  function fluxoRevisao() {
-    var etapa = function (n, titulo, quem, texto, cls) { return h('li', { class: 'fl-etapa ' + (cls || '') }, [h('span', { class: 'fl-n' }, n), h('b', {}, titulo), h('span', { class: 'fl-quem' }, quem), h('span', { class: 'fl-txt' }, texto)]); };
-    return h('div', { class: 'caixa fl-caixa' }, [h('h3', {}, 'Caminho de uma matéria até o site'),
-      h('ol', { class: 'fluxo' }, [
-        etapa('1', 'Rascunho', 'Autor (Creditante)', 'Escreve, declara o uso de IA e envia para revisão.'),
-        etapa('2', 'Em revisão', 'Líder', 'Lê e aprova, ou devolve ao autor com observações.'),
-        etapa('3', 'Aprovada', 'Líder', 'Fica aguardando a publicação.'),
-        etapa('4', 'Publicada', 'Coordenador', 'Publica no site e o crédito do autor é lançado.', 'fl-fim')]),
-      h('p', { class: 'dica' }, 'Devolvida: volta ao autor como rascunho, com a observação do revisor, e o ciclo recomeça. O Coordenador também pode publicar uma matéria ainda em revisão, sem esperar a aprovação.')]);
+  // fluxo da matéria até o site: quatro etapas clicáveis que filtram a lista e mostram quantas matérias há em cada uma
+  function fluxoEtapas(rows, aplicar, ativo) {
+    var etapas = [['rascunho', 'Rascunho', 'Autor', 'Escreve, declara o uso de IA e envia.'], ['enviada', 'Em revisão', 'Líder', 'Aprova ou devolve ao autor.'],
+      ['aprovada', 'Aprovada', 'Líder', 'Aguarda a publicação.'], ['publicada', 'Publicada', 'Coordenador', 'No site; crédito do autor lançado.']];
+    var itens = etapas.map(function (e, k) {
+      var n = rows.filter(function (x) { return x.status === e[0]; }).length, ch = 'etapa:' + e[0];
+      return h('li', { class: 'fl-item' }, h('button', { type: 'button', class: 'fl-etapa' + (k === 3 ? ' fl-fim' : '') + (ativo === ch ? ' ativo' : ''), title: 'Clique para filtrar a lista (clique de novo para limpar)', onclick: function () { aplicar(ch, function (x) { return x.status === e[0]; }); } },
+        [h('span', { class: 'fl-n' }, String(k + 1)), h('b', {}, e[1]), h('span', { class: 'fl-qtd' }, String(n)), h('span', { class: 'fl-quem' }, e[2]), h('span', { class: 'fl-txt' }, e[3])]));
+    });
+    return h('div', { class: 'caixa fl-caixa' }, [h('h3', {}, 'Caminho da matéria até o site'), h('ol', { class: 'fluxo' }, itens),
+      h('p', { class: 'dica' }, 'Devolvida: volta ao autor como rascunho, com a observação do revisor. O Coordenador também pode publicar uma matéria ainda em revisão.')]);
   }
 
   function telaDashboard() {
@@ -554,7 +554,7 @@
     var porPag = h('select', { onchange: function () { pagina = 1; desenhar(); } }, [10, 25, 50].map(function (n) { return h('option', { value: n }, 'Exibir ' + n + ' linhas por página'); }));
     var msg = h('div', { class: 'oculto' });
     var cabeca = h('thead'), sel = {}, botaoLote = null;
-    var cartoesBox = h('div'), topoBox = h('div'), filtroAtivo = null;
+    var cartoesBox = h('div'), topoBox = h('div'), filtroAtivo = cfg.filtroInicial || null;
     var conteudo = h('div', {}, [
       topoBox, cartoesBox,
       h('div', { class: 'barra' }, [cfg.lote ? (botaoLote = h('button', { class: 'btn', onclick: function () {
@@ -613,9 +613,9 @@
       if (pagina > total) pagina = total;
       info.textContent = 'Página ' + pagina + ' de ' + total + ' · ' + filtrado.length + ' registro(s)';
       corpoTab.replaceChildren.apply(corpoTab, filtrado.slice((pagina - 1) * n, pagina * n).map(function (r) {
-        return h('tr', {}, (cfg.lote ? [h('td', {}, h('input', { type: 'checkbox', class: 'sel-lote', 'data-id': r.id, checked: !!sel[r.id], onchange: function (ev) { sel[r.id] = ev.target.checked; contarSel(); } }))] : []).concat(cfg.colunas.map(function (c) { return h('td', {}, c.f(r)); })).concat(h('td', { class: 'acoes' }, [
+        return h('tr', {}, (cfg.lote ? [h('td', {}, cfg.lote.pode && !cfg.lote.pode(r) ? null : h('input', { type: 'checkbox', class: 'sel-lote', 'data-id': r.id, checked: !!sel[r.id], onchange: function (ev) { sel[r.id] = ev.target.checked; contarSel(); } }))] : []).concat(cfg.colunas.map(function (c) { return h('td', {}, c.f(r)); })).concat(h('td', { class: 'acoes' }, [
           cfg.extras ? cfg.extras(r, carregar, msg) : null, ' ',
-          h('button', { class: 'btn sec mini', onclick: function () { irPara('#/' + cfg.rota + '/' + r.id); } }, 'Editar'), ' ',
+          h('button', { class: 'btn sec mini', onclick: function () { var rl = cfg.rotaLinha && cfg.rotaLinha(r); irPara('#/' + (rl ? rl.rota : cfg.rota) + '/' + r.id); } }, (cfg.rotaLinha && cfg.rotaLinha(r) || {}).rotulo || 'Editar'), ' ',
           cfg.semExcluir ? null : h('button', { class: 'btn perigo mini', onclick: function () {
             if (!confirm('Excluir "' + (r.titulo || r.nome) + '" definitivamente?')) return;
             api('DELETE', (cfg.apiDel || cfg.api) + '/' + r.id).then(carregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
@@ -632,6 +632,9 @@
     function carregar() { api('GET', cfg.api).then(function (r) { dados = r; if (cfg.topo) topoBox.replaceChildren(cfg.topo(r)); if (cfg.cartoes) cartoesBox.replaceChildren(cfg.cartoes(r, aplicar, filtroAtivo && filtroAtivo.chave)); desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
     carregar();
   }
+
+  // matéria enviada (ou aprovada, para o Coordenador) de outra pessoa que o usuário pode revisar: o botão da lista vira "Revisar"
+  function podeRevisar(x) { return area('revisao') && (x.status === 'enviada' || (x.status === 'aprovada' && tem('Coordenador'))) && x.autor_id !== eu.id; }
 
   var tituloLinha = function (r) { return h('span', { class: r.status === 'publicada' ? '' : 'rascunho-tit' }, r.titulo + (r.status === 'publicada' ? '' : ' (' + (SIT[r.status] || r.status).toLowerCase() + ')')); };
 
@@ -2030,21 +2033,30 @@
   }
 
   // ---------- roteamento
+  var filtroInicial = null; // etapa a mostrar ao abrir Notícias (vem de atalhos como "Aguardando minha revisão")
   function rotear() {
     if (!eu) return;
     var r = location.hash.replace(/^#\/?/, '').split('/');
     var id = r[1] && /^\d+$/.test(r[1]) ? parseInt(r[1], 10) : null;
     var novo = r[1] === 'novo';
     if (r[0] === 'perfil') return telaPerfil();
-    if (r[0] === 'noticias' && (area('noticias') || area('escrever'))) {
+    if (r[0] === 'noticias' && (area('noticias') || area('escrever') || area('revisao'))) {
       if (novo || id) return telaNoticia(id);
-      return telaLista({ rota: 'noticias', api: 'noticias', camposBusca: function (x) { return [x.titulo, x.categoria, x.autoria_texto, typeof x.criado_por === 'string' ? x.criado_por : ''].join(' '); }, placeholderBusca: 'Pesquisar por nome do autor, título ou seção', titulo: 'Notícias', colunas: [
+      var etapaIni = filtroInicial; filtroInicial = null;
+      var coordN = tem('Coordenador'), podePub = function (x) { return x.status === 'enviada' || x.status === 'aprovada'; };
+      return telaLista({ rota: 'noticias', api: 'noticias', filtroInicial: etapaIni ? { chave: 'etapa:' + etapaIni, fn: function (x) { return x.status === etapaIni; } } : null,
+        lote: coordN ? { api: 'noticias/publicar-lote', pode: podePub } : null,
+        rotaLinha: function (x) { return podeRevisar(x) ? { rota: 'revisao', rotulo: 'Revisar' } : null; }, camposBusca: function (x) { return [x.titulo, x.categoria, x.autoria_texto, typeof x.criado_por === 'string' ? x.criado_por : ''].join(' '); }, placeholderBusca: 'Pesquisar por nome do autor, título ou seção', titulo: 'Notícias', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); }, ord: function (x) { return x.publicada_em || ''; } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
         { rotulo: 'Estrelas dos leitores', f: function (x) { return estrelasTxt(x.estrelas_soma, x.votos); }, ord: function (x) { return x.votos ? x.media : ''; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
         extras: function (x, recarregar, msg) {
+          if (coordN && podePub(x)) return h('button', { class: 'btn mini', title: 'Publicar esta matéria agora', onclick: function () {
+            if (!confirm('Publicar "' + x.titulo + '" agora?')) return;
+            api('POST', 'noticias/' + x.id + '/publicar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
+          } }, 'Publicar');
           if (!area('noticias') || x.status !== 'rascunho') return null;
           return h('button', { class: 'btn sec mini', title: 'Mandar esta matéria para a revisão de um líder', onclick: function () {
             api('POST', 'noticias/' + x.id + '/enviar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
@@ -2067,22 +2079,12 @@
           rows.forEach(function (x) { var a = x.categoria || 'Sem seção'; (areas[a] = areas[a] || []).push(x); });
           var cartoes = [cartao(null, rows)];
           Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (a) { cartoes.push(cartao(a, areas[a])); });
-          return h('div', { class: 'cartoes' }, cartoes);
+          return h('div', {}, [fluxoEtapas(rows, aplicar, ativo), h('div', { class: 'cartoes' }, cartoes)]);
         } });
     }
     if (r[0] === 'revisao' && area('revisao')) {
       if (id) return telaNoticia(id, 'revisao');
-      var coordenador = tem('Coordenador');
-      return telaLista({ rota: 'revisao', topo: function () { return fluxoRevisao(); }, api: coordenador ? 'noticias?status=enviada,aprovada' : 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', lote: coordenador ? { api: 'noticias/publicar-lote' } : null,
-        extras: coordenador ? function (x, recarregar, msg) {
-          return h('button', { class: 'btn mini', title: 'Publicar esta matéria agora', onclick: function () {
-            if (!confirm('Publicar "' + x.titulo + '" agora?')) return;
-            api('POST', 'noticias/' + x.id + '/publicar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
-          } }, 'Publicar');
-        } : null,
-        colunas: [
-        { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
-        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
+      filtroInicial = 'enviada'; location.hash = '#/noticias'; return;
     }
     if (r[0] === 'xp') return irPara('#/');
     if (r[0] === 'xp' || (r[0] === 'creditos' && !tem('Coordenador'))) { location.hash = '#/perfil'; return; }
