@@ -189,6 +189,7 @@ ${body}
     <div><h3>Navegue</h3><a href="/noticias">Notícias</a><a href="/secoes">Seções</a><a href="/autores">Autores</a><a href="/p/1">Sobre o projeto</a><a href="/rss.xml">RSS</a></div>
     ${navSecoes ? `<div><h3>Seções</h3>${navSecoes}</div>` : ''}
   </div>
+  <div class="wrap rodape-copy"><small>© 2017–${new Date().getFullYear()} ${esc(name)} · Laércio Juarez Melz. Todos os direitos reservados.</small></div>
 </footer>
 </body>
 </html>`;
