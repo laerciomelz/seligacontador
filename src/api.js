@@ -713,7 +713,7 @@ export async function api(request, env, url, q) {
       let liderId = b.lider_id === '' || b.lider_id == null ? null : parseInt(b.lider_id, 10);
       if (liderId !== null) {
         if (!Number.isInteger(liderId) || liderId === id) return json({ erro: 'Líder inválido.' }, 400);
-        if (!(await q(`select 1 from usuarios where id = $1 and ('Líder' = any(perfis) or 'Coordenador' = any(perfis))`, [liderId])).length) return json({ erro: 'O líder escolhido precisa ter o perfil Líder ou Coordenador.' }, 400);
+        if (!(await q(`select 1 from usuarios where id = $1 and ('Líder' = any(perfis) or 'Coordenador' = any(perfis) or 'Vice-coordenador' = any(perfis))`, [liderId])).length) return json({ erro: 'O líder escolhido precisa ter o perfil Líder, Vice-coordenador ou Coordenador.' }, 400);
       }
       const funcao = t(b.funcao, 80) || null, tema = t(b.tema, 120) || null;
       const ordem = b.ordem_org === '' || b.ordem_org == null ? null : Math.round(Number(b.ordem_org));
