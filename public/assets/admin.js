@@ -477,6 +477,17 @@
             c.apps_editor ? h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: c.apps_editor }, 'Abrir Google Apps Script') : null,
             ' ', h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: 'https://dash.cloudflare.com/?to=/:account/workers/services/view/seligacontador/production/settings' }, 'Abrir variáveis do Cloudflare'),
           ])]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Como conectar o Drive pelo Apps Script'),
+          h('ol', {}, [
+            h('li', {}, 'Abra o Apps Script (botão acima) e cole o código atualizado do arquivo apps-script-tabelas.gs.'),
+            h('li', {}, 'Em Implantar > Gerenciar implantações, edite a implantação, escolha Nova versão e implante. Assim a URL não muda.'),
+            h('li', {}, 'Em Configurações do projeto > Propriedades do script, confirme que existe a propriedade TOKEN (um texto longo e secreto).'),
+            h('li', {}, 'Abra as variáveis do Cloudflare (botão acima), em Variables and Secrets.'),
+            h('li', {}, 'Crie ou edite o segredo GDRIVE_APPS_URL com a URL da implantação (termina em /exec).'),
+            h('li', {}, 'Crie ou edite o segredo GDRIVE_APPS_TOKEN com o mesmo texto da propriedade TOKEN.'),
+            h('li', {}, 'Clique em Deploy para salvar. Só uma implantação nova no Apps Script muda a URL.'),
+            h('li', {}, 'Teste: abra uma matéria e clique em Listar imagens; as imagens da pasta devem aparecer.')
+          ])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
           h('p', {}, h('a', { href: '#/creditos/configuracao' }, 'Valores, perfis e metas dos créditos ›'))])
       );
