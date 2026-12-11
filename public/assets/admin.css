@@ -118,5 +118,7 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
   body.imprimindo .modal{position:static;background:none;padding:0;display:block}
   body.imprimindo .modal>div{border:0;padding:0;max-height:none;width:auto;overflow:visible;background:#fff}
   body.imprimindo .nao-imprimir{display:none!important}
+  body.imprimindo .modal:not(:has(.doc)){display:none!important}
   body.imprimindo .doc{padding:0;margin:0}
+  body.imprimindo .doc.quebra{page-break-after:always;break-after:page}
 }

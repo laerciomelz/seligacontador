@@ -755,6 +755,21 @@ export async function api(request, env, url, q) {
       } catch (e) { enviado = false; console.error('envio de e-mail falhou', e && e.message); }
       return json({ ok: true, enviado });
     }
+    if (m[1] === 'lote' && metodo === 'POST' && !aluno) {
+      const b = await corpo(), ids = (Array.isArray(b.ids) ? b.ids : []).map((n) => parseInt(n, 10)).filter(Boolean).slice(0, 300);
+      const acao = String(b.acao || '');
+      if (!ids.length || !['aprovar', 'desistente', 'promover'].includes(acao)) return json({ erro: 'Selecione trabalhos e uma ação válida.' }, 400);
+      const trs = (await q('select * from tcc_trabalhos where id = any($1::int[])', [ids])).filter((tr) => u.perfis.includes('Coordenador') || mesmoNome(tr.orientador));
+      let n = 0;
+      for (const tr of trs) {
+        if (acao === 'aprovar') await q(`update tcc_trabalhos set status = 'Aprovado', situacao = 'Aprovado' where id = $1`, [tr.id]);
+        else if (acao === 'desistente') await q(`update tcc_trabalhos set status = 'Desistente', situacao = 'Desistente' where id = $1`, [tr.id]);
+        else if (tr.fase === 'TCC 1') await q(`update tcc_trabalhos set fase = 'TCC 2', etapa = 'Aprovado no TCC 1', situacao = 'Em andamento', status = 'Ativo' where id = $1`, [tr.id]);
+        else continue;
+        n++;
+      }
+      return json({ ok: true, alterados: n, ignorados: ids.length - n });
+    }
     if (m[1] === 'emitir' && metodo === 'POST') {
       const b = await corpo();
       const [tr] = await q('select * from tcc_trabalhos where id = $1', [parseInt(b.trabalho_id, 10) || 0]);
