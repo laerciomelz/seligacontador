@@ -8,7 +8,7 @@ import { APPS_SCRIPT } from './appsscript.js';
 import { sincronizarFotos, pastaImagens } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado } from './drive.js';
 
-export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
+export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
@@ -281,7 +281,7 @@ export async function api(request, env, url, q) {
     const editor = temPerfil(u, 'Imprensa'); // Coordenador e Imprensa
     const coord = u.perfis.includes('Coordenador');
     const lider = u.perfis.includes('Líder');
-    const autor = lider || u.perfis.includes('Creditante');
+    const autor = lider || u.perfis.includes('Creditante') || u.perfis.includes('Professor');
     if (!editor && !autor) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);
     // o Líder só revisa matérias de quem ele lidera (usuarios.lider_id); o Coordenador revisa todas
     const liderados = lider && !coord ? (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id) : [];
@@ -474,7 +474,7 @@ export async function api(request, env, url, q) {
       (select coalesce(sum(a.nota), 0)::int from avaliacoes a join noticias n on n.id = a.noticia_id where ${DOS_AUTORES}) estrelas_soma,
       (select count(*)::int from avaliacoes a join noticias n on n.id = a.noticia_id where ${DOS_AUTORES}) estrelas_votos
       from usuarios u left join creditos c on c.usuario_id = u.id
-      where u.perfis && array['Creditante','Líder'] or c.id is not null group by u.id order by saldo desc, u.nome`));
+      where u.perfis && array['Creditante','Líder','Professor'] or c.id is not null group by u.id order by saldo desc, u.nome`));
   }
   if (m[0] === 'configuracoes' && m[1] === 'script' && metodo === 'GET') {
     const x = exige(); if (x) return x;
@@ -569,8 +569,8 @@ export async function api(request, env, url, q) {
   // ---------- usuários (só Coordenador)
   // ---------- autores disponíveis para a autoria (creditantes e líderes ativos)
   if (m[0] === 'autores' && metodo === 'GET') {
-    const x = exige('Imprensa', 'Creditante', 'Líder'); if (x) return x;
-    return json(await q(`select id, nome from usuarios where ativo and (perfis && array['Creditante','Líder']) order by nome`));
+    const x = exige('Imprensa', 'Creditante', 'Líder', 'Professor'); if (x) return x;
+    return json(await q(`select id, nome from usuarios where ativo and (perfis && array['Creditante','Líder','Professor']) order by nome`));
   }
 
   // ---------- acessos: batimento enviado pelo painel enquanto o usuário usa
@@ -627,6 +627,14 @@ export async function api(request, env, url, q) {
       if (!ativo) await q('delete from sessoes where usuario_id = $1', [id]);
       return json(r[0]);
     }
+    // define a senha inicial dos usuários importados sem senha (senha_hash começa com '!')
+    if (metodo === 'POST' && m[1] === 'senha-inicial') {
+      if (!coord) return json({ erro: 'Só o Coordenador define senhas.' }, 403);
+      const senha = String((await corpo()).senha || '');
+      if (senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
+      const r = await q(`update usuarios set senha_hash = $1 where senha_hash like '!%' returning id`, [await hashSenha(senha)]);
+      return json({ ok: true, definidas: r.length });
+    }
     if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
       const b = await corpo();
       const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
@@ -637,7 +645,7 @@ export async function api(request, env, url, q) {
       let liderId = b.lider_id === '' || b.lider_id == null ? null : parseInt(b.lider_id, 10);
       if (liderId !== null) {
         if (!Number.isInteger(liderId) || liderId === id) return json({ erro: 'Líder inválido.' }, 400);
-        if (!(await q(`select 1 from usuarios where id = $1 and 'Líder' = any(perfis)`, [liderId])).length) return json({ erro: 'O líder escolhido precisa ter o perfil Líder.' }, 400);
+        if (!(await q(`select 1 from usuarios where id = $1 and ('Líder' = any(perfis) or 'Coordenador' = any(perfis))`, [liderId])).length) return json({ erro: 'O líder escolhido precisa ter o perfil Líder ou Coordenador.' }, 400);
       }
       if (!nome || !emailOk(email)) return json({ erro: 'Informe nome e e-mail válido.' }, 400);
       if (metodo === 'POST' && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
@@ -668,7 +676,7 @@ export async function api(request, env, url, q) {
 
   // ---------- imagens da pasta do Drive
   if (m[0] === 'drive' && metodo === 'GET') {
-    const x = exige('Imprensa', 'Creditante', 'Líder'); if (x) return x;
+    const x = exige('Imprensa', 'Creditante', 'Líder', 'Professor'); if (x) return x;
     const cfgPasta = ((await q(`select valor from configuracoes where chave = 'drive_pasta_imagens'`))[0] || {}).valor;
     const pasta = driveId(url.searchParams.get('pasta') || cfgPasta || env.DRIVE_FOLDER_ID || env.DRIVE_TABELAS_PASTA || '');
     if (!validDriveId(pasta)) return json({ erro: 'Informe o link ou ID da pasta do Drive.' }, 400);

@@ -3,7 +3,7 @@
   'use strict';
   var raiz = document.getElementById('raiz');
   var eu = null;
-  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
+  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor'];
 
   // ---------- utilidades
   function h(tag, attrs, kids) {
@@ -42,7 +42,7 @@
   }
 
   function tem(p) { return !!eu && eu.perfis.indexOf(p) >= 0; }
-  function autorRole() { return tem('Creditante') || tem('Líder'); }
+  function autorRole() { return tem('Creditante') || tem('Líder') || tem('Professor'); }
   function pode(perfil) { return tem('Coordenador') || tem(perfil); }
   function aviso(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + (tipo || 'ok'); }
   function limparAviso(el) { el.textContent = ''; el.className = 'oculto'; }
@@ -221,6 +221,12 @@
     var corpo = h('div', {}, [
       h('p', { class: 'dica' }, 'O servidor lê cada página do site antigo e grava a matéria como rascunho, com título, autor e texto. Se já existir uma matéria com o mesmo título e sem texto, o texto é colocado nela; se já tiver texto, a linha é pulada. Imagens não são trazidas. Formato por linha: endereço | seção (a seção é opcional). Revise cada rascunho antes de publicar.'),
       h('label', {}, 'Endereços (um por linha)'), urls, h('p', {}, ir), saida]);
+    var sen = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Senha inicial (10 caracteres ou mais)' }), sMsg = h('div', { class: 'dica' });
+    corpo.appendChild(h('div', { class: 'caixa' }, [h('h2', {}, 'Senha inicial dos usuários importados'),
+      h('p', { class: 'dica' }, 'Professores importados da planilha ficam sem senha. Defina uma senha inicial para todos eles de uma vez e passe-a por canal seguro.'), sen, sMsg,
+      h('p', {}, h('button', { class: 'btn sec', type: 'button', onclick: function () {
+        api('POST', 'usuarios/senha-inicial', { senha: sen.value }).then(function (r) { sMsg.textContent = r.definidas + ' usuário(s) com senha definida.'; sen.value = ''; }).catch(function (e) { sMsg.textContent = e.message; });
+      } }, 'Definir senha'))]));
     casca('importar', 'Importar do site antigo', corpo);
     ir.addEventListener('click', function () {
       var lista = urls.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -377,7 +383,6 @@
       setup ? [h('label', {}, 'Token de instalação (SETUP_TOKEN)'), token, h('label', {}, 'Nome'), nome] : null,
       h('label', {}, 'E-mail'), email, h('label', {}, setup ? 'Senha (10 caracteres ou mais)' : 'Senha'), senha, msg,
       h('p', {}, h('button', { class: 'btn', onclick: enviar }, setup ? 'Criar e entrar' : 'Entrar')),
-      h('p', { class: 'dica' }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); telaLogin(!setup); } }, setup ? 'Já tenho usuário: entrar' : 'Primeiro acesso? Criar o primeiro usuário')),
     ])));
     (setup ? token : email).focus();
   }
@@ -1026,6 +1031,7 @@
             h('tr', {}, [h('td', {}, h('b', {}, 'Imprensa')), h('td', {}, 'Cria e edita qualquer notícia, categorias e publicação de notícias.')]),
             h('tr', {}, [h('td', {}, h('b', {}, 'Publicações')), h('td', {}, 'Páginas dinâmicas.')]),
             h('tr', {}, [h('td', {}, h('b', {}, 'Líder')), h('td', {}, 'Escreve as próprias matérias, revisa e aprova as dos Creditantes e vê os próprios créditos.')]),
+            h('tr', {}, [h('td', {}, h('b', {}, 'Professor')), h('td', {}, 'Docente: escreve e envia matérias para a revisão do Coordenador; não gera créditos.')]),
             h('tr', {}, [h('td', {}, h('b', {}, 'Creditante')), h('td', {}, 'Escreve e envia as próprias matérias e vê os próprios créditos.')])
           ])])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Créditos'),
