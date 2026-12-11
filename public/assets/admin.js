@@ -225,8 +225,9 @@
       api('POST', o.caminho, { imagem: preparada }).then(function (r) { aviso(msgFoto, 'Foto salva no Drive como "' + r.arquivo + '".', 'ok'); })
         .catch(function (e) { enviar.disabled = false; aviso(msgFoto, e.message, 'erro'); });
     } }, 'Enviar foto');
-    arq.addEventListener('change', function () {
-      var f = arq.files && arq.files[0]; enviar.disabled = true; preparada = null;
+    // recebe um arquivo/Blob de imagem (do computador ou da área de transferência), recorta em quadrado e mostra a prévia
+    function usarImagem(f) {
+      enviar.disabled = true; preparada = null;
       if (!f) return;
       if (f.size > 15 * 1024 * 1024) { aviso(msgFoto, 'Escolha uma imagem de até 15 MB.', 'erro'); return; }
       var lr = new FileReader();
@@ -244,10 +245,33 @@
         im.src = lr.result;
       };
       lr.readAsDataURL(f);
-    });
+    }
+    arq.addEventListener('change', function () { usarImagem(arq.files && arq.files[0]); });
+    var colar = h('button', { class: 'btn sec', type: 'button', disabled: o.desativado, title: 'Cola a imagem copiada (Ctrl+V também funciona nesta tela)', onclick: function () {
+      if (!navigator.clipboard || !navigator.clipboard.read) { aviso(msgFoto, 'Este navegador não permite colar por botão. Use Ctrl+V.', 'erro'); return; }
+      navigator.clipboard.read().then(function (itens) {
+        for (var i = 0; i < itens.length; i++) {
+          var tipo = itens[i].types.filter(function (t) { return t.indexOf('image/') === 0; })[0];
+          if (tipo) { itens[i].getType(tipo).then(usarImagem); return; }
+        }
+        aviso(msgFoto, 'Não há imagem na área de transferência.', 'erro');
+      }).catch(function () { aviso(msgFoto, 'Não consegui ler a área de transferência. Autorize o acesso ou use Ctrl+V.', 'erro'); });
+    } }, 'Colar imagem');
+    // Ctrl+V em qualquer ponto da tela (fora de campos de texto) cola a imagem na foto; o ouvinte se desfaz quando o bloco sai da tela
+    function aoColar(ev) {
+      if (!previa.isConnected) { document.removeEventListener('paste', aoColar); return; }
+      if (o.desativado) return;
+      var alvo = ev.target && ev.target.tagName;
+      if (alvo === 'INPUT' || alvo === 'TEXTAREA') return;
+      var its = (ev.clipboardData && ev.clipboardData.items) || [];
+      for (var i = 0; i < its.length; i++) {
+        if (its[i].type.indexOf('image/') === 0) { ev.preventDefault(); usarImagem(its[i].getAsFile()); return; }
+      }
+    }
+    document.addEventListener('paste', aoColar);
     return h('div', { class: 'caixa' }, [h('h3', {}, 'Foto'),
-      h('p', { class: 'dica' }, o.driveOk === false ? 'O envio ao Drive ainda não está configurado.' : 'A imagem é recortada em quadrado e gravada na pasta de imagens do Drive com o nome completo (' + o.nome + '.jpg). Uma nova foto substitui a anterior. Se você colar o arquivo com esse nome direto na pasta do Drive, ele é usado automaticamente.'),
-      previa, h('p', {}, arq), msgFoto, h('p', {}, enviar)]);
+      h('p', { class: 'dica' }, o.driveOk === false ? 'O envio ao Drive ainda não está configurado.' : 'A imagem é recortada em quadrado e gravada na pasta de imagens do Drive com o nome completo (' + o.nome + '.jpg). Você pode escolher o arquivo, clicar em Colar imagem ou usar Ctrl+V. Uma nova foto substitui a anterior. Se você colar o arquivo com esse nome direto na pasta do Drive, ele é usado automaticamente.'),
+      previa, h('p', {}, [arq, ' ', colar]), msgFoto, h('p', {}, enviar)]);
   }
 
   // ---------- meu perfil
