@@ -1307,6 +1307,7 @@
             c('ativos', 'Ativos', n(function (x) { return x.ativo; }), 'com acesso liberado', function (x) { return x.ativo; }),
             c('inativos', 'Inativos', n(function (x) { return !x.ativo; }), 'sem acesso', function (x) { return !x.ativo; }),
             c('creditantes', 'Creditantes', n(tem('Creditante')), n(at('Creditante')) + ' ativos', tem('Creditante')),
+            c('professores', 'Professores', n(tem('Professor')), n(at('Professor')) + ' ativos', tem('Professor')),
             c('lideres', 'Líderes', n(tem('Líder')), n(at('Líder')) + ' ativos', tem('Líder')),
             c('coord', 'Coordenadores', n(tem('Coordenador')), n(at('Coordenador')) + ' ativos', tem('Coordenador')),
           ]);
