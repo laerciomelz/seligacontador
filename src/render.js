@@ -232,7 +232,7 @@ export function pageLista(env, { noticias, categorias, categoria, pagina, temMai
 
 const formBusca = (q = '') => `<form class="busca" action="/busca" method="get" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="Buscar por assunto, seção ou autor" aria-label="Buscar no site" maxlength="80"><button class="botao" type="submit">Buscar</button></form>`;
 
-export function pageHome(env, { destaque, recentes, secoes, autores, total, categorias }) {
+export function pageHome(env, { destaque, recentes, secoes, autores, total, categorias, nuvem = [] }) {
   const hero = `<section class="hero">
 ${caduceu('hero-emblema')}
 <p class="hero-sup">Projeto de extensão · UNEMAT</p>
@@ -266,7 +266,8 @@ ${formBusca()}
   if (secoes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Seções</h2><div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div></section>`;
   if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${encodeURIComponent(a.nome)}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
   const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
-  return layout(env, { title: '', path: '/', body: hero + stats + miolo, categorias,
+  const nuvemHtml = nuvem.length ? `<section class="bloco-home"><h2 class="secao-titulo">Palavras mais presentes nas matérias</h2><p class="nuvem">${nuvem.map((w) => `<a class="p${w.nivel}" href="/busca?q=${encodeURIComponent(w.palavra)}" title="Ver matérias com “${esc(w.palavra)}”">${esc(w.palavra)}</a>`).join(' ')}</p></section>` : '';
+  return layout(env, { title: '', path: '/', body: hero + nuvemHtml + stats + miolo, categorias,
     desc: 'Notícias e conteúdos sobre contabilidade e gestão para contadores e empresários. Projeto de extensão da UNEMAT.' });
 }
 

@@ -1,3 +1,4 @@
+import { nuvemDe } from './nuvem.js';
 import { neon } from '@neondatabase/serverless';
 import { driveConfigurado, baixarArquivo } from './drive.js';
 import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageAutores, pageAutor, pageBusca, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
@@ -70,6 +71,8 @@ function sitemap(env, noticias, paginas, cats, autores = []) {
   const u = (loc, mod) => `<url><loc>${esc(site + loc)}</loc>${mod ? `<lastmod>${new Date(mod).toISOString()}</lastmod>` : ''}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${u('/noticias')}${u('/secoes')}${u('/autores')}${autores.map((a) => u(`/autor/${encodeURIComponent(a)}`)).join('')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.slug}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
 }
+
+const cacheNuvem = { v: null, t: 0 };
 
 export default {
   async fetch(request, env, ctx) {
@@ -153,8 +156,13 @@ export default {
           q(`select autoria_texto nome, count(*)::int n from noticias where ${pub} and coalesce(autoria_texto,'') <> '' group by 1 order by n desc, 1`),
           q(`select count(*)::int n from noticias where ${pub}`),
         ]);
+        let nuvem = cacheNuvem.v;
+        if (!nuvem || Date.now() - cacheNuvem.t > 600000) {
+          nuvem = nuvemDe(await q(`select titulo, subtitulo, palavras_chave, blocos from noticias where ${pub} limit 300`));
+          cacheNuvem.v = nuvem; cacheNuvem.t = Date.now();
+        }
         registrar(ctx, q, request, '/');
-        return html(pageHome(env, { destaque: dest, recentes, secoes, autores, total, categorias: cats }));
+        return html(pageHome(env, { destaque: dest, recentes, secoes, autores, total, categorias: cats, nuvem }));
       }
 
       if (pathname === '/secoes') {
