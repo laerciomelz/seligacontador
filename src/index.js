@@ -71,7 +71,7 @@ ${itens.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noti
 function sitemap(env, noticias, paginas, cats, autores = []) {
   const site = env.SITE_URL;
   const u = (loc, mod) => `<url><loc>${esc(site + loc)}</loc>${mod ? `<lastmod>${new Date(mod).toISOString()}</lastmod>` : ''}</url>`;
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${u('/noticias')}${u('/secoes')}${u('/autores')}${autores.map((a) => u(`/autor/${encodeURIComponent(a)}`)).join('')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.id}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.slug}`, p.atualizado_em)).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u('/')}${u('/noticias')}${u('/secoes')}${u('/autores')}${autores.map((a) => u(`/autor/${encodeURIComponent(a)}`)).join('')}${cats.map((c) => u(`/categoria/${encodeURIComponent(c)}`)).join('')}${noticias.map((n) => u(`/noticia/${n.id}`, n.atualizado_em)).join('')}${paginas.map((p) => u(`/p/${p.id}`, p.atualizado_em)).join('')}</urlset>`;
 }
 
 const cacheNuvem = { v: null, t: 0 };
@@ -144,7 +144,7 @@ export default {
       if (pathname === '/sitemap.xml') {
         const [ns, ps, cs, as] = await Promise.all([
           q(`select id, slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
-          q(`select slug, atualizado_em from paginas where status = 'publicada' limit 5000`),
+          q(`select id, slug, atualizado_em from paginas where status = 'publicada' limit 5000`),
           categorias(q),
           q(`select distinct trim(a) autoria_texto from noticias, regexp_split_to_table(autoria_texto, '\\s*;\\s*') a where ${pub} and trim(a) <> ''`),
         ]);
@@ -233,8 +233,12 @@ export default {
 
       const mg = pathname.match(/^\/p\/([a-z0-9-]+)$/);
       if (mg) {
-        const [p] = await q(`select * from paginas where slug = $1 and status = 'publicada'`, [mg[1]]);
+        const porId = /^\d+$/.test(mg[1]);
+        const [p] = porId
+          ? await q(`select * from paginas where id = $1 and status = 'publicada'`, [parseInt(mg[1], 10)])
+          : await q(`select * from paginas where slug = $1 and status = 'publicada'`, [mg[1]]);
         if (!p) return html(page404(env, cats), 404);
+        if (!porId) return new Response(null, { status: 301, headers: { location: `/p/${p.id}` } }); // endereço antigo (slug)
         registrar(ctx, q, request, pathname);
         return html(pagePagina(env, { p, categorias: cats }));
       }

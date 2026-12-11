@@ -143,7 +143,7 @@ export function layout(env, { title, desc, path = '/', image, type = 'website', 
   const canonical = site + path;
   const ogImg = image ? site + image : '';
   const atual = (href, pref) => (path === href || (pref && path.startsWith(pref)) ? ' aria-current="page"' : '');
-  const nav = `<a href="/"${atual('/')}>Início</a><a href="/noticias"${atual('/noticias', '/noticia')}>Notícias</a><a href="/secoes"${atual('/secoes', '/categoria')}>Seções</a><a href="/autores"${atual('/autores', '/autor')}>Autores</a><a href="/p/sobre"${atual('/p/sobre')}>Sobre</a>`;
+  const nav = `<a href="/"${atual('/')}>Início</a><a href="/noticias"${atual('/noticias', '/noticia')}>Notícias</a><a href="/secoes"${atual('/secoes', '/categoria')}>Seções</a><a href="/autores"${atual('/autores', '/autor')}>Autores</a><a href="/p/1"${atual('/p/sobre')}>Sobre</a>`;
   const navSecoes = categorias.map((c) => `<a href="/categoria/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');
   return `<!doctype html>
 <html lang="pt-BR">
@@ -185,7 +185,7 @@ ${body}
 <footer class="rodape">
   <div class="wrap rodape-cols">
     <div><strong>${esc(name)}</strong><p>Informação para contadores e empresários. Projeto de extensão da UNEMAT.</p></div>
-    <div><h3>Navegue</h3><a href="/noticias">Notícias</a><a href="/secoes">Seções</a><a href="/autores">Autores</a><a href="/p/sobre">Sobre o projeto</a><a href="/rss.xml">RSS</a></div>
+    <div><h3>Navegue</h3><a href="/noticias">Notícias</a><a href="/secoes">Seções</a><a href="/autores">Autores</a><a href="/p/1">Sobre o projeto</a><a href="/rss.xml">RSS</a></div>
     ${navSecoes ? `<div><h3>Seções</h3>${navSecoes}</div>` : ''}
   </div>
 </footer>
@@ -240,7 +240,7 @@ ${caduceu('hero-emblema')}
 <h1>Informação para contadores e empresários</h1>
 <p class="hero-sub">Matérias sobre contabilidade, gestão e atualidades, escritas pelos estudantes do projeto e revisadas por líderes de equipe.</p>
 ${formBusca()}
-<p class="hero-links"><a class="botao" href="/noticias">Ver todas as notícias</a><a class="botao sec" href="/p/sobre">Conheça o projeto</a></p>
+<p class="hero-links"><a class="botao" href="/noticias">Ver todas as notícias</a><a class="botao sec" href="/p/1">Conheça o projeto</a></p>
 </section>`;
   let miolo = '';
   if (destaque) {
@@ -263,7 +263,7 @@ ${formBusca()}
 <li><b>Líderes revisam</b><span>Cada texto passa pela revisão de um líder de equipe antes de seguir.</span></li>
 <li><b>Coordenação publica</b><span>A coordenação do projeto aprova e publica, com os créditos de autoria.</span></li>
 </ol></section>
-<section class="bloco-home chamada"><h2>Contabilidade explicada para quem decide</h2><p>Leia as matérias, assine o RSS ou conheça o projeto de extensão da UNEMAT por trás do site.</p><p><a class="botao" href="/noticias">Ler as notícias</a><a class="botao sec" href="/p/sobre">Sobre o projeto</a><a class="botao sec" href="/rss.xml">Assinar o RSS</a></p></section>`;
+<section class="bloco-home chamada"><h2>Contabilidade explicada para quem decide</h2><p>Leia as matérias, assine o RSS ou conheça o projeto de extensão da UNEMAT por trás do site.</p><p><a class="botao" href="/noticias">Ler as notícias</a><a class="botao sec" href="/p/1">Sobre o projeto</a><a class="botao sec" href="/rss.xml">Assinar o RSS</a></p></section>`;
   if (secoes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Seções</h2><div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div></section>`;
   if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${encodeURIComponent(a.nome)}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
   const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
@@ -350,7 +350,7 @@ ${n.subtitulo ? `<p class="linha-fina">${esc(n.subtitulo)}</p>` : ''}
 
 export function pagePagina(env, { p, categorias }) {
   const body = `<article class="materia"><header><h1>${esc(p.titulo)}</h1></header><div class="texto">${renderBlocos(p.blocos)}</div></article>`;
-  return layout(env, { title: p.titulo, path: `/p/${p.slug}`, body, categorias });
+  return layout(env, { title: p.titulo, path: `/p/${p.id}`, body, categorias });
 }
 
 export function page404(env, categorias = []) {

@@ -866,7 +866,7 @@
       editor = editorBlocos(p.blocos || []);
       var conteudo = h('div', {}, [
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Cabeçalho'), h('label', {}, 'Título'), titulo, id ? slug.el : null,
-          h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Publicada'), h('span', {}, 'A página fica acessível em /p/link')]), publicado])]),
+          h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Publicada'), h('span', {}, 'A página fica acessível em /p/número')]), publicado])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), editor.el]),
         msg, h('button', { class: 'btn', onclick: function () { salvar(false); } }, 'Salvar'),
       ]);
@@ -977,7 +977,7 @@
       if (novo || id) return telaPagina(id);
       return telaLista({ rota: 'paginas', api: 'paginas', titulo: 'Páginas Dinâmicas', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Atualizada em', f: function (x) { return fmt(x.atualizado_em); } },
-        { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Endereço', f: function (x) { return '/p/' + x.slug; } }] });
+        { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Endereço', f: function (x) { return '/p/' + x.id; } }] });
     }
     if (r[0] === 'usuarios' && tem('Coordenador')) {
       if (novo || id) return telaUsuario(id);

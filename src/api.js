@@ -145,7 +145,7 @@ export async function api(request, env, url, q) {
       coalesce(nt.titulo, pg.titulo, case v.caminho when '/' then 'Página inicial' when '/noticias' then 'Notícias' when '/secoes' then 'Seções' when '/autores' then 'Autores' when '/busca' then 'Busca' else null end) titulo,
       nt.autoria_texto autoria, count(*)::int n
       from visualizacoes v left join noticias nt on v.caminho = '/noticia/' || nt.id::text or v.caminho = '/noticia/' || nt.slug
-      left join paginas pg on v.caminho = '/p/' || pg.slug
+      left join paginas pg on v.caminho = '/p/' || pg.id::text or v.caminho = '/p/' || pg.slug
       where v.em >= $1::timestamptz group by 1, 2, 3, 4 order by n desc limit 50`, [desde]);
     return json(r);
   }
