@@ -216,27 +216,56 @@
 
   // ---------- listas (notícias, páginas, usuários)
   function telaLista(cfg) {
-    var dados = [], pagina = 1;
+    var dados = [], pagina = 1, ordem = null; // ordem: { i: índice da coluna, dir: 1 | -1 }
     var busca = h('input', { type: 'text', placeholder: 'Pesquisar', oninput: function () { pagina = 1; desenhar(); } });
     var corpoTab = h('tbody');
     var info = h('span');
     var porPag = h('select', { onchange: function () { pagina = 1; desenhar(); } }, [10, 25, 50].map(function (n) { return h('option', { value: n }, 'Exibir ' + n + ' linhas por página'); }));
     var msg = h('div', { class: 'oculto' });
+    var cabeca = h('thead');
     var cartoesBox = h('div'), topoBox = h('div'), filtroAtivo = null;
     var conteudo = h('div', {}, [
       topoBox, cartoesBox,
       h('div', { class: 'barra' }, [cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), busca]),
       msg,
-      h('table', {}, [h('thead', {}, h('tr', {}, cfg.colunas.map(function (c) { return h('th', {}, c.rotulo); }).concat(h('th')))), corpoTab]),
+      h('table', {}, [cabeca, corpoTab]),
       h('div', { class: 'pag' }, [
         h('button', { class: 'btn sec mini', onclick: function () { if (pagina > 1) { pagina--; desenhar(); } } }, '‹'),
         h('button', { class: 'btn sec mini', onclick: function () { pagina++; desenhar(); } }, '›'), info, porPag,
       ]),
     ]);
     casca(cfg.rota, cfg.titulo, conteudo);
+    // valor usado para ordenar: ord() da coluna, senão o texto exibido
+    function chave(c, r) {
+      var v = c.ord ? c.ord(r) : c.f(r);
+      if (v && v.nodeType) v = v.textContent;
+      return v == null ? '' : v;
+    }
+    function ordenar(lista) {
+      if (!ordem) return lista;
+      var c = cfg.colunas[ordem.i];
+      return lista.slice().sort(function (a, b) {
+        var x = chave(c, a), y = chave(c, b), vazioX = x === '' || x === '—', vazioY = y === '' || y === '—';
+        if (vazioX || vazioY) return vazioX === vazioY ? 0 : (vazioX ? 1 : -1); // vazios sempre no fim
+        var nx = typeof x === 'number' ? x : Number(String(x).replace(',', '.')), ny = typeof y === 'number' ? y : Number(String(y).replace(',', '.'));
+        var r = isFinite(nx) && isFinite(ny) && String(x).trim() !== '' && String(y).trim() !== '' ? nx - ny : String(x).localeCompare(String(y), 'pt-BR', { numeric: true, sensitivity: 'base' });
+        return r * ordem.dir;
+      });
+    }
+    function desenharCabeca() {
+      cabeca.replaceChildren(h('tr', {}, cfg.colunas.map(function (c, i) {
+        var marca = ordem && ordem.i === i ? (ordem.dir === 1 ? ' ▲' : ' ▼') : '';
+        return h('th', { class: 'ord', title: 'Clique para ordenar', 'aria-sort': ordem && ordem.i === i ? (ordem.dir === 1 ? 'ascending' : 'descending') : 'none', onclick: function () {
+          ordem = ordem && ordem.i === i ? (ordem.dir === 1 ? { i: i, dir: -1 } : null) : { i: i, dir: 1 };
+          pagina = 1; desenharCabeca(); desenhar();
+        } }, c.rotulo + marca);
+      }).concat(h('th'))));
+    }
+    desenharCabeca();
     function desenhar() {
       var termo = busca.value.trim().toLowerCase();
       var filtrado = dados.filter(function (r) { return (!filtroAtivo || filtroAtivo.fn(r)) && (!termo || JSON.stringify(r).toLowerCase().indexOf(termo) >= 0); });
+      filtrado = ordenar(filtrado);
       var n = parseInt(porPag.value, 10), total = Math.max(1, Math.ceil(filtrado.length / n));
       if (pagina > total) pagina = total;
       info.textContent = 'Página ' + pagina + ' de ' + total + ' · ' + filtrado.length + ' registro(s)';
@@ -871,7 +900,7 @@
     if (r[0] === 'noticias' && (pode('Imprensa') || autorRole())) {
       if (novo || id) return telaNoticia(id);
       return telaLista({ rota: 'noticias', api: 'noticias', titulo: 'Notícias', colunas: [
-        { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); } },
+        { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Publicada em', f: function (x) { return fmt(x.publicada_em); }, ord: function (x) { return x.publicada_em || ''; } },
         { rotulo: 'Título', f: tituloLinha }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } },
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
@@ -922,9 +951,9 @@
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
-        { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); } },
-        { rotulo: 'Tempo de uso', f: function (x) { return duracao(x.segundos); } },
-        { rotulo: 'Última atividade', f: function (x) { return fmt(x.ultima_atividade || x.ultimo_acesso); } }],
+        { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
+        { rotulo: 'Tempo de uso', f: function (x) { return duracao(x.segundos); }, ord: function (x) { return x.segundos || 0; } },
+        { rotulo: 'Última atividade', f: function (x) { return fmt(x.ultima_atividade || x.ultimo_acesso); }, ord: function (x) { return x.ultima_atividade || x.ultimo_acesso || ''; } }],
         topo: function (rows) { return painelConferencia(rows); },
         cartoes: function (rows, aplicar, ativo) {
           var n = function (f) { return String(rows.filter(f).length); };

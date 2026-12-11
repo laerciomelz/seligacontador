@@ -97,3 +97,6 @@ button.cartao{text-align:left;font:inherit;color:inherit;cursor:pointer}
 .linha-add select{flex:1}
 .linha-ia{display:flex;flex-wrap:wrap;gap:8px}
 .btn.ia .ia-ico{font-size:1.1rem}
+
+th.ord{cursor:pointer;user-select:none;white-space:nowrap}
+th.ord:hover{color:var(--pri,#be185d)}
