@@ -132,7 +132,7 @@ export async function recalcularLideranca(q) {
     const meta = equipe.reduce((t, x) => t + (x.meta_materias == null ? cfg.meta_materias : x.meta_materias), 0);
     const feito = equipe.reduce((t, x) => t + (feitas.get(x.id) || 0), 0);
     if (meta <= 0) continue;
-    const pontos = Math.round((cfg.meta_creditos * feito / meta) * 100) / 100;
+    const pontos = Math.ceil(Math.round((cfg.meta_creditos * feito / meta) * 100) / 100); // inteiro, arredondado para cima
     const titulo = `Pontuação da liderança: ${feito} de ${meta} matérias da equipe`;
     const ex = existentes.find((e) => e.usuario_id === l.id);
     manter.add(l.id);
