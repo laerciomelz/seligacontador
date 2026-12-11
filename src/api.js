@@ -7,7 +7,7 @@ import { APPS_SCRIPT } from './appsscript.js';
 import { sincronizarFotos, pastaImagens, normNome } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado, enviarEmail } from './drive.js';
 
-export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor'];
+export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor', 'Aluno TCC'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
@@ -694,20 +694,72 @@ export async function api(request, env, url, q) {
 
   // ---------- TCC: trabalhos e emissor de documentos (Coordenador vê tudo; Professor vê os que orienta ou em que é membro)
   if (m[0] === 'tcc') {
-    const x = exige('Professor'); if (x) return x;
+    const x = exige('Professor', 'Aluno TCC'); if (x) return x;
+    const aluno = u.perfis.includes('Aluno TCC') && !u.perfis.includes('Professor') && !u.perfis.includes('Coordenador');
+    const MODELOS_ALUNO = ['M001', 'M005', 'M006', 'M007']; // Anexos A, B, D, E
     const meu = normNome(u.nome);
     const mesmoNome = (n) => { const k = normNome(n); return !!k && (k === meu || (meu && k.split(' ')[0] === meu.split(' ')[0] && k.split(' ').pop() === meu.split(' ').pop())); };
-    const visivel = (t) => u.perfis.includes('Coordenador') || [t.orientador, t.membro1, t.membro2, t.coorientador].some(mesmoNome);
-    const campos = 'id, fase, status, aluno, orientador, membro1, membro2, coorientador, titulo, sem_qualificacao, sem_defesa, data_qualificacao, data_banca, horario, sala';
-    if (m[1] === 'trabalhos' && metodo === 'GET') {
+    const visivel = (t) => aluno ? String(t.email_aluno || '').toLowerCase() === String(u.email || '').toLowerCase()
+      : u.perfis.includes('Coordenador') || [t.orientador, t.membro1, t.membro2, t.coorientador].some(mesmoNome);
+    const campos = 'id, fase, status, aluno, orientador, membro1, membro2, coorientador, titulo, inicio, fim, sem_qualificacao, sem_defesa, data_qualificacao, data_banca, horario, sala, etapa, situacao, email_aluno';
+    if (m[1] === 'trabalhos' && !m[2] && metodo === 'GET') {
       return json((await q(`select ${campos} from tcc_trabalhos order by fase, aluno`)).filter(visivel));
     }
-    if (m[1] === 'modelos' && metodo === 'GET') return json(await q('select id, nome, tipo, fase from tcc_modelos order by id'));
+    if (m[1] === 'modelos' && metodo === 'GET') return json((await q('select id, nome, tipo, fase from tcc_modelos order by id')).filter((mo) => !aluno || MODELOS_ALUNO.includes(mo.id)));
+    if (m[1] === 'parametros') {
+      if (aluno) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);
+      const CH = ['INSTITUICAO', 'UNIDADE', 'CAMPUS', 'NOME_CURSO', 'COORDENADOR_CURSO', 'CIDADE', 'RESOLUCAO'];
+      if (metodo === 'GET') return json(Object.fromEntries((await q('select chave, valor from tcc_parametros')).filter((r) => CH.includes(r.chave)).map((r) => [r.chave, r.valor])));
+      if (metodo === 'PUT') {
+        const xx = exige('Coordenador'); if (xx) return xx;
+        const b = await corpo();
+        for (const k of CH) if (b[k] !== undefined) await q('insert into tcc_parametros (chave, valor) values ($1,$2) on conflict (chave) do update set valor = $2', [k, t(b[k], 200)]);
+        return json({ ok: true });
+      }
+    }
+    if (m[1] === 'trabalhos' && !aluno && (metodo === 'POST' && !m[2] || metodo === 'PUT' && m[2] && !m[3])) {
+      const b = await corpo(), novo = metodo === 'POST';
+      let atual = null;
+      if (!novo) {
+        [atual] = await q('select * from tcc_trabalhos where id = $1', [parseInt(m[2], 10) || 0]);
+        if (!atual || !(u.perfis.includes('Coordenador') || mesmoNome(atual.orientador))) return json({ erro: 'Sem permissão para este trabalho.' }, 403);
+      } else { const xx = exige('Coordenador'); if (xx) return xx; }
+      const C = ['fase', 'status', 'matricula', 'aluno', 'orientador', 'coorientador', 'membro1', 'membro2', 'titulo', 'inicio', 'fim', 'sem_qualificacao', 'sem_defesa', 'data_qualificacao', 'data_banca', 'horario', 'sala', 'etapa', 'situacao'];
+      const val = Object.fromEntries(C.filter((k) => b[k] !== undefined).map((k) => [k, t(b[k], k === 'titulo' ? 500 : 200) || null]));
+      if (novo && !val.aluno) return json({ erro: 'Informe o nome do acadêmico.' }, 400);
+      if (val.fase && !['TCC 1', 'TCC 2'].includes(val.fase)) return json({ erro: 'Fase inválida.' }, 400);
+      const ks = Object.keys(val);
+      if (novo) {
+        const [r] = await q(`insert into tcc_trabalhos (${ks.join(',')}) values (${ks.map((_, i) => '$' + (i + 1)).join(',')}) returning id`, ks.map((k) => val[k]));
+        return json({ ok: true, id: r.id });
+      }
+      if (ks.length) await q(`update tcc_trabalhos set ${ks.map((k, i) => `${k} = $${i + 2}`).join(', ')} where id = $1`, [atual.id, ...ks.map((k) => val[k])]);
+      return json({ ok: true });
+    }
+    if (m[1] === 'trabalhos' && m[2] && m[3] === 'acesso' && metodo === 'POST' && !aluno) {
+      const [tr] = await q('select * from tcc_trabalhos where id = $1', [parseInt(m[2], 10) || 0]);
+      if (!tr || !(u.perfis.includes('Coordenador') || mesmoNome(tr.orientador))) return json({ erro: 'Sem permissão para este trabalho.' }, 403);
+      const email = t((await corpo()).email, 200).toLowerCase();
+      if (!emailOk(email)) return json({ erro: 'Informe um e-mail válido do acadêmico.' }, 400);
+      const [ex] = await q('select id, perfis from usuarios where lower(email) = $1', [email]);
+      let uid;
+      if (ex) { uid = ex.id; if (!ex.perfis.includes('Aluno TCC')) await q(`update usuarios set perfis = array_append(perfis, 'Aluno TCC') where id = $1`, [uid]); }
+      else { [{ id: uid }] = await q(`insert into usuarios (nome, email, senha_hash, perfis) values ($1,$2,'!pendente',$3) returning id`, [tr.aluno, email, ['Aluno TCC']]); }
+      await q('update tcc_trabalhos set email_aluno = $2 where id = $1', [tr.id, email]);
+      const token = [...crypto.getRandomValues(new Uint8Array(32))].map((n) => n.toString(16).padStart(2, '0')).join('');
+      await q(`insert into redefinicoes (usuario_id, token_hash, expira_em) values ($1, $2, now() + interval '2 days')`, [uid, await sha256hex(token)]);
+      let enviado = true;
+      try {
+        await enviarEmail(env, email, 'Se Liga Contador: acesso aos documentos do TCC',
+          `Olá, ${tr.aluno.split(' ')[0]}.\n\nSeu acesso para emitir os documentos do TCC foi liberado. Crie sua senha pelo link abaixo (vale por 2 dias e só pode ser usado uma vez):\n\n${url.origin}/admin/#/redefinir/${token}\n\nDepois, entre em ${url.origin}/admin/ com este e-mail.`);
+      } catch (e) { enviado = false; console.error('envio de e-mail falhou', e && e.message); }
+      return json({ ok: true, enviado });
+    }
     if (m[1] === 'emitir' && metodo === 'POST') {
       const b = await corpo();
       const [tr] = await q('select * from tcc_trabalhos where id = $1', [parseInt(b.trabalho_id, 10) || 0]);
       const [mo] = await q('select * from tcc_modelos where id = $1', [String(b.modelo_id || '')]);
-      if (!tr || !mo || !visivel(tr)) return json({ erro: 'Trabalho ou modelo não encontrado.' }, 404);
+      if (!tr || !mo || !visivel(tr) || (aluno && !MODELOS_ALUNO.includes(mo.id))) return json({ erro: 'Trabalho ou modelo não encontrado.' }, 404);
       const par = Object.fromEntries((await q('select chave, valor from tcc_parametros')).map((r) => [r.chave, r.valor]));
       const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
       const hoje = new Date(Date.now() - 4 * 3600 * 1000);
@@ -718,7 +770,7 @@ export async function api(request, env, url, q) {
         ORIENTADOR: tr.orientador, ALUNO: tr.aluno, MATRICULA: tr.matricula, TITULO: tr.titulo, COORIENTADOR: tr.coorientador || 'não há',
         SEMESTRE: tr.sem_defesa || tr.sem_qualificacao || tr.inicio, MEMBRO1: tr.membro1, MEMBRO2: tr.membro2,
         DATA_DEFESA: tr.data_banca, HORARIO: tr.horario, SALA: tr.sala, DATA_EXTENSO: dataExtenso,
-        CAMPUS: par.CAMPUS, UNIDADE: par.UNIDADE, INICIO: tr.inicio, FIM: '', DISCIPLINA: tr.fase === 'TCC 1' ? 'TCC I' : tr.fase === 'TCC 2' ? 'TCC II' : tr.fase,
+        CAMPUS: par.CAMPUS, UNIDADE: par.UNIDADE, INICIO: tr.inicio, FIM: tr.fim, DISCIPLINA: tr.fase === 'TCC 1' ? 'TCC I' : tr.fase === 'TCC 2' ? 'TCC II' : tr.fase,
         NOVO_ORIENTADOR: t(b.novo_orientador, 120), DECLARANTE: t(b.declarante, 120),
       };
       const faltando = new Set();

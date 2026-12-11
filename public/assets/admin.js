@@ -3,7 +3,7 @@
   'use strict';
   var raiz = document.getElementById('raiz');
   var eu = null;
-  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor'];
+  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor', 'Aluno TCC'];
 
   // ---------- utilidades
   function h(tag, attrs, kids) {
@@ -43,6 +43,8 @@
 
   function tem(p) { return !!eu && eu.perfis.indexOf(p) >= 0; }
   function autorRole() { return tem('Creditante') || tem('Líder') || tem('Professor'); }
+  function podeTcc() { return pode('Professor') || tem('Aluno TCC'); }
+  function soAluno() { return tem('Aluno TCC') && !pode('Professor'); }
   function pode(perfil) { return tem('Coordenador') || tem(perfil); }
   function aviso(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + (tipo || 'ok'); }
   function limparAviso(el) { el.textContent = ''; el.className = 'oculto'; }
@@ -128,8 +130,8 @@
       (tem('Líder') || tem('Coordenador')) ? link('revisao', 'Revisão', true) : null,
       pode('Publicações') ? link('paginas', 'Páginas Dinâmicas', true) : null,
       (autorRole() || tem('Coordenador') || tem('Vice-coordenador')) ? link('xp', 'Meu XP', false) : null,
-      pode('Professor') ? h('div', { class: 'grupo' }, 'TCC') : null,
-      pode('Professor') ? link('tcc', 'Documentos e bancas', true) : null,
+      podeTcc() ? h('div', { class: 'grupo' }, 'TCC') : null,
+      podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
       (autorRole() && !tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
       (autorRole() && !tem('Coordenador')) ? link('creditos', 'Meus créditos', true) : null,
       tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
@@ -926,7 +928,41 @@
     var busca = h('input', { type: 'search', placeholder: 'Buscar por acadêmico, orientador ou título' });
     var fase = h('select', {}, [h('option', { value: '' }, 'Todas as fases'), h('option', { value: 'TCC 1' }, 'TCC 1'), h('option', { value: 'TCC 2' }, 'TCC 2')]);
     var sit = h('select', {}, [h('option', { value: '' }, 'Todas as situações'), h('option', { value: 'Ativo' }, 'Ativo'), h('option', { value: 'Aprovado' }, 'Aprovado'), h('option', { value: 'Inativo' }, 'Inativo'), h('option', { value: 'Desistente' }, 'Desistente')]);
-    var lista = h('div'), dados = [], modelos = [];
+    var lista = h('div'), dados = [], modelos = [], aluno = soAluno(), admin = tem('Coordenador');
+    var CAMPOS = [['aluno', 'Acadêmico'], ['matricula', 'Matrícula'], ['fase', 'Fase (TCC 1 ou TCC 2)'], ['status', 'Situação (Ativo, Aprovado, Inativo)'], ['orientador', 'Orientador'], ['coorientador', 'Coorientador'], ['membro1', 'Membro 1 da banca'], ['membro2', 'Membro 2 da banca'], ['titulo', 'Título'], ['inicio', 'Início da orientação (dd/mm/aaaa)'], ['fim', 'Término da orientação (dd/mm/aaaa)'], ['sem_qualificacao', 'Semestre do TCC 1'], ['sem_defesa', 'Semestre do TCC 2'], ['data_qualificacao', 'Data da qualificação'], ['data_banca', 'Data da banca'], ['horario', 'Horário'], ['sala', 'Sala'], ['etapa', 'Etapa']];
+    function formTrabalho(t) {
+      var novo = !t, ent = {}, m2 = h('div', { class: 'oculto' });
+      var campos = CAMPOS.map(function (c) { var i = h('input', { type: 'text', value: (t && t[c[0]]) || '' }); ent[c[0]] = i; return [h('label', {}, c[1]), i]; });
+      var fm = modal([h('h2', {}, novo ? 'Novo trabalho de TCC' : 'Editar: ' + t.aluno)].concat([].concat.apply([], campos)).concat([m2,
+        h('p', {}, [h('button', { class: 'btn', type: 'button', onclick: function () {
+          var b = {}; CAMPOS.forEach(function (c) { b[c[0]] = ent[c[0]].value; });
+          api(novo ? 'POST' : 'PUT', 'tcc/trabalhos' + (novo ? '' : '/' + t.id), b).then(function () { fm.remove(); recarregar(); })
+            .catch(function (e) { aviso(m2, e.message, 'erro'); });
+        } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { fm.remove(); } }, 'Cancelar')])]));
+    }
+    function formAcesso(t) {
+      var m2 = h('div', { class: 'oculto' }), em = h('input', { type: 'email', value: t.email_aluno || '', placeholder: 'E-mail do acadêmico (ex.: nome@unemat.br)' });
+      var fm = modal([h('h2', {}, 'Liberar acesso: ' + t.aluno),
+        h('p', { class: 'dica' }, 'O acadêmico recebe um link por e-mail para criar a própria senha (vale 2 dias). Depois entra com este e-mail e emite só os documentos dele: aceite de orientação, aceite de coorientação, desistência e substituição.'),
+        h('label', {}, 'E-mail'), em, m2,
+        h('p', {}, [h('button', { class: 'btn', type: 'button', onclick: function () {
+          api('POST', 'tcc/trabalhos/' + t.id + '/acesso', { email: em.value }).then(function (r) {
+            aviso(m2, r.enviado ? 'Acesso liberado e e-mail enviado.' : 'Acesso liberado, mas o e-mail não saiu. Peça ao acadêmico para usar "Esqueci minha senha" na tela de entrada.', r.enviado ? 'ok' : 'erro'); recarregar();
+          }).catch(function (e) { aviso(m2, e.message, 'erro'); });
+        } }, 'Liberar e enviar link'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { fm.remove(); } }, 'Fechar')])]);
+    }
+    function formInstituicao() {
+      var m2 = h('div', { class: 'oculto' }), ent = {}, ROT = { INSTITUICAO: 'Instituição', UNIDADE: 'Unidade (faculdade/departamento)', CAMPUS: 'Câmpus', NOME_CURSO: 'Curso', COORDENADOR_CURSO: 'Coordenador(a) do curso', CIDADE: 'Cidade', RESOLUCAO: 'Resolução do TCC' };
+      api('GET', 'tcc/parametros').then(function (par) {
+        var cs = Object.keys(ROT).map(function (k) { var i = h('input', { type: 'text', value: par[k] || '' }); ent[k] = i; return [h('label', {}, ROT[k]), i]; });
+        var fm = modal([h('h2', {}, 'Dados da instituição nos documentos')].concat([].concat.apply([], cs)).concat([m2,
+          h('p', {}, [h('button', { class: 'btn', type: 'button', onclick: function () {
+            var b = {}; Object.keys(ROT).forEach(function (k) { b[k] = ent[k].value; });
+            api('PUT', 'tcc/parametros', b).then(function () { fm.remove(); }).catch(function (e) { aviso(m2, e.message, 'erro'); });
+          } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { fm.remove(); } }, 'Cancelar')])]));
+      }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+    }
+    function recarregar() { api('GET', 'tcc/trabalhos').then(function (r) { dados = r; desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
     function abrir(t, mo) {
       api('POST', 'tcc/emitir', { trabalho_id: t.id, modelo_id: mo.id, novo_orientador: nota.value, declarante: decl.value }).then(function (r) {
         var doc = h('div', { class: 'doc' }); doc.innerHTML = r.html;
@@ -946,20 +982,23 @@
           (!q || [t.aluno, t.orientador, t.membro1, t.membro2, t.titulo].join(' ').toLowerCase().indexOf(q) >= 0);
       });
       lista.replaceChildren(h('p', { class: 'dica' }, vis.length + ' de ' + dados.length + ' trabalho(s)'), h('table', {}, [
-        h('thead', {}, h('tr', {}, ['Acadêmico', 'Fase', 'Situação', 'Orientador', 'Banca', 'Gerar documento'].map(function (x) { return h('th', {}, x); }))),
+        h('thead', {}, h('tr', {}, ['Acadêmico', 'Fase', 'Situação', 'Orientador', 'Banca', 'Gerar documento'].concat(aluno ? [] : ['Cadastro']).map(function (x) { return h('th', {}, x); }))),
         h('tbody', {}, vis.map(function (t) {
           return h('tr', {}, [h('td', {}, [h('b', {}, t.aluno), t.titulo ? h('div', { class: 'dica' }, t.titulo) : null]), h('td', {}, t.fase || '—'), h('td', {}, t.status || '—'),
             h('td', {}, t.orientador || '—'), h('td', {}, [t.membro1, t.membro2].filter(Boolean).join('; ') || '—'),
             h('td', { class: 'acoes' }, modelos.filter(function (mo) { return !mo.fase || mo.fase === t.fase; }).map(function (mo) {
               return h('button', { class: 'btn sec mini', type: 'button', title: mo.nome, onclick: function () { abrir(t, mo); } }, mo.tipo || mo.nome);
-            }))]);
+            }))].concat(aluno ? [] : [h('td', { class: 'acoes' }, [
+              h('button', { class: 'btn sec mini', type: 'button', onclick: function () { formTrabalho(t); } }, 'Editar'),
+              h('button', { class: 'btn sec mini', type: 'button', title: t.email_aluno ? 'Acesso: ' + t.email_aluno : 'Sem acesso liberado', onclick: function () { formAcesso(t); } }, t.email_aluno ? 'Acesso ✓' : 'Liberar acesso')])]));
         }))]));
     }
     [busca, nota, decl].forEach(function (i) { i.addEventListener('input', desenhar); });
     [fase, sit].forEach(function (i) { i.addEventListener('change', desenhar); });
     corpo.append(h('p', {}, [h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://cms.unemat.br/download/documentos/bloco-documento-arquivo/gIoIMolj2q8YSvHTw8n2gkBhYdQCqrTJ5lozd4BV/Diretrizes-e-Procedimentos-Relativos-ao-Trabalho-de-Conclusao-de-Curso-Tcc-Resolucao-0472025-Conepe.pdf' }, 'Resolução 047/2025-CONEPE (TCC na UNEMAT)')]));
     corpo.append(h('p', { class: 'dica' }, 'Escolha o trabalho e o documento. O modelo é preenchido com os dados do cadastro e abre para imprimir ou salvar em PDF. Coordenadores veem todos os trabalhos; professores veem os que orientam ou em que participam da banca.'),
-      msg, h('div', { class: 'barra' }, [busca, fase, sit]), h('div', { class: 'barra' }, [nota, decl]), lista);
+      msg, admin ? h('div', { class: 'barra' }, [h('button', { class: 'btn', type: 'button', onclick: function () { formTrabalho(null); } }, 'Novo trabalho'), h('button', { class: 'btn sec', type: 'button', onclick: formInstituicao }, 'Dados da instituição')]) : null,
+      h('div', { class: 'barra' }, [busca, fase, sit]), h('div', { class: 'barra' }, aluno ? [nota] : [nota, decl]), lista);
     Promise.all([api('GET', 'tcc/trabalhos'), api('GET', 'tcc/modelos')]).then(function (r) { dados = r[0]; modelos = r[1]; desenhar(); })
       .catch(function (e) { aviso(msg, e.message, 'erro'); });
   }
@@ -1292,7 +1331,8 @@
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
     if (r[0] === 'xp' && (autorRole() || tem('Coordenador') || tem('Vice-coordenador'))) return telaXp();
-    if (r[0] === 'tcc' && pode('Professor')) return telaTcc();
+    if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
+    if (r[0] === 'tcc' && podeTcc()) return telaTcc();
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
