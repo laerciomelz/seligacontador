@@ -3,7 +3,7 @@
   'use strict';
   var raiz = document.getElementById('raiz');
   var eu = null;
-  var PERFIS = ['Coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
+  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
 
   // ---------- utilidades
   function h(tag, attrs, kids) {
@@ -791,6 +791,7 @@
           h('p', { class: 'dica' }, 'Configurações, Usuários e Créditos de todos são exclusivos do Coordenador. A regra vale no servidor, não só no menu.'),
           h('table', {}, [h('thead', {}, h('tr', {}, [h('th', {}, 'Perfil'), h('th', {}, 'Pode acessar')])), h('tbody', {}, [
             h('tr', {}, [h('td', {}, h('b', {}, 'Coordenador')), h('td', {}, 'Tudo: configurações, usuários, créditos de todos, notícias, revisão, páginas e dashboard.')]),
+            h('tr', {}, [h('td', {}, h('b', {}, 'Vice-coordenador')), h('td', {}, 'Os mesmos poderes do Coordenador.')]),
             h('tr', {}, [h('td', {}, h('b', {}, 'Imprensa')), h('td', {}, 'Cria e edita qualquer notícia, categorias e publicação de notícias.')]),
             h('tr', {}, [h('td', {}, h('b', {}, 'Publicações')), h('td', {}, 'Páginas dinâmicas.')]),
             h('tr', {}, [h('td', {}, h('b', {}, 'Líder')), h('td', {}, 'Escreve as próprias matérias, revisa e aprova as dos Creditantes e vê os próprios créditos.')]),
@@ -928,7 +929,7 @@
         h('label', {}, 'Nome'), nome, h('label', {}, 'E-mail (usado para entrar)'), email,
         h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
         h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
-        h('p', { class: 'dica' }, 'Coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
+        h('p', { class: 'dica' }, 'Coordenador e Vice-coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
         h('label', {}, 'Líder responsável pela revisão das matérias deste usuário'), lider,
         h('label', {}, 'Meta individual (matérias validadas)'), meta,
         h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),

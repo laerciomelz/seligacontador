@@ -65,7 +65,10 @@ export async function usuarioAtual(request, q) {
      where s.token_hash = $1 and s.expira_em > now() and u.ativo`,
     [await sha256hex(token)],
   );
-  return r[0] || null;
+  const u = r[0] || null;
+  // Vice-coordenador tem os mesmos poderes do Coordenador: vale como Coordenador em toda verificação de acesso
+  if (u && u.perfis.includes('Vice-coordenador') && !u.perfis.includes('Coordenador')) u.perfis = [...u.perfis, 'Coordenador'];
+  return u;
 }
 
 export async function criarSessao(q, usuarioId) {

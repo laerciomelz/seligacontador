@@ -5,7 +5,7 @@ import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
 import { listarImagens } from './drive.js';
 
-export const PERFIS = ['Coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
+export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
@@ -505,8 +505,10 @@ export async function api(request, env, url, q) {
           const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo, meta_materias, lider_id) values ($1,$2,$3,$4,$5,$6,$7) returning id', [nome, email, await hashSenha(senha), perfis, ativo, mm, liderId]);
           return json(r, 201);
         }
-        if (id === u.id && (!ativo || !perfis.includes('Coordenador'))) return json({ erro: 'Você não pode remover seu próprio acesso de Coordenador nem se desativar.' }, 400);
-        if ((!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
+        const temCoord = perfis.includes('Coordenador') || perfis.includes('Vice-coordenador');
+        if (id === u.id && (!ativo || !temCoord)) return json({ erro: 'Você não pode remover seu próprio acesso de Coordenador nem se desativar.' }, 400);
+        const [alvo] = await q('select perfis from usuarios where id = $1', [id]);
+        if (alvo && alvo.perfis.includes('Coordenador') && (!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
         const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6, lider_id=$7 where id=$1 returning id', [id, nome, email, perfis, ativo, mm, liderId]);
         if (!r.length) return json({ erro: 'Não encontrado' }, 404);
         if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
