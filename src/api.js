@@ -42,7 +42,8 @@ async function valoresCredito(q) {
   return {
     autor: num(c.credito_autor, 1), lider: num(c.credito_lider, 1),
     meta_materias: num(c.credito_meta_materias, 0), meta_creditos: num(c.credito_meta_creditos, 0),
-    perfis_autor: lista(c.credito_perfis_autor, ['Creditante', 'Líder']), perfis_lider: lista(c.credito_perfis_lider, ['Líder']),
+    // créditos de extensão por matéria: só alunos Creditantes e Líderes (professores e coordenadores usam o índice XP)
+    perfis_autor: lista(c.credito_perfis_autor, ['Creditante', 'Líder']).filter((p) => ['Creditante', 'Líder'].includes(p)), perfis_lider: lista(c.credito_perfis_lider, ['Líder']).filter((p) => p === 'Líder'),
   };
 }
 
@@ -661,6 +662,34 @@ export async function api(request, env, url, q) {
       await q('delete from usuarios where id = $1', [id]);
       return json({ ok: true });
     }
+  }
+
+  // ---------- índice XP (professores, creditantes, líderes e coordenadores): matérias publicadas, sugestões aceitas e dias de acesso
+  if (m[0] === 'xp') {
+    const ELEGIVEIS = ['Professor', 'Creditante', 'Líder', 'Coordenador', 'Vice-coordenador'];
+    const cfgs = Object.fromEntries((await q(`select chave, valor from configuracoes where chave like 'xp_%'`)).map((r) => [r.chave, r.valor]));
+    const num = (v, pad) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : pad);
+    const pesos = { materia: num(cfgs.xp_materia, 10), sugestao: num(cfgs.xp_sugestao, 5), acesso: num(cfgs.xp_acesso, 1) };
+    if (m[1] === 'pesos' && metodo === 'PUT') {
+      if (!u.perfis.includes('Coordenador')) return json({ erro: 'Só o Coordenador altera os pesos.' }, 403);
+      const b = await corpo();
+      for (const k of ['materia', 'sugestao', 'acesso']) {
+        const v = Number(b[k]);
+        if (!Number.isFinite(v) || v < 0 || v > 1000) return json({ erro: 'Os pesos devem ser números entre 0 e 1000.' }, 400);
+        await q(`insert into configuracoes (chave, valor) values ($1, $2) on conflict (chave) do update set valor = excluded.valor`, ['xp_' + k, String(v)]);
+      }
+      return json({ ok: true });
+    }
+    if (metodo !== 'GET') return json({ erro: 'Rota não encontrada' }, 404);
+    const linhas = await q(`select u.id, u.nome, u.perfis,
+        (select count(*) from noticias n where n.status = 'publicada' and (case when coalesce(n.autoria_texto,'') <> '' then position(lower(u.nome) in lower(n.autoria_texto)) > 0 else n.criado_por = u.id end))::int materias,
+        (select count(*) from sugestoes s where s.usuario_id = u.id and s.status = 'feito')::int sugestoes,
+        (select count(distinct (a.inicio at time zone 'America/Cuiaba')::date) from acessos a where a.usuario_id = u.id)::int acessos
+      from usuarios u where u.ativo and u.perfis && $1::text[] order by u.nome`, [ELEGIVEIS]);
+    const lista = linhas.map((r) => ({ ...r, xp: r.materias * pesos.materia + r.sugestoes * pesos.sugestao + r.acessos * pesos.acesso }))
+      .sort((x, y) => y.xp - x.xp || x.nome.localeCompare(y.nome));
+    const eu = lista.find((r) => r.id === u.id) || null;
+    return json({ pesos, eu, posicao: eu ? lista.indexOf(eu) + 1 : null, total: lista.length, ranking: u.perfis.includes('Coordenador') ? lista : null });
   }
 
   // ---------- TCC: trabalhos e emissor de documentos (Coordenador vê tudo; Professor vê os que orienta ou em que é membro)

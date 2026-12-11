@@ -127,6 +127,7 @@
       (pode('Imprensa') || autorRole()) ? link('noticias', 'Notícias', true) : null,
       (tem('Líder') || tem('Coordenador')) ? link('revisao', 'Revisão', true) : null,
       pode('Publicações') ? link('paginas', 'Páginas Dinâmicas', true) : null,
+      (autorRole() || tem('Coordenador') || tem('Vice-coordenador')) ? link('xp', 'Meu XP', false) : null,
       pode('Professor') ? h('div', { class: 'grupo' }, 'Curso') : null,
       pode('Professor') ? link('tcc', 'TCC: documentos', true) : null,
       (autorRole() && !tem('Coordenador')) ? h('div', { class: 'grupo' }, 'Créditos') : null,
@@ -894,6 +895,29 @@
     carregar();
   }
 
+  // ---------- índice XP
+  function telaXp() {
+    var corpo = h('div'); casca('xp', 'Índice XP', corpo);
+    var msg = h('div', { class: 'oculto' });
+    api('GET', 'xp').then(function (r) {
+      var cartao = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'v' }, String(v)), sub ? h('div', { class: 'dica' }, sub) : null]); };
+      corpo.append(msg,
+        h('p', { class: 'dica' }, 'XP = matérias publicadas × ' + r.pesos.materia + ' + sugestões aceitas × ' + r.pesos.sugestao + ' + dias com acesso × ' + r.pesos.acesso + '. É separado dos créditos de extensão, que contam só para alunos Creditantes e Líderes.'));
+      if (r.eu) corpo.append(h('div', { class: 'cartoes' }, [cartao('Seu XP', r.eu.xp, r.posicao + 'º entre ' + r.total), cartao('Matérias publicadas', r.eu.materias), cartao('Sugestões aceitas', r.eu.sugestoes), cartao('Dias com acesso', r.eu.acessos)]));
+      else corpo.append(h('p', { class: 'dica' }, 'Seu perfil não participa do ranking de XP.'));
+      if (r.ranking) {
+        var pm = h('input', { type: 'number', min: 0, value: r.pesos.materia }), ps = h('input', { type: 'number', min: 0, value: r.pesos.sugestao }), pa = h('input', { type: 'number', min: 0, value: r.pesos.acesso });
+        corpo.append(h('h2', {}, 'Ranking'), h('table', {}, [
+          h('thead', {}, h('tr', {}, ['#', 'Nome', 'Perfis', 'Matérias', 'Sugestões', 'Dias de acesso', 'XP'].map(function (x) { return h('th', {}, x); }))),
+          h('tbody', {}, r.ranking.map(function (x, i) { return h('tr', {}, [h('td', {}, i + 1), h('td', {}, x.nome), h('td', {}, x.perfis.join(', ')), h('td', {}, x.materias), h('td', {}, x.sugestoes), h('td', {}, x.acessos), h('td', {}, h('b', {}, x.xp))]); }))]),
+          h('div', { class: 'caixa' }, [h('h2', {}, 'Pesos do XP'), h('label', {}, 'Por matéria publicada'), pm, h('label', {}, 'Por sugestão aceita'), ps, h('label', {}, 'Por dia com acesso'), pa,
+            h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
+              api('PUT', 'xp/pesos', { materia: pm.value, sugestao: ps.value, acesso: pa.value }).then(function () { telaXp(); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+            } }, 'Salvar pesos'))]));
+      }
+    }).catch(function (e) { aviso(msg, e.message, 'erro'); corpo.append(msg); });
+  }
+
   // ---------- TCC: emissor de documentos (Coordenador e Professor)
   function telaTcc() {
     var corpo = h('div'); casca('tcc', 'TCC: emissor de documentos', corpo);
@@ -1266,6 +1290,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
+    if (r[0] === 'xp' && (autorRole() || tem('Coordenador') || tem('Vice-coordenador'))) return telaXp();
     if (r[0] === 'tcc' && pode('Professor')) return telaTcc();
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
