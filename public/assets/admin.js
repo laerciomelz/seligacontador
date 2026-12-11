@@ -123,14 +123,13 @@
     } }, '◐');
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
-      link('', 'Dashboard'),
+      link('', 'Início'),
       h('div', { class: 'grupo' }, 'Minha conta'),
       link('perfil', 'Meu perfil', true),
       (area('noticias') || area('paginas') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
       (area('noticias') || area('escrever')) ? link('noticias', 'Notícias', true) : null,
       area('revisao') ? link('revisao', 'Revisão', true) : null,
       area('paginas') ? link('paginas', 'Páginas Dinâmicas', true) : null,
-      tem('Coordenador') ? link('xp', 'Ranking de XP', false) : null,
       podeTcc() ? h('div', { class: 'grupo' }, 'TCC') : null,
       podeTcc() ? link('tcc', soAluno() ? 'Meus documentos' : 'Documentos e bancas', true) : null,
       tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
@@ -388,7 +387,7 @@
   function telaDashboard() {
     var corpo = h('div');
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
-    casca('', 'Dashboard', corpo, periodo);
+    casca('', 'Início', corpo, periodo);
     function carregar() {
       api('GET', 'dashboard?dias=' + periodo.value).then(function (d) {
         var c = function (t, n, s) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, s || '')]); };
@@ -402,6 +401,7 @@
             h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.noticia_id ? String(r.noticia_id) : r.caminho), h('td', {}, r.titulo || (function () { try { return decodeURIComponent(r.caminho); } catch (e) { return r.caminho; } })()), h('td', {}, r.autoria || '—'), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Ainda não há visualizações.'))),
           ])])
         );
+        if (tem('Coordenador')) corpo.appendChild(caixaXp());
         if (tem('Coordenador')) Promise.all([api('GET', 'creditos'), api('GET', 'configuracoes/creditos')]).then(function (res) {
           var rows = res[0], cfg = res[1];
           var meta = function (r) { return celulaMeta(r, cfg); };
@@ -1076,8 +1076,9 @@
       } }, 'Salvar pesos')), msgX]);
   }
 
-  function telaXp() {
-    var corpo = h('div'); casca('xp', 'Índice XP', corpo);
+  // ranking de XP (só Coordenador), exibido no Início
+  function caixaXp() {
+    var corpo = h('div', { class: 'caixa' }, h('h2', {}, 'Ranking de XP'));
     var msg = h('div', { class: 'oculto' });
     api('GET', 'xp').then(function (r) {
       var cartao = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'v' }, String(v)), sub ? h('div', { class: 'dica' }, sub) : null]); };
@@ -1086,11 +1087,12 @@
       if (r.eu) corpo.append(h('div', { class: 'cartoes' }, [cartao('Seu XP', r.eu.xp, r.posicao + 'º entre ' + r.total), cartao('Matérias publicadas', r.eu.materias), cartao('Sugestões aceitas', r.eu.sugestoes), cartao('Dias com acesso', r.eu.acessos)]));
       else corpo.append(h('p', { class: 'dica' }, 'Seu perfil não participa do ranking de XP.'));
       if (r.ranking) {
-        corpo.append(h('h2', {}, 'Ranking'), h('table', {}, [
+        corpo.append(h('table', {}, [
           h('thead', {}, h('tr', {}, ['#', 'Nome', 'Perfis', 'Matérias', 'Sugestões', 'Dias de acesso', 'XP'].map(function (x) { return h('th', {}, x); }))),
           h('tbody', {}, r.ranking.map(function (x, i) { return h('tr', {}, [h('td', {}, i + 1), h('td', {}, x.nome), h('td', {}, x.perfis.join(', ')), h('td', {}, x.materias), h('td', {}, x.sugestoes), h('td', {}, x.acessos), h('td', {}, h('b', {}, x.xp))]); }))]));
       }
     }).catch(function (e) { aviso(msg, e.message, 'erro'); corpo.append(msg); });
+    return corpo;
   }
 
   // ---------- TCC: emissor de documentos (Coordenador e Professor)
@@ -1592,7 +1594,7 @@
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
-    if (r[0] === 'xp' && tem('Coordenador')) return telaXp();
+    if (r[0] === 'xp') return irPara('#/');
     if (r[0] === 'xp' || (r[0] === 'creditos' && !tem('Coordenador'))) { location.hash = '#/perfil'; return; }
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
