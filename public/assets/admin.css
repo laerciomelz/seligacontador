@@ -187,3 +187,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* a classe .mini das miniaturas de imagem pintava o fundo do botão pequeno com a cor do cartão: texto claro sobre fundo claro (tema claro) e escuro sobre escuro (tema escuro) */
 .btn.mini:not(.sec):not(.perigo){background:var(--pri);color:var(--pri-fg);border-color:var(--pri)}
 .btn.mini:disabled,.btn.mini[disabled]{background:var(--card);color:var(--mut);border-color:var(--lin)}
+
+.fluxo{list-style:none;margin:8px 0;padding:0;display:flex;gap:30px;flex-wrap:wrap;align-items:stretch}
+.fl-etapa{position:relative;flex:1 1 170px;min-width:160px;display:flex;flex-direction:column;gap:3px;background:var(--bg);border:1px solid var(--lin);border-top:4px solid var(--acc);border-radius:10px;padding:10px 12px}
+.fl-etapa:not(:last-child)::after{content:"\2192";position:absolute;right:-24px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--pri);font-weight:700}
+.fl-etapa.fl-fim{border-top-color:var(--pri)}
+.fl-n{width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-fg);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+.fl-fim .fl-n{background:var(--pri);color:var(--pri-fg)}
+.fl-quem{color:var(--mut);font-size:.78rem;font-weight:600}
+.fl-txt{font-size:.85rem}
+@media(max-width:700px){.fluxo{flex-direction:column}.fl-etapa:not(:last-child)::after{content:"\2193";right:50%;top:auto;bottom:-27px;transform:translateX(50%)}}

@@ -467,6 +467,18 @@
     return caixa;
   }
 
+  // quadro do caminho de uma matéria até o site (tela de revisão)
+  function fluxoRevisao() {
+    var etapa = function (n, titulo, quem, texto, cls) { return h('li', { class: 'fl-etapa ' + (cls || '') }, [h('span', { class: 'fl-n' }, n), h('b', {}, titulo), h('span', { class: 'fl-quem' }, quem), h('span', { class: 'fl-txt' }, texto)]); };
+    return h('div', { class: 'caixa fl-caixa' }, [h('h3', {}, 'Caminho de uma matéria até o site'),
+      h('ol', { class: 'fluxo' }, [
+        etapa('1', 'Rascunho', 'Autor (Creditante)', 'Escreve, declara o uso de IA e envia para revisão.'),
+        etapa('2', 'Em revisão', 'Líder', 'Lê e aprova, ou devolve ao autor com observações.'),
+        etapa('3', 'Aprovada', 'Líder', 'Fica aguardando a publicação.'),
+        etapa('4', 'Publicada', 'Coordenador', 'Publica no site e o crédito do autor é lançado.', 'fl-fim')]),
+      h('p', { class: 'dica' }, 'Devolvida: volta ao autor como rascunho, com a observação do revisor, e o ciclo recomeça. O Coordenador também pode publicar uma matéria ainda em revisão, sem esperar a aprovação.')]);
+  }
+
   function telaDashboard() {
     var corpo = h('div');
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
@@ -2061,7 +2073,7 @@
     if (r[0] === 'revisao' && area('revisao')) {
       if (id) return telaNoticia(id, 'revisao');
       var coordenador = tem('Coordenador');
-      return telaLista({ rota: 'revisao', api: coordenador ? 'noticias?status=enviada,aprovada' : 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', lote: coordenador ? { api: 'noticias/publicar-lote' } : null,
+      return telaLista({ rota: 'revisao', topo: function () { return fluxoRevisao(); }, api: coordenador ? 'noticias?status=enviada,aprovada' : 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', lote: coordenador ? { api: 'noticias/publicar-lote' } : null,
         extras: coordenador ? function (x, recarregar, msg) {
           return h('button', { class: 'btn mini', title: 'Publicar esta matéria agora', onclick: function () {
             if (!confirm('Publicar "' + x.titulo + '" agora?')) return;
