@@ -127,3 +127,26 @@ textarea.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8re
 
 .perfil-topo{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}.perfil-topo .caixa{flex:0 0 auto;max-width:340px}.perfil-id{flex:1 1 220px;min-width:200px}.perfil-id h2{margin:8px 0 4px}
 .perfil-id{flex:1 1 420px}.perfil-bio{white-space:pre-wrap;margin:8px 0 14px}
+
+.org{overflow-x:auto;padding:8px 0 20px}
+.org ul{display:flex;justify-content:center;padding:20px 0 0;margin:0;list-style:none;position:relative}
+.org>ul{padding-top:0;width:max-content;min-width:100%}
+.org li{position:relative;display:flex;flex-direction:column;align-items:center;padding:20px 8px 0}
+.org>ul>li{padding-top:0}
+.org ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:1px solid var(--lin);height:20px}
+.org ul ul>li::before,.org ul ul>li::after{content:'';position:absolute;top:0;right:50%;border-top:1px solid var(--lin);width:50%;height:20px}
+.org ul ul>li::after{right:auto;left:50%;border-left:1px solid var(--lin)}
+.org ul ul>li:only-child::before,.org ul ul>li:only-child::after{display:none}
+.org ul ul>li:only-child{padding-top:20px}
+.org ul ul>li:first-child::before,.org ul ul>li:last-child::after{border:0 none}
+.org ul ul>li:last-child::before{border-right:1px solid var(--lin);border-radius:0 5px 0 0}
+.org ul ul>li:first-child::after{border-radius:5px 0 0 0}
+.org-no{display:flex;flex-direction:column;align-items:stretch;width:190px}
+.org-cx{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:8px 10px;background:var(--card);border:1px solid var(--lin);border-radius:8px;color:inherit;font:inherit;cursor:pointer}
+.org-cx b{font-size:.9em}.org-cx i{font-size:.85em;color:var(--mut)}.org-cx span{font-size:.85em}
+.org-cx:hover,.membro:hover{border-color:var(--pri)}
+.org .equipe{display:flex;flex-direction:column;border:1px solid var(--lin);border-top:0;border-radius:0 0 8px 8px}
+.membro{background:transparent;border:0;border-bottom:1px dotted var(--lin);color:inherit;font:inherit;font-size:.82em;padding:4px 8px;text-align:center;cursor:pointer}
+.membro:last-child{border-bottom:0}
+.inativo{opacity:.55;text-decoration:line-through}
+.equipe.solta{flex-direction:row;flex-wrap:wrap;gap:6px}.equipe.solta .membro{border:1px solid var(--lin);border-radius:6px}

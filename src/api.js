@@ -218,7 +218,7 @@ export async function api(request, env, url, q) {
     if (!alvo) return json({ erro: 'Não encontrado' }, 404);
     const uu = alvo; // usuário cujo perfil é montado (o próprio, ou outro quando o Coordenador abre a edição)
     try { await sincronizarFotos(env, q, uu.id); } catch (e) { /* Drive fora do ar: mostra a foto já guardada */ }
-    const [p] = await q(`select u.id, u.nome, u.email, u.perfis, u.bio, u.foto_drive_id, u.meta_materias, u.ativo, u.lider_id, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome from usuarios u where u.id = $1`, [uu.id]);
+    const [p] = await q(`select u.id, u.nome, u.email, u.perfis, u.bio, u.foto_drive_id, u.meta_materias, u.ativo, u.lider_id, u.funcao, u.tema, u.ordem_org, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome from usuarios u where u.id = $1`, [uu.id]);
     const materias = await q(`select n.id, n.titulo, n.status, n.publicada_em, n.obs_revisao, coalesce(a.soma, 0)::int soma, coalesce(a.votos, 0)::int votos
       from noticias n join usuarios u on u.id = $1
       left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id
@@ -635,6 +635,13 @@ export async function api(request, env, url, q) {
     }
   }
 
+  // ---------- organograma (só Coordenador): quem lidera quem, com função e tema; professores sem função ficam de fora
+  if (m[0] === 'organograma' && metodo === 'GET') {
+    const x = exige(); if (x) return x;
+    return json(await q(`select id, nome, perfis, ativo, lider_id, funcao, tema, ordem_org, foto_drive_id from usuarios
+      where funcao is not null or perfis <> array['Professor']::text[] order by coalesce(ordem_org, 999), nome`));
+  }
+
   // ---------- usuários (só Coordenador)
   // ---------- autores disponíveis para a autoria (creditantes e líderes ativos)
   if (m[0] === 'autores' && metodo === 'GET') {
@@ -683,7 +690,7 @@ export async function api(request, env, url, q) {
       (select max(a.fim) from acessos a where a.usuario_id = u.id) as ultima_atividade
       from usuarios u order by u.id`));
     if (metodo === 'GET' && id) {
-      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias, lider_id, bio, foto_drive_id from usuarios where id = $1', [id]);
+      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias, lider_id, bio, foto_drive_id, funcao, tema, ordem_org from usuarios where id = $1', [id]);
       return r ? json(r) : json({ erro: 'Não encontrado' }, 404);
     }
     if (metodo === 'POST' && id && m[2] === 'ativo') {
@@ -708,19 +715,22 @@ export async function api(request, env, url, q) {
         if (!Number.isInteger(liderId) || liderId === id) return json({ erro: 'Líder inválido.' }, 400);
         if (!(await q(`select 1 from usuarios where id = $1 and ('Líder' = any(perfis) or 'Coordenador' = any(perfis))`, [liderId])).length) return json({ erro: 'O líder escolhido precisa ter o perfil Líder ou Coordenador.' }, 400);
       }
+      const funcao = t(b.funcao, 80) || null, tema = t(b.tema, 120) || null;
+      const ordem = b.ordem_org === '' || b.ordem_org == null ? null : Math.round(Number(b.ordem_org));
+      if (ordem !== null && !(ordem >= 0 && ordem <= 999)) return json({ erro: 'A ordem no organograma deve ser um número entre 0 e 999.' }, 400);
       if (!nome || !emailOk(email)) return json({ erro: 'Informe nome e e-mail válido.' }, 400);
       if (metodo === 'POST' && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
       if (metodo === 'PUT' && senha && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
       return comUnico(async () => {
         if (metodo === 'POST') {
-          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo, meta_materias, lider_id) values ($1,$2,$3,$4,$5,$6,$7) returning id', [nome, email, await hashSenha(senha), perfis, ativo, mm, liderId]);
+          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo, meta_materias, lider_id, funcao, tema, ordem_org) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id', [nome, email, await hashSenha(senha), perfis, ativo, mm, liderId, funcao, tema, ordem]);
           return json(r, 201);
         }
         const temCoord = perfis.includes('Coordenador') || perfis.includes('Vice-coordenador');
         if (id === u.id && (!ativo || !temCoord)) return json({ erro: 'Você não pode remover seu próprio acesso de Coordenador nem se desativar.' }, 400);
         const [alvo] = await q('select perfis from usuarios where id = $1', [id]);
         if (alvo && alvo.perfis.includes('Coordenador') && (!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
-        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6, lider_id=$7 where id=$1 returning id', [id, nome, email, perfis, ativo, mm, liderId]);
+        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6, lider_id=$7, funcao=$8, tema=$9, ordem_org=$10 where id=$1 returning id', [id, nome, email, perfis, ativo, mm, liderId, funcao, tema, ordem]);
         if (!r.length) return json({ erro: 'Não encontrado' }, 404);
         if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
         if (senha || !ativo) await q('delete from sessoes where usuario_id = $1', [id]);

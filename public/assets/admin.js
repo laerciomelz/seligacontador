@@ -136,6 +136,7 @@
       tem('Coordenador') ? h('div', { class: 'grupo' }, 'Configurações') : null,
       tem('Coordenador') ? link('creditos', 'Créditos', true) : null,
       tem('Coordenador') ? link('usuarios', 'Usuários', true) : null,
+      tem('Coordenador') ? link('organograma', 'Organograma', true) : null,
       tem('Coordenador') ? link('configuracoes', 'Configurações', true) : null,
       tem('Coordenador') ? link('evoluir', 'Evoluir', true) : null,
     ]);
@@ -1465,6 +1466,9 @@
     var lider = h('select', {}, [h('option', { value: '' }, 'Sem líder (revisa o Coordenador)')]);
     var meta = h('input', { type: 'number', min: 0, max: 1000, step: 1, placeholder: 'Sem meta individual', value: u.meta_materias == null ? '' : u.meta_materias });
     var perfis = PERFIS.map(function (p) { return { p: p, i: h('input', { type: 'checkbox', checked: (u.perfis || []).indexOf(p) >= 0 }) }; });
+    var funcao = h('input', { type: 'text', maxlength: 80, placeholder: 'Ex.: Líder 1, Assessoria Contábil', value: u.funcao || '' });
+    var tema = h('input', { type: 'text', maxlength: 120, placeholder: 'Ex.: Radar da Reforma Tributária', value: u.tema || '' });
+    var ordem = h('input', { type: 'number', min: 0, max: 999, step: 1, placeholder: 'Em branco: por nome', value: u.ordem_org == null ? '' : u.ordem_org });
     var msg = h('div', { class: 'oculto' });
     var bio = h('textarea', { rows: 5, maxlength: 800, placeholder: 'Minibiografia exibida na página de autor do site' }); bio.value = u.bio || '';
     api('GET', 'usuarios').then(function (todos) {
@@ -1472,7 +1476,7 @@
       lider.value = u.lider_id == null ? '' : String(u.lider_id);
     }).catch(function () {});
     function salvar() {
-      var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, lider_id: lider.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
+      var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, lider_id: lider.value, funcao: funcao.value, tema: tema.value, ordem_org: ordem.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
       api(id ? 'PUT' : 'POST', 'usuarios' + (id ? '/' + id : ''), corpo)
         .then(function () { return id ? api('PUT', 'usuarios/' + id + '/bio', { bio: bio.value }) : null; })
         .then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
@@ -1483,6 +1487,9 @@
       h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
       h('p', { class: 'dica' }, 'Coordenador e Vice-coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
       h('label', {}, 'Líder responsável pela revisão das matérias deste usuário'), lider,
+      h('label', {}, 'Função no organograma (só quem tem função aparece como caixa no organograma)'), funcao,
+      h('label', {}, 'Tema da equipe ou da área'), tema,
+      h('label', {}, 'Ordem entre os da mesma linha'), ordem,
       h('label', {}, 'Meta individual (matérias validadas)'), meta,
       h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),
       id ? [h('label', {}, 'Minibiografia (até 800 caracteres)'), bio] : null,
@@ -1493,6 +1500,41 @@
   function telaUsuario(id) {
     if (id) return telaPerfil(id); // edição = a mesma tela do perfil
     casca('usuarios', 'Novo Usuário', caixaAdminUsuario(null, { perfis: ['Imprensa'], ativo: true }));
+  }
+
+  // ---------- organograma: árvore montada pelo líder de cada usuário (lider_id); quem tem função vira caixa, os demais aparecem na equipe do líder
+  function telaOrganograma() {
+    var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
+    casca('organograma', 'Organograma', corpo);
+    api('GET', 'organograma').then(function (rows) {
+      var porId = {}; rows.forEach(function (x) { porId[x.id] = x; });
+      var no = function (x) { return !!(x && x.funcao); };
+      var filhos = function (x) { return rows.filter(function (y) { return y.lider_id === x.id; }); };
+      var abrir = function (x) { return function () { irPara('#/usuarios/' + x.id); }; };
+      function caixa(x) {
+        var equipe = filhos(x).filter(function (y) { return !no(y); });
+        return h('div', { class: 'org-no' }, [
+          h('button', { type: 'button', class: 'org-cx' + (x.ativo ? '' : ' inativo'), title: 'Abrir o cadastro de ' + x.nome, onclick: abrir(x) }, [
+            h('b', {}, x.funcao), x.tema ? h('i', {}, x.tema) : null, h('span', {}, x.nome)].filter(Boolean)),
+          equipe.length ? h('div', { class: 'equipe' }, equipe.map(function (y) {
+            return h('button', { type: 'button', class: 'membro' + (y.ativo ? '' : ' inativo'), onclick: abrir(y) }, y.nome);
+          })) : null].filter(Boolean));
+      }
+      function arvore(lista) {
+        return h('ul', {}, lista.map(function (x) {
+          var f = filhos(x).filter(no);
+          return h('li', {}, [caixa(x), f.length ? arvore(f) : null].filter(Boolean));
+        }));
+      }
+      var raizes = rows.filter(function (x) { return no(x) && !no(porId[x.lider_id]); });
+      var soltos = rows.filter(function (x) { return !no(x) && x.ativo && !no(porId[x.lider_id]) && x.perfis.join() !== 'Professor'; });
+      corpo.replaceChildren.apply(corpo, [
+        h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro.'),
+        raizes.length ? h('div', { class: 'org' }, arvore(raizes)) : h('p', { class: 'dica' }, 'Nenhum usuário tem função definida ainda. Edite um usuário e preencha "Função no organograma".'),
+        soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('div', { class: 'equipe solta' }, soltos.map(function (y) {
+          return h('button', { type: 'button', class: 'membro', onclick: abrir(y) }, y.nome);
+        }))]) : null].filter(Boolean));
+    }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 
   // ---------- roteamento
@@ -1554,6 +1596,7 @@
     if (r[0] === 'xp' || (r[0] === 'creditos' && !tem('Coordenador'))) { location.hash = '#/perfil'; return; }
     if (soAluno() && !tem('Coordenador') && r[0] !== 'tcc' && r[0] !== 'perfil') { location.hash = '#/tcc'; return; }
     if (r[0] === 'tcc' && podeTcc()) return telaTcc();
+    if (r[0] === 'organograma' && tem('Coordenador')) return telaOrganograma();
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
     if (r[0] === 'creditos' && r[1] === 'configuracao' && tem('Coordenador')) return telaConfigCreditos();
