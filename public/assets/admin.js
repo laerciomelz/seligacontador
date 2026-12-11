@@ -419,7 +419,8 @@
   function telaDashboard() {
     var corpo = h('div');
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
-    casca('', 'Início', corpo, periodo);
+    var ga = h('a', { class: 'btn sec', href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer', title: 'Abrir o Google Analytics em outra aba (entre com a conta do Google que administra o site)' }, '📊 Google Analytics');
+    casca('', 'Início', corpo, h('div', { class: 'linha' }, [ga, periodo]));
     function carregar() {
       api('GET', 'dashboard?dias=' + periodo.value).then(function (d) {
         var c = function (t, n, s) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, s || '')]); };
