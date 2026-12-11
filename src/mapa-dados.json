@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-11T19:55:25.337Z",
+ "gerado_em": "2026-12-11T20:19:04.366Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -869,12 +869,14 @@
     ],
     "meta_materias": [
      "Painel › Créditos",
+     "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil"
     ],
     "lider_id": [
      "Painel › Créditos",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Montagem das páginas",
      "Site › Página do autor",

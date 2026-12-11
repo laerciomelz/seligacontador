@@ -107,8 +107,38 @@ async function lancarCreditos(q, nid) {
     if (a1)
       await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'autor',$4) on conflict do nothing`, [a1.id, n.id, n.titulo, cfg.autor]);
   }
-  if (n.aprovada_por && n.aprovada_por !== n.criado_por && cfg.lider > 0 && eh(n.perfis_lider, ...cfg.perfis_lider))
-    await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1,$2,$3,'lider',$4) on conflict do nothing`, [n.aprovada_por, n.id, n.titulo, cfg.lider]);
+  await recalcularLideranca(q);
+}
+
+// Pontuação da liderança: cada Líder soma 240 h (meta de créditos) quando ele e a equipe aprovam/publicam 100% das metas individuais.
+// pontos = meta_creditos × matérias aprovadas ou publicadas (do líder e dos liderados) ÷ soma das metas individuais (líder + liderados); pode passar de 100%.
+// Fica em um único lançamento 'lider' por Líder (sem matéria), recalculado a cada aprovação, publicação ou consulta de créditos.
+export async function recalcularLideranca(q) {
+  const cfg = await valoresCredito(q);
+  const lideres = cfg.meta_creditos > 0 ? await q(`select id from usuarios where ativo and 'Líder' = any(perfis) and not ('Coordenador' = any(perfis))`) : [];
+  const us = await q(`select id, nome, lider_id, meta_materias from usuarios where ativo`);
+  const sa = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const porNome = new Map(us.map((x) => [sa(x.nome), x.id]));
+  const feitas = new Map();
+  for (const n of await q(`select criado_por, autoria_texto from noticias where status in ('aprovada','publicada')`)) {
+    const autor = String(n.autoria_texto || '').split(';').map(sa).map((x) => porNome.get(x)).find(Boolean) || n.criado_por;
+    if (autor) feitas.set(autor, (feitas.get(autor) || 0) + 1);
+  }
+  const existentes = await q(`select id, usuario_id from creditos where papel = 'lider' and noticia_id is null`);
+  const manter = new Set();
+  for (const l of lideres) {
+    const equipe = us.filter((x) => x.id === l.id || x.lider_id === l.id);
+    const meta = equipe.reduce((t, x) => t + (x.meta_materias == null ? cfg.meta_materias : x.meta_materias), 0);
+    const feito = equipe.reduce((t, x) => t + (feitas.get(x.id) || 0), 0);
+    if (meta <= 0) continue;
+    const pontos = Math.round((cfg.meta_creditos * feito / meta) * 100) / 100;
+    const titulo = `Pontuação da liderança: ${feito} de ${meta} matérias da equipe`;
+    const ex = existentes.find((e) => e.usuario_id === l.id);
+    manter.add(l.id);
+    if (ex) await q(`update creditos set valor = $2, noticia_titulo = $3 where id = $1`, [ex.id, pontos, titulo]);
+    else if (pontos > 0) await q(`insert into creditos (usuario_id, noticia_id, noticia_titulo, papel, valor) values ($1, null, $2, 'lider', $3)`, [l.id, titulo, pontos]);
+  }
+  for (const e of existentes) if (!manter.has(e.usuario_id)) await q(`delete from creditos where id = $1`, [e.id]);
 }
 
 async function haOutroCoordenador(q, exceto) {
@@ -528,6 +558,7 @@ export async function api(request, env, url, q) {
       if (m[2] === 'aprovar') {
         if (n.status !== 'enviada') return json({ erro: 'Só matérias enviadas para revisão podem ser aprovadas.' }, 400);
         await q(`update noticias set status = 'aprovada', aprovada_por = $2, aprovada_em = now(), obs_revisao = null, atualizado_em = now() where id = $1`, [id, u.id]);
+        await recalcularLideranca(q);
         return json({ ok: true, status: 'aprovada' });
       }
       if (n.status !== 'enviada' && !(coord && n.status === 'aprovada')) return json({ erro: 'Esta matéria não está em revisão.' }, 400);
@@ -604,6 +635,7 @@ export async function api(request, env, url, q) {
 
   // ---------- créditos
   if (m[0] === 'creditos' && metodo === 'GET') {
+    await recalcularLideranca(q);
     if (m[1] === 'meu') {
       const extrato = await q('select id, noticia_id, noticia_titulo, papel, valor::float8 valor, criado_em from creditos where usuario_id = $1 order by criado_em desc limit 500', [u.id]);
       const [pr] = await q(`select u.meta_materias, (select count(*)::int from noticias n where ${DOS_AUTORES} and n.status in ('aprovada','publicada')) validadas from usuarios u where u.id = $1`, [u.id]);

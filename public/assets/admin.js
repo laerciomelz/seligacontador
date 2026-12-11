@@ -1606,7 +1606,8 @@
       corpo.replaceChildren(
         h('p', {}, h('a', { href: '#/creditos' }, '‹ Voltar aos créditos')),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Valor por papel (créditos por matéria publicada)'),
-          h('label', {}, 'Autor da matéria'), vA, h('label', {}, 'Líder que aprovou a matéria'), vL]),
+          h('label', {}, 'Autor da matéria'), vA,
+          h('p', { class: 'dica' }, 'Líder: a pontuação é proporcional ao desempenho da equipe. Ele soma a meta de créditos (abaixo) quando o líder e os liderados têm aprovadas ou publicadas 100% das metas individuais, e pode passar disso.')]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Quem recebe créditos'),
           h('label', {}, 'Como autor, recebem os perfis:'), h('div', {}, ca),
           h('label', {}, 'Como aprovador, recebem os perfis:'), h('div', {}, cl)]),
