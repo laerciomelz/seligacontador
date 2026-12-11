@@ -3,10 +3,9 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
-import { extrairMateria, urlSitesOk, normTitulo } from './importar.js';
 import { APPS_SCRIPT } from './appsscript.js';
 import { sincronizarFotos, pastaImagens } from './fotos.js';
-import { listarImagens, enviarFoto, driveConfigurado } from './drive.js';
+import { listarImagens, enviarFoto, driveConfigurado, enviarEmail } from './drive.js';
 
 export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor'];
 
@@ -96,6 +95,38 @@ export async function api(request, env, url, q) {
       const [u] = await q(`insert into usuarios (nome, email, senha_hash, perfis) values ($1,$2,$3,$4) returning id`, [nome, email, await hashSenha(senha), ['Coordenador', 'Imprensa', 'Publicações']]);
       return json({ ok: true }, 201, { 'set-cookie': cookieSessao(await criarSessao(q, u.id)) });
     }
+  }
+
+  // ---------- esqueci minha senha: link por e-mail (vale 1 hora, uso único)
+  if (m[0] === 'esqueci' && metodo === 'POST') {
+    const email = t((await corpo()).email, 200).toLowerCase();
+    const resposta = json({ ok: true, mensagem: 'Se o e-mail estiver cadastrado, enviamos um link para criar uma nova senha. Ele vale por 1 hora.' });
+    if (!emailOk(email)) return resposta;
+    const [usr] = await q('select id, nome, email from usuarios where lower(email) = $1 and ativo', [email]);
+    if (!usr) return resposta;
+    const [{ n }] = await q(`select count(*)::int n from redefinicoes where usuario_id = $1 and criado_em > now() - interval '1 hour'`, [usr.id]);
+    if (n >= 3) return resposta;
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const token = [...bytes].map((x) => x.toString(16).padStart(2, '0')).join('');
+    await q(`delete from redefinicoes where expira_em < now() - interval '1 day'`);
+    await q(`insert into redefinicoes (usuario_id, token_hash, expira_em) values ($1, $2, now() + interval '1 hour')`, [usr.id, await sha256hex(token)]);
+    try {
+      await enviarEmail(env, usr.email, 'Se Liga Contador: criar nova senha',
+        `Olá, ${usr.nome.split(' ')[0]}.\n\nPara criar uma nova senha, abra o link abaixo (vale por 1 hora e só pode ser usado uma vez):\n\n${url.origin}/admin/#/redefinir/${token}\n\nSe você não pediu isso, ignore esta mensagem; sua senha continua a mesma.\n\nSe Liga Contador`);
+    } catch (e) { console.error('envio de e-mail falhou', e && e.message); }
+    return resposta;
+  }
+  if (m[0] === 'redefinir' && metodo === 'POST') {
+    const b = await corpo();
+    const token = String(b.token || ''), senha = String(b.senha || '');
+    if (!/^[0-9a-f]{64}$/.test(token)) return json({ erro: 'Link inválido.' }, 400);
+    if (senha.length < 10) return json({ erro: 'A nova senha precisa ter 10 caracteres ou mais.' }, 400);
+    const [r] = await q(`update redefinicoes set usado_em = now() where token_hash = $1 and usado_em is null and expira_em > now() returning usuario_id`, [await sha256hex(token)]);
+    if (!r) return json({ erro: 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".' }, 400);
+    await q('update usuarios set senha_hash = $2 where id = $1 and ativo', [r.usuario_id, await hashSenha(senha)]);
+    await q('delete from sessoes where usuario_id = $1', [r.usuario_id]);
+    await q('delete from login_falhas where lower(email) = (select lower(email) from usuarios where id = $1)', [r.usuario_id]);
+    return json({ ok: true });
   }
 
   if (m[0] === 'login' && metodo === 'POST') {
@@ -322,40 +353,6 @@ export async function api(request, env, url, q) {
       await lancarCreditos(q, nid);
       return { id: nid, ok: true };
     };
-    // importar matéria de uma página do Google Sites (site antigo), como rascunho; uma por chamada
-    if (metodo === 'POST' && m[1] === 'importar') {
-      if (!coord) return json({ erro: 'Só o Coordenador importa matérias.' }, 403);
-      const b = await corpo();
-      const link = t(b.url, 600);
-      if (!urlSitesOk(link)) return json({ erro: 'Use o endereço de uma página do Google Sites (sites.google.com/view/...).' }, 400);
-      let html;
-      try {
-        const r = await fetch(link, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SeLigaContador/1.0)', 'accept-language': 'pt-BR' }, redirect: 'follow' });
-        if (!r.ok) return json({ erro: `A página respondeu ${r.status}.` }, 400);
-        html = await r.text();
-      } catch (e) { return json({ erro: 'Não consegui abrir a página: ' + e.message }, 400); }
-      const x = extrairMateria(html);
-      if (!x.titulo || !x.blocos.length) return json({ erro: 'Não encontrei título e texto nessa página.' }, 400);
-      const chave = normTitulo(x.titulo);
-      const mesmos = await q('select id, titulo, jsonb_array_length(blocos) nb from noticias');
-      const ja = mesmos.find((n) => normTitulo(n.titulo) === chave);
-      if (ja && ja.nb > 0) return json({ ok: false, pulada: true, id: ja.id, titulo: x.titulo, motivo: 'Já existe com conteúdo.' });
-      if (ja) {
-        await q(`update noticias set blocos = $2::jsonb, autoria_texto = coalesce(nullif(autoria_texto,''), $3), atualizado_em = now() where id = $1`, [ja.id, JSON.stringify(x.blocos), x.autor || null]);
-        return json({ ok: true, id: ja.id, titulo: x.titulo, acao: 'preenchida', caracteres: x.caracteres });
-      }
-      let cat = t(b.categoria, 60) || x.categoria.slice(0, 60) || null;
-      if (cat) await q('insert into categorias (nome) values ($1) on conflict do nothing', [cat]);
-      const us = await q('select id, nome from usuarios where ativo');
-      const dono = us.find((r) => normTitulo(r.nome) === normTitulo(x.autor));
-      return comUnico(async () => {
-        const slug = await slugLivre(q, 'noticias', slugify(x.titulo));
-        const [r] = await q(
-          `insert into noticias (slug, titulo, categoria, autoria_texto, status, blocos, criado_por) values ($1,$2,$3,$4,'rascunho',$5::jsonb,$6) returning id`,
-          [slug, x.titulo.slice(0, 200), cat, x.autor || null, JSON.stringify(x.blocos), dono ? dono.id : u.id]);
-        return json({ ok: true, id: r.id, titulo: x.titulo, acao: 'criada', caracteres: x.caracteres, autor: x.autor, sem_cadastro: !dono });
-      });
-    }
     if (metodo === 'POST' && m[1] === 'publicar-lote') {
       if (!coord) return json({ erro: 'Só o Coordenador publica matérias.' }, 403);
       const ids = [...new Set(((await corpo()).ids || []).map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 200);
@@ -626,14 +623,6 @@ export async function api(request, env, url, q) {
       if (!r.length) return json({ erro: 'Não encontrado' }, 404);
       if (!ativo) await q('delete from sessoes where usuario_id = $1', [id]);
       return json(r[0]);
-    }
-    // define a senha inicial dos usuários importados sem senha (senha_hash começa com '!')
-    if (metodo === 'POST' && m[1] === 'senha-inicial') {
-      if (!coord) return json({ erro: 'Só o Coordenador define senhas.' }, 403);
-      const senha = String((await corpo()).senha || '');
-      if (senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
-      const r = await q(`update usuarios set senha_hash = $1 where senha_hash like '!%' returning id`, [await hashSenha(senha)]);
-      return json({ ok: true, definidas: r.length });
     }
     if ((metodo === 'POST' && !m[1]) || (metodo === 'PUT' && id)) {
       const b = await corpo();

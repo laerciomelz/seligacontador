@@ -108,3 +108,11 @@ export async function listarFotos(env, pasta) {
   return listarImagens(env, pasta);
 }
 export const appsConfigurado = modoApps;
+
+// E-mail simples pelo Apps Script (MailApp), usado na redefinição de senha.
+export async function enviarEmail(env, para, assunto, texto) {
+  if (!modoApps(env)) throw new Error('Apps Script não configurado');
+  const r = await fetch(env.GDRIVE_APPS_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: env.GDRIVE_APPS_TOKEN, acao: 'email', para, assunto, texto }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.erro) throw new Error(j.erro || 'falha ao enviar');
+}
