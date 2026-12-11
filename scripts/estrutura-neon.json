@@ -1,20 +1,180 @@
 {
-  "acessos": ["id","usuario_id","inicio","fim","ultima_pagina"],
-  "avaliacoes": ["id","noticia_id","visitante","nota","criado_em","atualizado_em"],
-  "categorias": ["id","nome"],
-  "configuracoes": ["chave","valor"],
-  "creditos": ["id","usuario_id","noticia_id","noticia_titulo","papel","valor","criado_em","sugestao_id"],
-  "login_falhas": ["id","email","ip","em"],
-  "melhorias": ["id","titulo","descricao","sugestao_id","criado_em"],
-  "noticias": ["id","slug","titulo","subtitulo","palavras_chave","categoria","autoria_texto","autoria_fotos","destaque","status","publicada_em","blocos","imagem_drive_id","imagem_legenda","criado_por","criado_em","atualizado_em","aprovada_por","aprovada_em","obs_revisao","enviada_em","imagens_seq"],
-  "paginas": ["id","slug","titulo","blocos","status","criado_por","criado_em","atualizado_em"],
-  "redefinicoes": ["id","usuario_id","token_hash","criado_em","expira_em","usado_em"],
-  "sessoes": ["token_hash","usuario_id","criada_em","expira_em","real_usuario_id"],
-  "sugestoes": ["id","usuario_id","usuario_nome","pagina","texto","status","resposta","criado_em","atualizado_em"],
-  "tcc_documentos": ["id","trabalho_id","modelo_id","aluno","tipo","usuario_id","criado_em"],
-  "tcc_modelos": ["id","nome","tipo","fase","html"],
-  "tcc_parametros": ["chave","valor","descricao"],
-  "tcc_trabalhos": ["id","fase","status","matricula","aluno","orientador","membro1","membro2","coorientador","titulo","inicio","sem_qualificacao","sem_defesa","data_qualificacao","data_banca","horario","sala","criado_em","ref","etapa","situacao","sem_tcc1","sem_tcc2","email_aluno","fim"],
-  "usuarios": ["id","nome","email","senha_hash","perfis","ativo","criado_em","ultimo_acesso","meta_materias","lider_id","bio","foto_drive_id","funcao","tema","ordem_org","trocar_senha"],
-  "visualizacoes": ["id","caminho","em"]
+ "acessos": [
+  "id",
+  "usuario_id",
+  "inicio",
+  "fim",
+  "ultima_pagina"
+ ],
+ "avaliacoes": [
+  "id",
+  "noticia_id",
+  "visitante",
+  "nota",
+  "criado_em",
+  "atualizado_em"
+ ],
+ "categorias": [
+  "id",
+  "nome"
+ ],
+ "configuracoes": [
+  "chave",
+  "valor"
+ ],
+ "creditos": [
+  "id",
+  "usuario_id",
+  "noticia_id",
+  "noticia_titulo",
+  "papel",
+  "valor",
+  "criado_em",
+  "sugestao_id"
+ ],
+ "login_falhas": [
+  "id",
+  "email",
+  "ip",
+  "em"
+ ],
+ "melhorias": [
+  "id",
+  "titulo",
+  "descricao",
+  "sugestao_id",
+  "criado_em"
+ ],
+ "noticias": [
+  "id",
+  "slug",
+  "titulo",
+  "subtitulo",
+  "palavras_chave",
+  "categoria",
+  "autoria_texto",
+  "autoria_fotos",
+  "destaque",
+  "status",
+  "publicada_em",
+  "blocos",
+  "imagem_drive_id",
+  "imagem_legenda",
+  "criado_por",
+  "criado_em",
+  "atualizado_em",
+  "aprovada_por",
+  "aprovada_em",
+  "obs_revisao",
+  "enviada_em",
+  "imagens_seq",
+  "uso_ia"
+ ],
+ "paginas": [
+  "id",
+  "slug",
+  "titulo",
+  "blocos",
+  "status",
+  "criado_por",
+  "criado_em",
+  "atualizado_em"
+ ],
+ "redefinicoes": [
+  "id",
+  "usuario_id",
+  "token_hash",
+  "criado_em",
+  "expira_em",
+  "usado_em"
+ ],
+ "sessoes": [
+  "token_hash",
+  "usuario_id",
+  "criada_em",
+  "expira_em",
+  "real_usuario_id"
+ ],
+ "sugestoes": [
+  "id",
+  "usuario_id",
+  "usuario_nome",
+  "pagina",
+  "texto",
+  "status",
+  "resposta",
+  "criado_em",
+  "atualizado_em"
+ ],
+ "tcc_documentos": [
+  "id",
+  "trabalho_id",
+  "modelo_id",
+  "aluno",
+  "tipo",
+  "usuario_id",
+  "criado_em"
+ ],
+ "tcc_modelos": [
+  "id",
+  "nome",
+  "tipo",
+  "fase",
+  "html"
+ ],
+ "tcc_parametros": [
+  "chave",
+  "valor",
+  "descricao"
+ ],
+ "tcc_trabalhos": [
+  "id",
+  "fase",
+  "status",
+  "matricula",
+  "aluno",
+  "orientador",
+  "membro1",
+  "membro2",
+  "coorientador",
+  "titulo",
+  "inicio",
+  "sem_qualificacao",
+  "sem_defesa",
+  "data_qualificacao",
+  "data_banca",
+  "horario",
+  "sala",
+  "criado_em",
+  "ref",
+  "etapa",
+  "situacao",
+  "sem_tcc1",
+  "sem_tcc2",
+  "email_aluno",
+  "fim"
+ ],
+ "usuarios": [
+  "id",
+  "nome",
+  "email",
+  "senha_hash",
+  "perfis",
+  "ativo",
+  "criado_em",
+  "ultimo_acesso",
+  "meta_materias",
+  "lider_id",
+  "bio",
+  "foto_drive_id",
+  "funcao",
+  "tema",
+  "ordem_org",
+  "trocar_senha"
+ ],
+ "visualizacoes": [
+  "id",
+  "caminho",
+  "em"
+ ]
 }

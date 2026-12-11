@@ -235,3 +235,6 @@ figure .fonte a{overflow-wrap:anywhere}
 
 .org .membro a,.org-cx a{color:inherit;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:3px}
 .org .membro a:hover,.org-cx a:hover{color:var(--pri)}
+
+.decl-ia{margin:28px 0 0;padding:12px 16px;border:1px dashed var(--lin);border-left:4px solid var(--acc);border-radius:8px;background:var(--card);font-size:.9rem;color:var(--mut)}
+.decl-ia b{color:var(--fg)}.decl-ia p{margin:4px 0 0}

@@ -3,6 +3,7 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
+import { ITENS_IA, limparUsoIA, declarou } from './ia.js';
 import { APPS_SCRIPT } from './appsscript.js';
 import MAPA_DADOS from './mapa-dados.json';
 import { sincronizarFotos, pastaImagens, normNome } from './fotos.js';
@@ -382,6 +383,8 @@ export async function api(request, env, url, q) {
     return json(r);
   }
 
+  if (m[0] === 'ia-opcoes' && metodo === 'GET') return json(ITENS_IA);
+
   // ---------- categorias
   if (m[0] === 'categorias') {
     if (metodo === 'GET') return json(await q('select c.id, c.nome, (select count(*)::int from noticias n where n.categoria = c.nome) as materias from categorias c order by c.nome'));
@@ -541,6 +544,11 @@ export async function api(request, env, url, q) {
           : (b.acao === 'enviar' ? 'enviada' : 'rascunho'),
       };
       if (!d.titulo) return json({ erro: 'Informe o título.' }, 400);
+      d.ia = limparUsoIA(b.uso_ia);
+      if (d.status === 'enviada' && !declarou(d.ia)) {
+        const [g] = metodo === 'PUT' && b.uso_ia === undefined ? await q('select uso_ia from noticias where id = $1', [id]) : [];
+        if (!declarou(g && g.uso_ia)) return json({ erro: 'Preencha a declaração de uso de IA (usei ou não usei) antes de enviar para revisão.' }, 400);
+      }
       d.blocos = await converterTabelas(d.blocos, env, 'tabela');
       if (d.status === 'enviada' && !d.blocos.length) return json({ erro: 'Escreva o conteúdo antes de enviar para revisão.' }, 400);
       if (d.categoria) {
@@ -557,6 +565,7 @@ export async function api(request, env, url, q) {
             `insert into noticias (slug, titulo, subtitulo, palavras_chave, categoria, autoria_texto, autoria_fotos, destaque, status, publicada_em, blocos, imagem_drive_id, imagem_legenda, criado_por)
              values ($1,$2,$3,$4,$5,$6,$7,$8,$9, case when $9 = 'publicada' then coalesce($10::timestamptz, now()) else $10::timestamptz end, $11::jsonb, $12, $13, $14) returning id, slug`,
             [slug, ...comuns, u.id]);
+          if (d.ia) await q('update noticias set uso_ia = $2::jsonb where id = $1', [r.id, JSON.stringify(d.ia)]);
           if (d.status === 'publicada') await lancarCreditos(q, r.id);
           return json(r, 201);
         }
@@ -568,6 +577,7 @@ export async function api(request, env, url, q) {
                blocos=$11::jsonb, imagem_drive_id=$12, imagem_legenda=$13, slug = coalesce($14, slug), atualizado_em = now()
              where id = $1 returning id, slug, publicada_em`,
             [id, ...comuns, novoSlug]);
+          if (d.ia) await q('update noticias set uso_ia = $2::jsonb where id = $1', [id, JSON.stringify(d.ia)]);
           if (d.status === 'publicada' && ex.status !== 'publicada') await lancarCreditos(q, id);
           return json(r);
         }
@@ -576,6 +586,7 @@ export async function api(request, env, url, q) {
              blocos=$9::jsonb, imagem_drive_id=$10, imagem_legenda=$11, obs_revisao = case when $8 = 'enviada' then null else obs_revisao end, atualizado_em = now()
            where id = $1 returning id, slug, status`,
           [id, d.titulo, d.subtitulo, d.palavras, d.categoria, d.texto, d.fotos, d.status, JSON.stringify(d.blocos), capa.id, capa.legenda]);
+        if (d.ia) await q('update noticias set uso_ia = $2::jsonb where id = $1', [id, JSON.stringify(d.ia)]);
         return json(r);
       });
     }

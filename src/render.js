@@ -379,6 +379,7 @@ function blocoAvaliacao(n, aval = {}, aviso = '') {
 <p class="resumo-nota">${resumo}</p>${aviso ? `<p class="aviso-nota" role="status">${esc(aviso)}</p>` : ''}</section>`;
 }
 
+import { textoUsoIA } from './ia.js';
 export function pageNoticia(env, { n, categorias, aval, aviso }) {
   const autoria = [n.autoria_texto ? `Texto: ${esc(n.autoria_texto)}` : '', n.autoria_fotos ? `Fotos: ${esc(n.autoria_fotos)}` : ''].filter(Boolean).join(' · ');
   const ld = {
@@ -396,6 +397,7 @@ ${n.subtitulo ? `<p class="linha-fina">${esc(n.subtitulo)}</p>` : ''}
 <p class="meta">${autoria ? `${autoria} · ` : ''}<time datetime="${esc(new Date(n.publicada_em).toISOString())}">${esc(fmtDate(n.publicada_em))}</time></p>
 </header>
 <div class="texto">${renderBlocos(n.blocos)}</div>
+${textoUsoIA(n.uso_ia) ? `<aside class="decl-ia"><b>Declaração de uso de IA</b><p>${esc(textoUsoIA(n.uso_ia))}</p></aside>` : ''}
 </article>
 ${blocoAvaliacao(n, aval, aviso)}
 ${blocoAviso(env)}`;

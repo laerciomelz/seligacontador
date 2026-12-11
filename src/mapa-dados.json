@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-11T19:13:05.643Z",
+ "gerado_em": "2026-12-11T19:29:44.781Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -254,6 +254,7 @@
     "Site › Página inicial",
     "Site › RSS, sitemap e robots",
     "Site › Seções",
+    "Site › Sobre (organograma)",
     "Site › Todas as páginas (visitas e manutenção)"
    ],
    "colunas": {
@@ -277,6 +278,7 @@
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
      "Site › Seções",
+     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "slug": [
@@ -305,6 +307,7 @@
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
      "Site › Seções",
+     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "subtitulo": [
@@ -342,7 +345,8 @@
      "Site › Montagem das páginas",
      "Site › Página do autor",
      "Site › Página inicial",
-     "Site › RSS, sitemap e robots"
+     "Site › RSS, sitemap e robots",
+     "Site › Sobre (organograma)"
     ],
     "autoria_fotos": [
      "Painel › Notícias, Revisão e editor",
@@ -373,6 +377,7 @@
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
      "Site › Seções",
+     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "publicada_em": [
@@ -388,6 +393,7 @@
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
+     "Site › Sobre (organograma)",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "blocos": [
@@ -444,6 +450,10 @@
     ],
     "imagens_seq": [
      "Painel › Notícias, Revisão e editor"
+    ],
+    "uso_ia": [
+     "Painel › Notícias, Revisão e editor",
+     "Site › Montagem das páginas"
     ]
    }
   },

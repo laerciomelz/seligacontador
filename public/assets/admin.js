@@ -878,6 +878,42 @@
     return h('div', {}, [btn, inp, info]);
   }
 
+  // declaração de uso de IA: "não usei" ou "usei para:" com itens, ferramentas de cada item e um campo livre
+  function caixaIA(opcoes, inicial, somenteLeitura) {
+    var ini = inicial || null, base = {};
+    ((ini && ini.itens) || []).forEach(function (i) { base[i.id] = i; });
+    var nao = h('input', { type: 'radio', name: 'uso-ia' }), sim = h('input', { type: 'radio', name: 'uso-ia' });
+    nao.checked = !!ini && ini.usou === false; sim.checked = !!ini && ini.usou === true;
+    var lista = h('div', { class: 'ia-itens' }), linhas = [];
+    opcoes.forEach(function (o) {
+      var cb = h('input', { type: 'checkbox' }), det = h('div', { class: 'ia-det oculto' });
+      var marcadas = (base[o.id] && base[o.id].ias) || [];
+      var ias = o.ias.map(function (nm) { var c = h('input', { type: 'checkbox' }); c.checked = marcadas.indexOf(nm) >= 0; c.disabled = !!somenteLeitura; return { nome: nm, c: c, el: h('label', { class: 'ia-ferr' }, [c, ' ' + nm]) }; });
+      var outra = h('input', { type: 'text', placeholder: 'Outra ferramenta (qual?)', value: (base[o.id] && base[o.id].outra) || '', maxlength: 80 }); outra.disabled = !!somenteLeitura;
+      det.append.apply(det, ias.map(function (x) { return x.el; }).concat([outra]));
+      cb.checked = !!base[o.id]; cb.disabled = !!somenteLeitura;
+      var mostra = function () { det.className = 'ia-det' + (cb.checked ? '' : ' oculto'); };
+      cb.addEventListener('change', mostra); mostra();
+      linhas.push({ o: o, cb: cb, ias: ias, outra: outra });
+      lista.appendChild(h('div', { class: 'ia-item' }, [h('label', {}, [cb, ' ' + o.rotulo]), det]));
+    });
+    var outro = h('input', { type: 'text', placeholder: 'Outro uso de IA (descreva) — deixe em branco se não houver', value: (ini && ini.outro) || '', maxlength: 300 }); outro.disabled = !!somenteLeitura;
+    var corpoSim = h('div', {}, [h('p', { class: 'dica' }, 'Marque cada uso e, em seguida, as ferramentas usadas nele:'), lista, h('label', {}, 'Outro uso'), outro]);
+    var atualiza = function () { corpoSim.className = sim.checked ? '' : 'oculto'; };
+    nao.disabled = sim.disabled = !!somenteLeitura;
+    nao.addEventListener('change', atualiza); sim.addEventListener('change', atualiza); atualiza();
+    return {
+      el: h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Declaração de uso de IA'),
+        h('p', { class: 'dica' }, 'Obrigatória para enviar a matéria. Esta declaração aparece no fim do texto publicado.'),
+        h('label', { class: 'ia-op' }, [nao, ' Não usei IA neste texto']), h('label', { class: 'ia-op' }, [sim, ' Usei IA para:']), corpoSim]),
+      get: function () {
+        if (!sim.checked && !nao.checked) return undefined;
+        if (nao.checked) return { usou: false, itens: [], outro: '' };
+        return { usou: true, outro: outro.value.trim(), itens: linhas.filter(function (l) { return l.cb.checked; }).map(function (l) { return { id: l.o.id, ias: l.ias.filter(function (x) { return x.c.checked; }).map(function (x) { return x.nome; }), outra: l.outra.value.trim() }; }) };
+      },
+    };
+  }
+
   function telaNoticia(id, voltar) {
     noticiaAtualId = id || null;
     var ehEditor = area('noticias');
@@ -890,6 +926,7 @@
     f.destaque = h('input', { type: 'checkbox' });
     var slug = campoSlug('Atenção! Alterar o link desta notícia afetará o acesso pelo link antigo.');
     var blocos = editorBlocos([]);
+    var declIA = null;
     var msg = h('div', { class: 'oculto' });
     var atual = { slug: '' };
 
@@ -943,6 +980,7 @@
             (id && ehEditor) ? slug.el : null])]),
           h('div', {}, colDir),
         ]),
+        declIA ? declIA.el : null,
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), ro ? null : botaoImportar(f.titulo, function () { return blocos; }), blocos.el]),
       ]);
       var conteudo = h('div', {}, [faixas, corpo, msg]);
@@ -972,6 +1010,9 @@
         autoria_texto: f.autoria_texto.value, autoria_fotos: f.autoria_fotos.value, destaque: f.destaque.checked, publicado: f.publicado.checked,
         publicada_em: f.data.value ? new Date(f.data.value).toISOString() : null, blocos: blocos.get(), acao: enviar ? 'enviar' : undefined,
       };
+      var ia = declIA ? declIA.get() : undefined;
+      if (ia) corpo.uso_ia = ia;
+      if (enviar && declIA && !ia) { aviso(msg, 'Preencha a declaração de uso de IA (usei ou não usei) antes de enviar.', 'erro'); return; }
       if (id && ehEditor && slug.inp.value && slug.inp.value !== atual.slug) corpo.slug = slug.inp.value;
       api(id ? 'PUT' : 'POST', 'noticias' + (id ? '/' + id : ''), corpo).then(function (r) {
         if (janela) janela.location = '/admin-preview/noticia/' + r.id;
@@ -982,8 +1023,9 @@
       }).catch(function (e) { if (janela) janela.close(); aviso(msg, e.message, 'erro'); });
     }
 
-    var carga = id ? api('GET', 'noticias/' + id) : Promise.resolve({ blocos: [{ tipo: 'texto', texto: '' }] });
-    carga.then(function (n) {
+    var carga = Promise.all([id ? api('GET', 'noticias/' + id) : Promise.resolve({ blocos: [{ tipo: 'texto', texto: '' }] }), api('GET', 'ia-opcoes')]);
+    carga.then(function (r) {
+      var n = r[0]; declIA = caixaIA(r[1], n.uso_ia, n.somente_leitura);
       montar(n);
       f.titulo.value = n.titulo || ''; f.subtitulo.value = n.subtitulo || ''; f.palavras_chave.value = n.palavras_chave || '';
       f.autoria_texto.value = n.autoria_texto || (id || ehEditor ? '' : eu.nome); f.autoria_fotos.value = n.autoria_fotos || '';

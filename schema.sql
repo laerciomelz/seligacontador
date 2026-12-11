@@ -56,3 +56,6 @@ alter table usuarios add column if not exists tema text;   -- tema da equipe ou 
 alter table usuarios add column if not exists ordem_org int; -- ordem entre irmãos no organograma
 
 alter table usuarios add column if not exists trocar_senha boolean not null default false; -- senha inicial/definida pelo Coordenador: troca obrigatória no próximo acesso
+
+-- declaração de uso de IA nas matérias
+alter table noticias add column if not exists uso_ia jsonb;
