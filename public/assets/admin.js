@@ -470,10 +470,17 @@
   function fluxoEtapas(rows, aplicar, ativo) {
     var etapas = [['rascunho', 'Rascunho', 'Autor', 'Escreve, declara o uso de IA e envia.'], ['enviada', 'Em revisão', 'Líder', 'Aprova ou devolve ao autor.'],
       ['aprovada', 'Aprovada', 'Líder', 'Aguarda a publicação.'], ['publicada', 'Publicada', 'Coordenador', 'No site; crédito do autor lançado.']];
+    // quantidade por seção dentro de cada etapa (só as seções que têm matérias nela)
+    var porSecao = function (st) {
+      var c = {};
+      rows.forEach(function (x) { if (x.status === st) { var k = x.categoria || 'Sem seção'; c[k] = (c[k] || 0) + 1; } });
+      var nomes = Object.keys(c).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+      return h('ul', { class: 'fl-cats' }, nomes.length ? nomes.map(function (k) { return h('li', {}, [h('span', {}, k), h('b', {}, String(c[k]))]); }) : h('li', { class: 'fl-vazio' }, 'nenhuma'));
+    };
     var itens = etapas.map(function (e, k) {
       var n = rows.filter(function (x) { return x.status === e[0]; }).length, ch = 'etapa:' + e[0];
       return h('li', { class: 'fl-item' }, h('button', { type: 'button', class: 'fl-etapa' + (k === 3 ? ' fl-fim' : '') + (ativo === ch ? ' ativo' : ''), title: 'Clique para filtrar a lista (clique de novo para limpar)', onclick: function () { aplicar(ch, function (x) { return x.status === e[0]; }); } },
-        [h('span', { class: 'fl-n' }, String(k + 1)), h('b', {}, e[1]), h('span', { class: 'fl-qtd' }, String(n)), h('span', { class: 'fl-quem' }, e[2]), h('span', { class: 'fl-txt' }, e[3])]));
+        [h('span', { class: 'fl-n' }, String(k + 1)), h('b', {}, e[1]), h('span', { class: 'fl-qtd' }, String(n)), h('span', { class: 'fl-quem' }, e[2]), h('span', { class: 'fl-txt' }, e[3]), porSecao(e[0])]));
     });
     return h('div', { class: 'caixa fl-caixa' }, [h('h3', {}, 'Caminho da matéria até o site'), h('ol', { class: 'fluxo' }, itens),
       h('p', { class: 'dica' }, 'Devolvida: volta ao autor como rascunho, com a observação do revisor. O Coordenador também pode publicar uma matéria ainda em revisão.')]);

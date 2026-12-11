@@ -202,3 +202,5 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .fl-txt{font-size:.85rem;color:var(--fg)}
 @media(max-width:700px){.fluxo{flex-direction:column}.fl-item:not(:last-child)::after{content:"\2193";right:50%;top:auto;bottom:-27px;transform:translateX(50%)}}
 .barra .sel-filtro{flex:0 0 220px;width:auto}
+.fl-cats{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--lin);font-size:.72rem;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.fl-cats li{display:flex;justify-content:space-between;gap:8px}.fl-cats b{color:var(--fg)}.fl-vazio{font-style:italic}
