@@ -957,6 +957,7 @@
     }
     [busca, nota, decl].forEach(function (i) { i.addEventListener('input', desenhar); });
     [fase, sit].forEach(function (i) { i.addEventListener('change', desenhar); });
+    corpo.append(h('p', {}, [h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://cms.unemat.br/download/documentos/bloco-documento-arquivo/gIoIMolj2q8YSvHTw8n2gkBhYdQCqrTJ5lozd4BV/Diretrizes-e-Procedimentos-Relativos-ao-Trabalho-de-Conclusao-de-Curso-Tcc-Resolucao-0472025-Conepe.pdf' }, 'Resolução 047/2025-CONEPE (TCC na UNEMAT)')]));
     corpo.append(h('p', { class: 'dica' }, 'Escolha o trabalho e o documento. O modelo é preenchido com os dados do cadastro e abre para imprimir ou salvar em PDF. Coordenadores veem todos os trabalhos; professores veem os que orientam ou em que participam da banca.'),
       msg, h('div', { class: 'barra' }, [busca, fase, sit]), h('div', { class: 'barra' }, [nota, decl]), lista);
     Promise.all([api('GET', 'tcc/trabalhos'), api('GET', 'tcc/modelos')]).then(function (r) { dados = r[0]; modelos = r[1]; desenhar(); })
