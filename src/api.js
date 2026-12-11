@@ -638,8 +638,10 @@ export async function api(request, env, url, q) {
   // ---------- organograma (só Coordenador): quem lidera quem, com função e tema; professores sem função ficam de fora
   if (m[0] === 'organograma' && metodo === 'GET') {
     const x = exige(); if (x) return x;
-    return json(await q(`select id, nome, perfis, ativo, lider_id, funcao, tema, ordem_org, foto_drive_id from usuarios
-      where funcao is not null or perfis <> array['Professor']::text[] order by coalesce(ordem_org, 999), nome`));
+    return json(await q(`select u.id, u.nome, u.perfis, u.ativo, u.lider_id, u.funcao, u.tema, u.ordem_org, u.foto_drive_id,
+      coalesce((select array_agg(n.id) from noticias n where n.status = 'publicada' and ${DOS_AUTORES}), '{}') pub,
+      (select count(*)::int from noticias n where n.status in ('rascunho', 'enviada', 'aprovada') and ${DOS_AUTORES}) andamento
+      from usuarios u where u.funcao is not null or u.perfis <> array['Professor']::text[] order by coalesce(u.ordem_org, 999), u.nome`));
   }
 
   // ---------- usuários (só Coordenador)

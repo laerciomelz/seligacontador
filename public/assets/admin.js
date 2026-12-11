@@ -1511,14 +1511,18 @@
       var no = function (x) { return !!(x && x.funcao); };
       var filhos = function (x) { return rows.filter(function (y) { return y.lider_id === x.id; }); };
       var abrir = function (x) { return function () { irPara('#/usuarios/' + x.id); }; };
+      var qtd = function (n) { return n + (n === 1 ? ' matéria publicada' : ' matérias publicadas'); };
       function caixa(x) {
         var equipe = filhos(x).filter(function (y) { return !no(y); });
+        var uniao = {}; (x.pub || []).forEach(function (i) { uniao[i] = 1; }); equipe.forEach(function (y) { (y.pub || []).forEach(function (i) { uniao[i] = 1; }); });
+        var totalEquipe = Object.keys(uniao).length;
         return h('div', { class: 'org-no' }, [
           h('button', { type: 'button', class: 'org-cx' + (x.ativo ? '' : ' inativo'), title: 'Abrir o cadastro de ' + x.nome, onclick: abrir(x) }, [
-            h('b', {}, x.funcao), x.tema ? h('i', {}, x.tema) : null, h('span', {}, x.nome)].filter(Boolean)),
+            h('b', {}, x.funcao), x.tema ? h('i', {}, x.tema) : null, h('span', {}, x.nome),
+            h('em', { class: 'qtd', title: x.andamento ? x.andamento + ' em andamento (rascunho, revisão ou aguardando publicação)' : '' }, qtd((x.pub || []).length))].filter(Boolean)),
           equipe.length ? h('div', { class: 'equipe' }, equipe.map(function (y) {
-            return h('button', { type: 'button', class: 'membro' + (y.ativo ? '' : ' inativo'), onclick: abrir(y) }, y.nome);
-          })) : null].filter(Boolean));
+            return h('button', { type: 'button', class: 'membro' + (y.ativo ? '' : ' inativo'), title: y.andamento ? y.andamento + ' em andamento' : '', onclick: abrir(y) }, [h('span', {}, y.nome), h('em', { class: 'qtd' }, String((y.pub || []).length))]);
+          }).concat([h('div', { class: 'total-equipe' }, 'Equipe: ' + qtd(totalEquipe))])) : null].filter(Boolean));
       }
       function arvore(lista) {
         return h('ul', {}, lista.map(function (x) {
@@ -1530,6 +1534,7 @@
       var raizes = rows.filter(function (x) { return no(x) && !no(porId[x.lider_id]); });
       var soltos = rows.filter(function (x) { return !no(x) && x.ativo && !no(porId[x.lider_id]) && x.perfis.join() !== 'Professor'; });
       corpo.replaceChildren.apply(corpo, [
+        h('p', { class: 'dica' }, 'Total do site: ' + qtd(Object.keys(rows.reduce(function (a, r) { (r.pub || []).forEach(function (i) { a[i] = 1; }); return a; }, {})).length) + '. Uma matéria com mais de um autor conta para cada autor, mas só uma vez no total da equipe.'),
         h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro.'),
         raizes.length ? h('div', { class: 'org' }, arvore(raizes)) : h('p', { class: 'dica' }, 'Nenhum usuário tem função definida ainda. Edite um usuário e preencha "Função no organograma".'),
         soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('div', { class: 'equipe solta' }, soltos.map(function (y) {
