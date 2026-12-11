@@ -546,11 +546,40 @@
         return row;
       }
       (b.itens && b.itens.length ? b.itens : [{}]).forEach(function (i) { linha(i.drive_id, i.legenda); });
+      var msgUp = h('div', { class: 'oculto' }), arqUp = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, class: 'oculto' });
+      arqUp.addEventListener('change', function () {
+        var fs = [].slice.call(arqUp.files || []); arqUp.value = '';
+        if (!noticiaAtualId) { aviso(msgUp, 'Salve a matéria como rascunho antes de enviar imagens: o nome do arquivo usa o número dela.', 'erro'); return; }
+        fs.reduce(function (p, f) {
+          return p.then(function () {
+            if (f.size > 25 * 1024 * 1024) throw new Error(f.name + ': escolha imagens de até 25 MB.');
+            aviso(msgUp, 'Enviando ' + f.name + ' ao Drive…', 'ok');
+            return new Promise(function (ok, no) {
+              var lr = new FileReader();
+              lr.onload = function () {
+                var im = new Image();
+                im.onload = function () {
+                  var k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+                  cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+                  var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+                  ok(cv.toDataURL('image/jpeg', 0.86));
+                };
+                im.onerror = function () { no(new Error(f.name + ': não consegui ler a imagem.')); };
+                im.src = lr.result;
+              };
+              lr.onerror = function () { no(new Error(f.name + ': falha ao ler o arquivo.')); };
+              lr.readAsDataURL(f);
+            }).then(function (url) { return api('POST', 'noticias/' + noticiaAtualId + '/imagem', { imagem: url }); })
+              .then(function (r) { var rw = linha(r.drive_id, ''); rw._set(r.drive_id); aviso(msgUp, 'Gravada no Drive como ' + r.arquivo + '. Lembre de salvar a matéria.', 'ok'); });
+          });
+        }, Promise.resolve()).catch(function (e) { aviso(msgUp, e.message, 'erro'); });
+      });
       var acoes = h('div', { class: 'linha' }, [
+        h('button', { class: 'btn sec mini', type: 'button', onclick: function () { arqUp.click(); } }, 'Enviar imagem do computador'), arqUp,
         h('button', { class: 'btn sec mini', type: 'button', onclick: function () { linha('', ''); } }, '+ Imagem'),
         h('button', { class: 'btn sec mini', type: 'button', onclick: function () { seletorDrive(function (id) { var r = linha(id, ''); r._set(id); }); } }, 'Escolher da pasta do Drive'),
       ]);
-      return blocoCasca('Imagem (Google Drive)', [lista, acoes, h('p', { class: 'dica' }, 'O arquivo no Drive precisa estar compartilhado como “Qualquer pessoa com o link”. A primeira imagem da notícia vira a capa.')], c,
+      return blocoCasca('Imagem (Google Drive)', [lista, acoes, msgUp, h('p', { class: 'dica' }, 'O arquivo no Drive precisa estar compartilhado como “Qualquer pessoa com o link”. A primeira imagem da notícia vira a capa.')], c,
         function () { return { tipo: 'imagem', itens: [].slice.call(lista.children).map(function (r) { return r._get(); }) }; });
     },
     video: function (b, c) {
@@ -633,7 +662,9 @@
 
   var SIT = { rascunho: 'Rascunho', enviada: 'Em revisão', aprovada: 'Aprovada', publicada: 'Publicada' };
 
+  var noticiaAtualId = null;
   function telaNoticia(id, voltar) {
+    noticiaAtualId = id || null;
     var ehEditor = pode('Imprensa');
     var rotaLista = voltar || 'noticias';
     var f = {};

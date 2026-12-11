@@ -319,6 +319,20 @@ export async function api(request, env, url, q) {
     const liderados = lider && !coord ? (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id) : [];
     const podeVer = (n) => editor || n.criado_por === u.id || (lider && liderados.includes(n.criado_por) && ['enviada', 'aprovada'].includes(n.status));
 
+    // sobe uma imagem da matéria ao Drive com o nome NNNN_II (NNNN = número da matéria, II = número da imagem nela)
+    if (id && m[2] === 'imagem' && metodo === 'POST') {
+      const [n] = await q('select id, criado_por, status from noticias where id = $1', [id]);
+      if (!n || !podeVer(n)) return json({ erro: 'Matéria não encontrada.' }, 404);
+      const b = await corpo(), base64 = String(b.imagem || '').replace(/^data:image\/jpeg;base64,/, '');
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length < 100 || base64.length > 5500000 || !base64.startsWith('/9j/')) return json({ erro: 'Imagem inválida ou grande demais (JPEG, até ~4 MB).' }, 400);
+      if (!driveConfigurado(env)) return json({ erro: 'O envio ao Drive não está configurado (Apps Script).' }, 501);
+      const [{ seq }] = await q('update noticias set imagens_seq = coalesce(imagens_seq, 0) + 1 where id = $1 returning imagens_seq as seq', [id]);
+      const nome = `${String(id).padStart(4, '0')}_${String(seq).padStart(2, '0')}`;
+      try {
+        const fid = await enviarFoto(env, { nome: `${nome}.jpg`, base64, pasta: await pastaImagens(env, q) });
+        return json({ ok: true, drive_id: fid, arquivo: `${nome}.jpg` });
+      } catch (e) { return json({ erro: e.message }, 502); }
+    }
     if (metodo === 'GET' && !m[1]) {
       const filtro = editor ? '' : lider ? `where n.criado_por = $1 or (n.status = 'enviada' and n.criado_por in (select id from usuarios where lider_id = $1))` : 'where n.criado_por = $1';
       const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por, n.autoria_texto, n.categoria, (select round(avg(a.nota)::numeric, 2)::float8 from avaliacoes a where a.noticia_id = n.id) media, (select count(*)::int from avaliacoes a where a.noticia_id = n.id) votos, (select coalesce(sum(a.nota), 0)::int from avaliacoes a where a.noticia_id = n.id) estrelas_soma from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
