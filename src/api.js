@@ -344,6 +344,11 @@ export async function api(request, env, url, q) {
               (select count(*) from noticias where status = 'publicada')::int publicadas,
               (select count(*) from paginas)::int paginas,
               (select count(*) from visualizacoes where em >= $1::timestamptz)::int visualizacoes`, [desde]);
+    // evolução: enviadas (data do envio; publicadas direto contam na publicação) e publicadas, por dia
+    r.serie = await q(`select to_char(d, 'YYYY-MM-DD') dia, sum(e)::int enviadas, sum(p)::int publicadas from (
+        select (coalesce(enviada_em, publicada_em) at time zone 'America/Cuiaba')::date d, 1 e, 0 p from noticias where coalesce(enviada_em, publicada_em) is not null
+        union all select (publicada_em at time zone 'America/Cuiaba')::date, 0, 1 from noticias where publicada_em is not null and status = 'publicada') x
+      group by d order by d`);
     r.top = await q(`select coalesce('/noticia/' || nt.id::text, '/p/' || pg.id::text, v.caminho) caminho, nt.id noticia_id,
       coalesce(nt.titulo, pg.titulo, case v.caminho when '/' then 'Página inicial' when '/noticias' then 'Notícias' when '/secoes' then 'Seções' when '/autores' then 'Autores' when '/busca' then 'Busca' else null end) titulo,
       nt.autoria_texto autoria, count(*)::int n

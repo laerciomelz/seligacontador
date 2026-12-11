@@ -416,6 +416,37 @@
   }
 
   // ---------- dashboard
+  // gráfico de linhas acumulado: notícias enviadas e publicadas por mês
+  function graficoEvolucao(serie) {
+    var caixa = h('div', { class: 'caixa' }, h('h2', {}, 'Evolução das notícias (acumulado)'));
+    if (!serie.length) { caixa.appendChild(h('p', { class: 'dica' }, 'Ainda não há notícias enviadas.')); return caixa; }
+    var NS = 'http://www.w3.org/2000/svg', W = 720, H = 260, L = 40, R = 16, T = 16, B = 40;
+    // até ~2 meses de histórico: pontos por dia; acima disso: por mês
+    var dia = (new Date(serie[serie.length - 1].dia) - new Date(serie[0].dia)) / 864e5 <= 62, grp = {}, ordem = [];
+    serie.forEach(function (s) { var k = dia ? s.dia : s.dia.slice(0, 7); if (!grp[k]) { grp[k] = { mes: k, enviadas: 0, publicadas: 0 }; ordem.push(k); } grp[k].enviadas += s.enviadas; grp[k].publicadas += s.publicadas; });
+    var rot = function (k) { return dia ? k.slice(8) + '/' + k.slice(5, 7) : k.slice(5) + '/' + k.slice(2, 4); };
+    var ae = 0, ap = 0, pts = ordem.map(function (k) { ae += grp[k].enviadas; ap += grp[k].publicadas; return { mes: k, e: ae, p: ap }; });
+    var max = Math.max(1, pts[pts.length - 1].e, pts[pts.length - 1].p), passo = Math.max(1, Math.ceil(max / 5)), topo = Math.ceil(max / passo) * passo;
+    var n = pts.length, x = function (i) { return L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)); }, y = function (v) { return T + (H - T - B) * (1 - v / topo); };
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', '100%'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Evolução acumulada de notícias enviadas e publicadas');
+    var el = function (tag, at, txt) { var e = document.createElementNS(NS, tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+    for (var v = 0; v <= topo; v += passo) {
+      el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#e5e7eb' });
+      el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#6b7280' }, String(v));
+    }
+    var cada = Math.ceil(n / 10);
+    pts.forEach(function (p, i) { if (i % cada === 0 || i === n - 1) el('text', { x: x(i), y: H - B + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#6b7280' }, rot(p.mes)); });
+    [['e', '#be185d', 'Enviadas'], ['p', '#0f766e', 'Publicadas']].forEach(function (c) {
+      el('polyline', { points: pts.map(function (p, i) { return x(i) + ',' + y(p[c[0]]); }).join(' '), fill: 'none', stroke: c[1], 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+      pts.forEach(function (p, i) { var o = el('circle', { cx: x(i), cy: y(p[c[0]]), r: 3.5, fill: c[1] }); var t = document.createElementNS(NS, 'title'); t.textContent = c[2] + ' até ' + rot(p.mes) + ': ' + p[c[0]]; o.appendChild(t); });
+    });
+    var u = pts[n - 1];
+    caixa.appendChild(h('p', { class: 'dica' }, 'Linha rosa: enviadas (' + u.e + ') · linha verde: publicadas (' + u.p + ') · valores acumulados por ' + (dia ? 'dia' : 'mês') + '.'));
+    caixa.appendChild(svg);
+    return caixa;
+  }
+
   function telaDashboard() {
     var corpo = h('div');
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
@@ -437,10 +468,10 @@
       api('GET', 'dashboard?dias=' + periodo.value).then(function (d) {
         var c = function (t, n, s) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'n' }, String(n)), h('div', { class: 't' }, s || '')]); };
         var paineis = montarGuias(
-          h('div', {}, h('div', { class: 'cartoes' }, [
+          h('div', {}, [h('div', { class: 'cartoes' }, [
             c('Notícias', d.noticias, d.noticias_mes + ' no último mês'),
             c('Notícias publicadas', d.publicadas), c('Páginas dinâmicas', d.paginas), c('Visualizações', d.visualizacoes, 'sem contar robôs'),
-          ])),
+          ]), graficoEvolucao(d.serie || [])]),
           h('div', { class: 'caixa' }, [h('h2', {}, 'Páginas e matérias mais vistas'), h('p', { class: 'dica' }, 'Código: N = notícia, P = página dinâmica, S = seção, A = autor (número do cadastro).'), h('table', {}, [
             h('thead', {}, h('tr', {}, [h('th', {}, 'Código'), h('th', {}, 'Título'), h('th', {}, 'Autor'), h('th', {}, 'Visualizações')])),
             h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.ref || (r.noticia_id ? String(r.noticia_id) : r.caminho)), h('td', {}, r.titulo || (function () { try { return decodeURIComponent(r.caminho); } catch (e) { return r.caminho; } })()), h('td', {}, r.autoria || '—'), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Ainda não há visualizações.'))),
