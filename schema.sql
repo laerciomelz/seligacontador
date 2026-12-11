@@ -54,3 +54,5 @@ alter table noticias add column if not exists imagens_seq int not null default 0
 alter table usuarios add column if not exists funcao text; -- cargo no organograma (ex.: Líder 1, Assessoria Contábil)
 alter table usuarios add column if not exists tema text;   -- tema da equipe ou área
 alter table usuarios add column if not exists ordem_org int; -- ordem entre irmãos no organograma
+
+alter table usuarios add column if not exists trocar_senha boolean not null default false; -- senha inicial/definida pelo Coordenador: troca obrigatória no próximo acesso

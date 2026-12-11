@@ -61,7 +61,7 @@ export async function usuarioAtual(request, q) {
   const token = lerCookie(request);
   if (!token) return null;
   const r = await q(
-    `select u.id, u.nome, u.email, u.perfis, s.real_usuario_id, (select r.nome from usuarios r where r.id = s.real_usuario_id) as real_nome
+    `select u.id, u.nome, u.email, u.perfis, u.trocar_senha, s.real_usuario_id, (select r.nome from usuarios r where r.id = s.real_usuario_id) as real_nome
      from sessoes s join usuarios u on u.id = s.usuario_id
      where s.token_hash = $1 and s.expira_em > now() and u.ativo`,
     [await sha256hex(token)],

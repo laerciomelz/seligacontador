@@ -374,7 +374,7 @@
     var email = h('input', { type: 'email', autocomplete: 'username' });
     var senha = h('input', { type: 'password', autocomplete: setup ? 'new-password' : 'current-password' });
     var token = h('input', { type: 'password' });
-    var msg = h('div', { class: 'oculto' });
+    var msg = h('div', { class: 'oculto' }), avisoInicial = h('p', { class: 'dica aviso-inicial' });
     function enviar() {
       var req = setup
         ? api('POST', 'setup', { token: token.value, nome: nome.value, email: email.value, senha: senha.value })
@@ -388,8 +388,32 @@
       h('label', {}, 'E-mail'), email, h('label', {}, setup ? 'Senha (10 caracteres ou mais)' : 'Senha'), senha, msg,
       h('p', {}, h('button', { class: 'btn', onclick: enviar }, setup ? 'Criar e entrar' : 'Entrar')),
       setup ? null : h('p', { class: 'dica' }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); telaEsqueci(); } }, 'Esqueci minha senha')),
+      setup ? null : avisoInicial,
     ])));
+    if (!setup) api('GET', 'aviso-login').then(function (r) {
+      if (r.senha_inicial) avisoInicial.replaceChildren(h('b', {}, 'Primeiro acesso? '), 'Entre com o seu e-mail e a senha inicial ', h('b', {}, r.senha_inicial), ' (os números de 0 a 9). Ao entrar pela primeira vez, o sistema pede que você crie uma nova senha.');
+    }).catch(function () {});
     (setup ? token : email).focus();
+  }
+
+  // primeiro acesso com a senha inicial: não libera o painel até criar uma senha nova
+  function telaTrocaObrigatoria() {
+    var atual = h('input', { type: 'password', autocomplete: 'current-password' });
+    var nova = h('input', { type: 'password', autocomplete: 'new-password' });
+    var conf = h('input', { type: 'password', autocomplete: 'new-password' });
+    var msg = h('div', { class: 'oculto' });
+    function salvar() {
+      if (nova.value !== conf.value) { aviso(msg, 'A confirmação não é igual à nova senha.', 'erro'); return; }
+      api('PUT', 'eu/senha', { atual: atual.value, nova: nova.value }).then(function () { boot(); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+    }
+    [atual, nova, conf].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') salvar(); }); });
+    raiz.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'caixa' }, [
+      h('h1', {}, 'Crie sua nova senha'),
+      h('p', { class: 'dica' }, 'Este é o seu primeiro acesso (ou sua senha foi redefinida). Por segurança, troque a senha inicial por uma só sua antes de continuar.'),
+      h('label', {}, 'Senha atual (a inicial)'), atual, h('label', {}, 'Nova senha (10 caracteres ou mais, diferente da inicial)'), nova, h('label', {}, 'Repita a nova senha'), conf, msg,
+      h('p', {}, [h('button', { class: 'btn', onclick: salvar }, 'Salvar e entrar'), ' ', h('button', { class: 'btn sec', onclick: function () { api('POST', 'logout', {}).then(function () { eu = null; boot(); }); } }, 'Sair')]),
+    ])));
+    atual.focus();
   }
 
   // ---------- dashboard
@@ -1693,7 +1717,7 @@
   function boot() {
     var mr = location.hash.match(/^#\/redefinir\/([0-9a-f]{64})$/);
     if (mr) { telaRedefinir(mr[1]); return; }
-    api('GET', 'eu').then(function (u) { eu = u; rotear(); }).catch(function () {
+    api('GET', 'eu').then(function (u) { eu = u; if (u.trocar_senha && !u.visao_de) telaTrocaObrigatoria(); else rotear(); }).catch(function () {
       eu = null;
       api('GET', 'setup').then(function (s) { telaLogin(!!s.precisaSetup); }).catch(function () { telaLogin(false); });
     });

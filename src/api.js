@@ -33,6 +33,8 @@ async function carregarMatriz(q) {
   try { const r = (await q(`select valor from configuracoes where chave = 'matriz_acesso'`))[0]; if (r) salva = JSON.parse(r.valor) || {}; } catch (e) { salva = {}; }
   return Object.fromEntries(AREAS.map((a) => [a.id, Array.isArray(salva[a.id]) ? salva[a.id].filter((p) => PERFIS.includes(p)) : a.padrao]));
 }
+// senha inicial dos acadêmicos (números de 0 a 9): quem entra com ela é obrigado a trocar no primeiro acesso
+const SENHA_INICIAL = '0123456789';
 const areasDe = (perfis, matriz) => AREAS.filter((a) => perfis.includes('Coordenador') || matriz[a.id].some((p) => perfis.includes(p))).map((a) => a.id);
 
 async function slugLivre(q, tabela, base) {
@@ -98,6 +100,7 @@ export async function api(request, env, url, q) {
   const id = m[1] && /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : null;
 
   // ---------- sem login: instalação e entrada
+  if (m[0] === 'aviso-login' && metodo === 'GET') return json({ senha_inicial: SENHA_INICIAL });
   if (m[0] === 'setup') {
     const [{ n }] = await q('select count(*)::int n from usuarios');
     if (metodo === 'GET') return json({ precisaSetup: Number(n) === 0 });
@@ -144,7 +147,7 @@ export async function api(request, env, url, q) {
     if (senha.length < 10) return json({ erro: 'A nova senha precisa ter 10 caracteres ou mais.' }, 400);
     const [r] = await q(`update redefinicoes set usado_em = now() where token_hash = $1 and usado_em is null and expira_em > now() returning usuario_id`, [await sha256hex(token)]);
     if (!r) return json({ erro: 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".' }, 400);
-    await q('update usuarios set senha_hash = $2 where id = $1 and ativo', [r.usuario_id, await hashSenha(senha)]);
+    await q('update usuarios set senha_hash = $2, trocar_senha = false where id = $1 and ativo', [r.usuario_id, await hashSenha(senha)]);
     await q('delete from sessoes where usuario_id = $1', [r.usuario_id]);
     await q('delete from login_falhas where lower(email) = (select lower(email) from usuarios where id = $1)', [r.usuario_id]);
     return json({ ok: true });
@@ -164,7 +167,7 @@ export async function api(request, env, url, q) {
     }
     await q('delete from login_falhas where lower(email) = $1', [email]);
     await q('update usuarios set ultimo_acesso = now() where id = $1', [usr.id]);
-    return json({ ok: true, usuario: { id: usr.id, nome: usr.nome, email: usr.email, perfis: usr.perfis, areas: areasDe(usr.perfis, await carregarMatriz(q)) } }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, usr.id)) });
+    return json({ ok: true, usuario: { id: usr.id, nome: usr.nome, email: usr.email, perfis: usr.perfis, trocar_senha: !!usr.trocar_senha, areas: areasDe(usr.perfis, await carregarMatriz(q)) } }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, usr.id)) });
   }
 
   if (m[0] === 'logout' && metodo === 'POST') {
@@ -176,6 +179,8 @@ export async function api(request, env, url, q) {
   // ---------- com login
   const u = await usuarioAtual(request, q);
   if (!u) return json({ erro: 'Não autorizado' }, 401);
+  // senha inicial: até trocar, só é possível ver o próprio usuário e trocar a senha
+  if (u.trocar_senha && !u.visao_de && !(m[0] === 'eu' && ((!m[1] && metodo === 'GET') || (m[1] === 'senha' && metodo === 'PUT')))) return json({ erro: 'Crie uma nova senha antes de continuar.', trocar_senha: true }, 403);
   const exige = (...p) => (temPerfil(u, ...p) ? null : json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403));
   const matriz = await carregarMatriz(q);
   u.areas = areasDe(u.perfis, matriz);
@@ -307,7 +312,8 @@ export async function api(request, env, url, q) {
     const [r] = await q('select senha_hash from usuarios where id = $1', [u.id]);
     if (!(await confereSenha(String(b.atual || ''), r.senha_hash))) return json({ erro: 'Senha atual incorreta.' }, 400);
     if (String(b.nova || '').length < 10) return json({ erro: 'A nova senha precisa ter 10 caracteres ou mais.' }, 400);
-    await q('update usuarios set senha_hash = $2 where id = $1', [u.id, await hashSenha(String(b.nova))]);
+    if (String(b.nova) === SENHA_INICIAL || String(b.nova) === String(b.atual || '')) return json({ erro: 'Escolha uma senha diferente da atual e da senha inicial.' }, 400);
+    await q('update usuarios set senha_hash = $2, trocar_senha = false where id = $1', [u.id, await hashSenha(String(b.nova))]);
     await q('delete from sessoes where usuario_id = $1', [u.id]);
     return json({ ok: true }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, u.id)) });
   }
@@ -749,7 +755,7 @@ export async function api(request, env, url, q) {
         if (alvo && alvo.perfis.includes('Coordenador') && (!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
         const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6, lider_id=$7, funcao=$8, tema=$9, ordem_org=$10 where id=$1 returning id', [id, nome, email, perfis, ativo, mm, liderId, funcao, tema, ordem]);
         if (!r.length) return json({ erro: 'Não encontrado' }, 404);
-        if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
+        if (senha) await q('update usuarios set senha_hash=$2, trocar_senha=$3 where id=$1', [id, await hashSenha(senha), id !== u.id]);
         if (senha || !ativo) await q('delete from sessoes where usuario_id = $1', [id]);
         return json(r[0]);
       });
