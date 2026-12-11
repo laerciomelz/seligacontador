@@ -820,8 +820,17 @@
         return { tipo: 'cartoes', itens: tx.value.split('\n').map(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); return { titulo: p[0] || '', resumo: p[1] || '', link: p[2] || '' }; }).filter(function (i) { return i.titulo && i.link; }) };
       });
     },
+    tabela: function (b, c) {
+      var tit = h('input', { type: 'text', placeholder: 'Título da tabela (opcional)', value: b.titulo || '' });
+      var linhas = [(b.colunas || ['Coluna 1', 'Coluna 2'])].concat(b.linhas || []);
+      var tx = h('textarea', { rows: 8, placeholder: 'Uma linha por linha da tabela, colunas separadas por |. A primeira linha é o cabeçalho.', value: linhas.map(function (l) { return l.join(' | '); }).join('\n') });
+      return blocoCasca('Tabela', [tit, tx], c, function () {
+        var ls = tx.value.split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); });
+        return { tipo: 'tabela', titulo: tit.value, colunas: ls[0] || [], linhas: ls.slice(1) };
+      });
+    },
   };
-  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões', numeros: 'Números', estatisticas: 'Estatísticas', organograma: 'Organograma', linha_tempo: 'Linha do tempo', sanfona: 'Sanfona' };
+  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões', numeros: 'Números', estatisticas: 'Estatísticas', organograma: 'Organograma', linha_tempo: 'Linha do tempo', sanfona: 'Sanfona', tabela: 'Tabela' };
 
   function editorBlocos(iniciais) {
     var lista = h('div');
@@ -830,7 +839,13 @@
     var botoes = h('div', { class: 'add-blocos' }, Object.keys(ROTULOS).map(function (t) {
       return h('button', { class: 'btn sec', type: 'button', onclick: function () { add({ tipo: t }); } }, ROTULOS[t]);
     }));
-    return { el: h('div', {}, [lista, botoes]), get: function () { return [].slice.call(lista.children).map(function (e) { return e._get(); }); } };
+    return { el: h('div', {}, [lista, botoes]), get: function () { return [].slice.call(lista.children).map(function (e) { return e._get(); }); },
+      // acrescenta blocos importados; se o editor só tem um texto vazio, ele é substituído
+      importar: function (novos) {
+        var vazio = lista.children.length === 1 && lista.firstChild._get().tipo === 'texto' && !String(lista.firstChild._get().texto || '').trim();
+        if (vazio) lista.firstChild.remove();
+        novos.forEach(add);
+      } };
   }
 
   // ---------- editor comum (notícia e página)
@@ -843,6 +858,26 @@
   var SIT = { rascunho: 'Rascunho', enviada: 'Em revisão', aprovada: 'Aprovada', publicada: 'Publicada' };
 
   var noticiaAtualId = null;
+  // importa um arquivo (DOCX, TXT, PDF, MD) e transforma em blocos da notícia; as tabelas viram blocos "Tabela"
+  function botaoImportar(campoTitulo, editor) {
+    var inp = h('input', { type: 'file', accept: '.docx,.txt,.md,.pdf', class: 'oculto' });
+    var info = h('div', { class: 'oculto' });
+    var btn = h('button', { class: 'btn sec', type: 'button', title: 'Subir um arquivo DOCX, TXT ou PDF e transformar o conteúdo no texto da notícia', onclick: function () { inp.click(); } }, '📄 Importar arquivo (DOCX, TXT, PDF)');
+    inp.addEventListener('change', function () {
+      var arq = inp.files && inp.files[0]; inp.value = '';
+      if (!arq) return;
+      limparAviso(info); btn.disabled = true; btn.textContent = 'Lendo o arquivo…';
+      var carregar = window.ImportarDoc ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = '/assets/importar.js'; sc.onload = ok; sc.onerror = function () { no(new Error('Não foi possível carregar o leitor de arquivos.')); }; document.head.appendChild(sc); });
+      carregar.then(function () { return window.ImportarDoc.ler(arq); }).then(function (r) {
+        editor().importar(r.blocos);
+        if (r.titulo && !campoTitulo.value.trim()) campoTitulo.value = r.titulo;
+        var nt = r.blocos.filter(function (b) { return b.tipo === 'tabela'; }).length;
+        aviso(info, 'Arquivo lido: ' + r.blocos.length + ' bloco(s)' + (nt ? ', ' + nt + ' tabela(s)' : '') + '. Revise o texto e as tabelas antes de enviar.' + (r.avisos.length ? ' ' + r.avisos.join(' ') : ''), 'ok');
+      }).catch(function (e) { aviso(info, e.message || String(e), 'erro'); }).then(function () { btn.disabled = false; btn.textContent = '📄 Importar arquivo (DOCX, TXT, PDF)'; });
+    });
+    return h('div', {}, [btn, inp, info]);
+  }
+
   function telaNoticia(id, voltar) {
     noticiaAtualId = id || null;
     var ehEditor = area('noticias');
@@ -908,7 +943,7 @@
             (id && ehEditor) ? slug.el : null])]),
           h('div', {}, colDir),
         ]),
-        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), blocos.el]),
+        h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), ro ? null : botaoImportar(f.titulo, function () { return blocos; }), blocos.el]),
       ]);
       var conteudo = h('div', {}, [faixas, corpo, msg]);
       var acoes = [];
@@ -1070,6 +1105,7 @@
       '- {"tipo":"citacao","texto":"...","autor":"..."}',
       '- {"tipo":"cartoes","itens":[{"titulo":"...","resumo":"...","link":"/p/ID ou https://..."}]} (até 24 itens)',
       '- {"tipo":"numeros","itens":[{"valor":"59","rotulo":"Matérias publicadas"}]} (até 12; use só números que eu informar)',
+      '- {"tipo":"tabela","titulo":"opcional","colunas":["Item","Valor"],"linhas":[["A","10"],["B","20"]]} (tabelas de dados; até 12 colunas)',
       '- {"tipo":"linha_tempo","itens":[{"quando":"2026","titulo":"...","texto":"..."}]}',
       '- {"tipo":"sanfona","itens":[{"titulo":"Pergunta","texto":"Markdown da resposta","aberto":false}]} (perguntas frequentes)',
       '- {"tipo":"botao","rotulo":"Saiba mais","url":"https://..."}',
@@ -1662,7 +1698,7 @@
           h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Publicada'), h('span', {}, 'A página fica acessível em /p/número')]), publicado])]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Conteúdo'), (holder = h('div', {}, [editor.el]))]),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Avançado: conteúdo em JSON'),
-          h('p', { class: 'aviso' }, 'Edite ou cole a lista de blocos em JSON (tipos: texto, imagem, video, documento, citacao, botao, cartoes, numeros, linha_tempo, sanfona). "Mostrar JSON" copia os blocos atuais; "Aplicar JSON" substitui o conteúdo acima. Blocos inválidos são descartados ao salvar.'),
+          h('p', { class: 'aviso' }, 'Edite ou cole a lista de blocos em JSON (tipos: texto, imagem, video, documento, citacao, botao, cartoes, numeros, linha_tempo, sanfona, tabela). "Mostrar JSON" copia os blocos atuais; "Aplicar JSON" substitui o conteúdo acima. Blocos inválidos são descartados ao salvar.'),
           jsonTx, jsonMsg,
           h('div', { class: 'linha' }, [
             h('button', { class: 'btn sec', type: 'button', onclick: function () { jsonTx.value = JSON.stringify(editor.get(), null, 2); aviso(jsonMsg, 'JSON gerado a partir dos blocos atuais.', 'ok'); } }, 'Mostrar JSON'),

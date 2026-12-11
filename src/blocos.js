@@ -63,6 +63,11 @@ export function limparBlocos(entrada) {
         .map((i) => ({ titulo: s(i?.titulo, 160), texto: typeof i?.texto === 'string' ? i.texto.slice(0, 30000) : '', aberto: !!i?.aberto }))
         .filter((i) => i.titulo && i.texto.trim());
       if (itens.length) out.push({ tipo: 'sanfona', itens });
+    } else if (b.tipo === 'tabela') {
+      const colunas = (Array.isArray(b.colunas) ? b.colunas : []).slice(0, 12).map((c) => s(c, 80));
+      const linhas = (Array.isArray(b.linhas) ? b.linhas : []).slice(0, 300)
+        .map((l) => colunas.map((_, i) => s(Array.isArray(l) ? l[i] : '', 400))).filter((l) => l.some((c) => c));
+      if (colunas.some((c) => c) && linhas.length) out.push({ tipo: 'tabela', titulo: s(b.titulo, 200), colunas, linhas });
     } else if (b.tipo === 'botao') {
       const url = urlOk(b.url);
       if (url) out.push({ tipo: 'botao', rotulo: s(b.rotulo, 80) || 'Saiba mais', url });

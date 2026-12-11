@@ -322,6 +322,8 @@ export function renderBlocos(blocos) {
     if (b.tipo === 'documento' && validDriveId(b.drive_id))
       return `<p class="bloco-doc"><a class="botao sec" href="https://drive.google.com/file/d/${b.drive_id}/view" target="_blank" rel="noopener noreferrer">${esc(b.titulo || 'Abrir documento')}</a></p>`;
     if (b.tipo === 'citacao') return `<blockquote class="bloco-citacao"><p>${esc(b.texto).replace(/\n/g, '<br>')}</p>${b.autor ? `<cite>${esc(b.autor)}</cite>` : ''}</blockquote>`;
+    if (b.tipo === 'tabela' && Array.isArray(b.colunas) && Array.isArray(b.linhas))
+      return `<div class="tabela-bloco">${b.titulo ? `<p class="tabela-titulo">${esc(b.titulo)}</p>` : ''}<div class="tabela-rolagem"><table><thead><tr>${b.colunas.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.linhas.map((l) => `<tr>${b.colunas.map((_, i) => `<td>${esc(l[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
     if (b.tipo === 'numeros')
       return `<div class="numeros">${(b.itens || []).filter((i) => i && i.valor && i.rotulo).map((i) => `<div class="numero"><b>${esc(i.valor)}</b><span>${esc(i.rotulo)}</span></div>`).join('')}</div>`;
     if (b.tipo === 'estatisticas' && b.dados) {
