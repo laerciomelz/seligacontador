@@ -1545,12 +1545,15 @@
     var corpo = h('div', {}, h('p', { class: 'dica' }, 'Carregando…'));
     casca('organograma', 'Organograma', corpo);
     var aviso0 = h('div', { class: 'oculto' });
-    // define o líder de um usuário pela caixa de seleção da lista "sem líder"; grava na hora
-    function atribuir(y, lider) {
+    // define o líder de um usuário pela caixa de seleção da lista "sem líder"; grava ao clicar em Salvar
+    function atribuir(y, lider, falhou) {
       api('PUT', 'usuarios/' + y.id + '/lider', { lider_id: lider.id }).then(function () {
         aviso(aviso0, y.nome + ' agora está na equipe de ' + lider.nome + ' (' + lider.funcao + '). Gravado.', 'ok');
         return carregarOrg();
-      }).catch(function (er) { aviso(aviso0, er.message, 'erro'); });
+      }).catch(function (er) {
+        var m = /failed to fetch|networkerror|load failed/i.test(er.message || '') ? 'Não consegui falar com o servidor (conexão ou publicação em andamento). Aguarde um minuto, atualize com Ctrl+F5 e clique em Salvar de novo.' : er.message;
+        aviso(aviso0, m, 'erro'); if (falhou) falhou();
+      });
     }
     var podeSerLider = function (x) { return x.ativo && (x.perfis.indexOf('Líder') >= 0 || x.perfis.indexOf('Vice-coordenador') >= 0 || x.perfis.indexOf('Coordenador') >= 0); };
     function carregarOrg() { return api('GET', 'organograma').then(function (rows) {
@@ -1584,17 +1587,21 @@
       corpo.replaceChildren.apply(corpo, [
         aviso0,
         h('p', { class: 'dica' }, 'Total do site: ' + qtd(Object.keys(rows.reduce(function (a, r) { (r.pub || []).forEach(function (i) { a[i] = 1; }); return a; }, {})).length) + '. Uma matéria com mais de um autor conta para cada autor, mas só uma vez no total da equipe.'),
-        h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro. Na lista de quem está sem líder, escolha o líder na caixa de seleção ao lado do nome; a mudança é gravada na hora.'),
+        h('p', { class: 'dica' }, 'A hierarquia vem do campo "Líder" de cada usuário; a função e o tema são definidos na edição do usuário. Clique em um nome para abrir o cadastro. Na lista de quem está sem líder, escolha o líder na caixa de seleção ao lado do nome e clique em Salvar.'),
         raizes.length ? h('div', { class: 'org' }, arvore(raizes)) : h('p', { class: 'dica' }, 'Nenhum usuário tem função definida ainda. Edite um usuário e preencha "Função no organograma".'),
-        soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('p', { class: 'dica' }, 'Clique no nome para abrir o perfil. Escolha o líder na caixa ao lado para colocar a pessoa na equipe (grava na hora). Número = matérias publicadas.'),
+        soltos.length ? h('div', { class: 'caixa' }, [h('h3', {}, 'Sem líder ou equipe definidos'), h('p', { class: 'dica' }, 'Clique no nome para abrir o perfil. Escolha o líder na caixa ao lado para colocar a pessoa na equipe e clique em Salvar. Número = matérias publicadas.'),
           h('div', { class: 'solta-lista' }, soltos.map(function (y) {
-            var sel = h('select', { class: 'sel-lider', title: 'Escolher o líder de ' + y.nome, onchange: function () {
-              var l = porId[parseInt(sel.value, 10)]; if (l) atribuir(y, l);
-            } }, [h('option', { value: '' }, 'Escolher líder…')].concat(rows.filter(podeSerLider).filter(function (l) { return l.id !== y.id; }).map(function (l) {
+            var salvar = h('button', { type: 'button', class: 'btn mini', disabled: true, title: 'Gravar o líder escolhido para ' + y.nome }, 'Salvar');
+            var sel = h('select', { class: 'sel-lider', title: 'Escolher o líder de ' + y.nome, onchange: function () { salvar.disabled = !sel.value; } }, [h('option', { value: '' }, 'Escolher líder…')].concat(rows.filter(podeSerLider).filter(function (l) { return l.id !== y.id; }).map(function (l) {
               return h('option', { value: l.id }, (l.funcao ? l.funcao + ' — ' : '') + l.nome);
             })));
+            salvar.addEventListener('click', function () {
+              var l = porId[parseInt(sel.value, 10)]; if (!l) return;
+              salvar.disabled = true; salvar.textContent = 'Salvando…';
+              atribuir(y, l, function () { salvar.textContent = 'Salvar'; salvar.disabled = !sel.value; });
+            });
             return h('div', { class: 'solta-linha' }, [
-              h('button', { type: 'button', class: 'membro', title: y.andamento ? y.andamento + ' em andamento' : '', onclick: abrir(y) }, [h('span', {}, y.nome), h('em', { class: 'qtd' }, String((y.pub || []).length))]), sel]);
+              h('button', { type: 'button', class: 'membro', title: y.andamento ? y.andamento + ' em andamento' : '', onclick: abrir(y) }, [h('span', {}, y.nome), h('em', { class: 'qtd' }, String((y.pub || []).length))]), sel, salvar]);
           }))]) : null].filter(Boolean));
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); }); }
     carregarOrg();
