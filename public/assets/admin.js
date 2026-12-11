@@ -160,6 +160,33 @@
     return fundo;
   }
 
+  // Importa matérias do site antigo (Google Sites) pelo endereço: o servidor lê a página e grava como rascunho
+  function importarAntigo() {
+    var urls = h('textarea', { rows: 8, placeholder: 'Cole um endereço por linha (https://sites.google.com/view/...)' });
+    var cat = h('input', { type: 'text', placeholder: 'Seção padrão (opcional; vale quando a página não informa a categoria)' });
+    var saida = h('div', { class: 'aviso' });
+    var ir = h('button', { class: 'btn', type: 'button' }, 'Importar');
+    var m = modal([h('h2', {}, 'Importar do site antigo'),
+      h('p', { class: 'aviso' }, 'Cada matéria vira rascunho, com título, autor e texto. Se já existir uma matéria vazia com o mesmo título, o texto é colocado nela. Imagens e tabelas não são trazidas.'),
+      h('label', {}, 'Endereços'), urls, h('label', {}, 'Seção'), cat, saida,
+      h('div', { class: 'linha' }, [ir, h('button', { class: 'btn sec', type: 'button', onclick: function () { m.remove(); if (feitas) location.reload(); } }, 'Fechar')])]);
+    var feitas = 0;
+    ir.addEventListener('click', function () {
+      var lista = urls.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!lista.length) { saida.textContent = 'Cole ao menos um endereço.'; return; }
+      ir.disabled = true; saida.textContent = '';
+      var i = 0;
+      (function prox() {
+        if (i >= lista.length) { ir.disabled = false; saida.appendChild(h('p', {}, 'Concluído: ' + feitas + ' matéria(s) gravada(s).')); return; }
+        var u = lista[i++];
+        api('POST', 'noticias/importar', { url: u, categoria: cat.value }).then(function (r) {
+          if (r.ok) feitas++;
+          saida.appendChild(h('div', {}, (r.ok ? '✔ ' + (r.acao === 'preenchida' ? 'Texto colocado em #' : 'Criada #') + r.id + ' — ' : '• Pulada — ') + (r.titulo || u) + (r.sem_cadastro ? ' (autor sem cadastro: ' + r.autor + ')' : '') + (r.motivo ? ' (' + r.motivo + ')' : '')));
+        }).catch(function (e) { saida.appendChild(h('div', {}, '✖ ' + u.slice(-50) + ' — ' + e.message)); }).then(prox);
+      })();
+    });
+  }
+
   function trocarSenha() {
     var atual = h('input', { type: 'password', autocomplete: 'current-password' });
     var nova = h('input', { type: 'password', autocomplete: 'new-password' });
@@ -1142,6 +1169,7 @@
         { rotulo: 'Seção', f: function (x) { return x.categoria || '—'; } },
         { rotulo: 'Estrelas dos leitores', f: function (x) { return estrelasTxt(x.estrelas_soma, x.votos); }, ord: function (x) { return x.votos ? x.media : ''; } },
         { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }],
+        topo: function () { return pode('Coordenador') ? h('p', {}, h('button', { class: 'btn sec', type: 'button', onclick: importarAntigo }, 'Importar do site antigo')) : null; },
         extras: function (x, recarregar, msg) {
           if (!pode('Imprensa') || x.status !== 'rascunho') return null;
           return h('button', { class: 'btn sec mini', title: 'Mandar esta matéria para a revisão de um líder', onclick: function () {

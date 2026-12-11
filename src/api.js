@@ -3,6 +3,7 @@ import { hashSenha, confereSenha, sha256hex, iguais, criarSessao, cookieSessao, 
 import { limparBlocos, capaDe, driveId } from './blocos.js';
 import { slugify, validDriveId, AVISO_PADRAO } from './render.js';
 import { converterTabelas } from './tabelas.js';
+import { extrairMateria, urlSitesOk, normTitulo } from './importar.js';
 import { APPS_SCRIPT } from './appsscript.js';
 import { sincronizarFotos, pastaImagens } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado } from './drive.js';
@@ -321,6 +322,40 @@ export async function api(request, env, url, q) {
       await lancarCreditos(q, nid);
       return { id: nid, ok: true };
     };
+    // importar matéria de uma página do Google Sites (site antigo), como rascunho; uma por chamada
+    if (metodo === 'POST' && m[1] === 'importar') {
+      if (!coord) return json({ erro: 'Só o Coordenador importa matérias.' }, 403);
+      const b = await corpo();
+      const link = t(b.url, 600);
+      if (!urlSitesOk(link)) return json({ erro: 'Use o endereço de uma página do Google Sites (sites.google.com/view/...).' }, 400);
+      let html;
+      try {
+        const r = await fetch(link, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SeLigaContador/1.0)', 'accept-language': 'pt-BR' }, redirect: 'follow' });
+        if (!r.ok) return json({ erro: `A página respondeu ${r.status}.` }, 400);
+        html = await r.text();
+      } catch (e) { return json({ erro: 'Não consegui abrir a página: ' + e.message }, 400); }
+      const x = extrairMateria(html);
+      if (!x.titulo || !x.blocos.length) return json({ erro: 'Não encontrei título e texto nessa página.' }, 400);
+      const chave = normTitulo(x.titulo);
+      const mesmos = await q('select id, titulo, jsonb_array_length(blocos) nb from noticias');
+      const ja = mesmos.find((n) => normTitulo(n.titulo) === chave);
+      if (ja && ja.nb > 0) return json({ ok: false, pulada: true, id: ja.id, titulo: x.titulo, motivo: 'Já existe com conteúdo.' });
+      if (ja) {
+        await q(`update noticias set blocos = $2::jsonb, autoria_texto = coalesce(nullif(autoria_texto,''), $3), atualizado_em = now() where id = $1`, [ja.id, JSON.stringify(x.blocos), x.autor || null]);
+        return json({ ok: true, id: ja.id, titulo: x.titulo, acao: 'preenchida', caracteres: x.caracteres });
+      }
+      let cat = t(b.categoria, 60) || x.categoria.slice(0, 60) || null;
+      if (cat) await q('insert into categorias (nome) values ($1) on conflict do nothing', [cat]);
+      const us = await q('select id, nome from usuarios where ativo');
+      const dono = us.find((r) => normTitulo(r.nome) === normTitulo(x.autor));
+      return comUnico(async () => {
+        const slug = await slugLivre(q, 'noticias', slugify(x.titulo));
+        const [r] = await q(
+          `insert into noticias (slug, titulo, categoria, autoria_texto, status, blocos, criado_por) values ($1,$2,$3,$4,'rascunho',$5::jsonb,$6) returning id`,
+          [slug, x.titulo.slice(0, 200), cat, x.autor || null, JSON.stringify(x.blocos), dono ? dono.id : u.id]);
+        return json({ ok: true, id: r.id, titulo: x.titulo, acao: 'criada', caracteres: x.caracteres, autor: x.autor, sem_cadastro: !dono });
+      });
+    }
     if (metodo === 'POST' && m[1] === 'publicar-lote') {
       if (!coord) return json({ erro: 'Só o Coordenador publica matérias.' }, 403);
       const ids = [...new Set(((await corpo()).ids || []).map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 200);
