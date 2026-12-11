@@ -175,8 +175,8 @@ ${extraHead}
   <div class="wrap topo-in">
     <a class="marca" href="/">${caduceu('marca-ico')}<span class="marca-nome">${esc(name)}</span></a>
     <nav class="menu" aria-label="Principal">${nav}</nav>
-    <form class="busca-topo" action="/busca" method="get" role="search"><input type="search" name="q" placeholder="Buscar" aria-label="Buscar no site" maxlength="80"><button type="submit">Buscar</button></form>
-    <a class="entrar" href="/admin">Entrar</a>
+    <form class="busca-topo" action="/busca" method="get" role="search"><input type="search" name="q" placeholder="Buscar" aria-label="Buscar no site" maxlength="80"><button type="submit" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></form>
+    <a class="entrar" href="/admin" aria-label="Entrar" title="Entrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></a>
     <button id="tema" class="tema" type="button" aria-label="Alternar tema claro/escuro">◐</button>
   </div>
 </header>

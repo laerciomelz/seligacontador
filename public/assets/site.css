@@ -7,9 +7,9 @@ a{color:var(--link)}
 img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 .topo{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,var(--pri),var(--acc)) 1;position:sticky;top:0;background:var(--bg);z-index:5}
-.topo-in{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
+.topo-in{display:flex;align-items:center;gap:16px;min-height:76px;flex-wrap:wrap;max-width:1240px}
 .marca{text-decoration:none;color:var(--pri);font-weight:800;font-size:1.25rem;letter-spacing:-.01em}
-.menu{display:flex;gap:18px;flex:1;overflow-x:auto;white-space:nowrap}
+.menu{display:flex;gap:6px 18px;flex:1;flex-wrap:wrap;white-space:nowrap}
 .menu a{color:var(--fg);text-decoration:none;font-size:.95rem;padding:4px 0;border-bottom:2px solid transparent}
 .menu a:hover{border-color:var(--acc)}
 .tema{background:none;border:1px solid var(--lin);color:var(--fg);border-radius:8px;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
@@ -77,8 +77,8 @@ body.manut{min-height:100vh;display:flex;align-items:center;justify-content:cent
 .menu a[aria-current=page]{border-color:var(--pri);font-weight:700}
 .busca-topo{display:flex;gap:6px}
 .busca-topo input,.busca input{border:1px solid var(--lin);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 10px;font:inherit;font-size:.9rem;min-width:0}
-.busca-topo input{width:150px}
-.busca-topo button{border:1px solid var(--lin);background:var(--card);color:var(--fg);border-radius:8px;padding:0 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.busca-topo input{width:130px}
+.busca-topo button{border:1px solid var(--lin);background:var(--card);color:var(--fg);border-radius:8px;width:38px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 @media(max-width:700px){.busca-topo{order:5;width:100%}.busca-topo input{flex:1;width:auto}}
 .rodape-cols{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:28px}
 .rodape-cols h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fg);margin:0 0 8px}
@@ -138,7 +138,7 @@ figure.tabela{margin:22px 0;overflow-x:auto}
 
 .marca{display:inline-flex;align-items:center;gap:8px}
 .marca-ico{width:30px;height:auto;flex:none}
-.entrar{background:var(--pri);color:var(--pri-fg);text-decoration:none;font-weight:600;font-size:.9rem;padding:8px 16px;border-radius:8px;white-space:nowrap}
+.entrar{background:var(--pri);color:var(--pri-fg);text-decoration:none;width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .entrar:hover{filter:brightness(1.1)}
 .hero{position:relative;overflow:hidden}
 .hero-emblema{position:absolute;right:36px;top:50%;transform:translateY(-50%);width:170px;height:auto}
