@@ -242,9 +242,9 @@ ${caduceu('hero-emblema')}
 ${formBusca()}
 <p class="hero-links"><a class="botao" href="/noticias">Ver todas as notícias</a><a class="botao sec" href="/p/1">Conheça o projeto</a></p>
 </section>`;
-  let miolo = '';
+  let miolo = '', destaqueHtml = '';
   if (destaque) {
-    miolo += `<section class="bloco-home"><h2 class="secao-titulo">Em destaque</h2>${card(destaque, true)}</section>`;
+    destaqueHtml = `<section class="bloco-home"><h2 class="secao-titulo">Em destaque</h2>${card(destaque, true)}</section>`;
     if (recentes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Últimas matérias</h2>${grade(recentes)}<p class="ver-mais"><a href="/noticias">Ver todas as notícias →</a></p></section>`;
   } else {
     miolo += '<p class="vazio">Em breve, as primeiras matérias serão publicadas aqui.</p>';
@@ -268,7 +268,7 @@ ${formBusca()}
   if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${encodeURIComponent(a.nome)}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
   const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
   const nuvemHtml = nuvem.length ? `<section class="bloco-home"><h2 class="secao-titulo">Palavras mais presentes nas matérias</h2><p class="nuvem">${nuvem.map((w) => `<a class="p${w.nivel}" href="/busca?q=${encodeURIComponent(w.palavra)}" title="Ver matérias com “${esc(w.palavra)}”">${esc(w.palavra)}</a>`).join(' ')}</p></section>` : '';
-  return layout(env, { title: '', path: '/', body: hero + nuvemHtml + stats + miolo, categorias,
+  return layout(env, { title: '', path: '/', body: hero + destaqueHtml + nuvemHtml + stats + miolo, categorias,
     desc: 'Notícias e conteúdos sobre contabilidade e gestão para contadores e empresários. Projeto de extensão da UNEMAT.' });
 }
 
