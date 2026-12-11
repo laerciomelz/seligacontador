@@ -1472,7 +1472,7 @@
     var msg = h('div', { class: 'oculto' });
     var bio = h('textarea', { rows: 5, maxlength: 800, placeholder: 'Minibiografia exibida na página de autor do site' }); bio.value = u.bio || '';
     api('GET', 'usuarios').then(function (todos) {
-      todos.filter(function (x) { return x.ativo && x.perfis.indexOf('Líder') >= 0 && x.id !== id; }).forEach(function (x) { lider.appendChild(h('option', { value: x.id }, x.nome)); });
+      todos.filter(function (x) { return x.ativo && (x.perfis.indexOf('Líder') >= 0 || x.perfis.indexOf('Coordenador') >= 0) && x.id !== id; }).forEach(function (x) { lider.appendChild(h('option', { value: x.id }, x.nome)); });
       lider.value = u.lider_id == null ? '' : String(u.lider_id);
     }).catch(function () {});
     function salvar() {
