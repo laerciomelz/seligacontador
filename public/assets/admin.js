@@ -958,24 +958,31 @@
   }
 
   // ---------- índice XP
+  // pesos do índice XP (ficam em Configurações; só o Coordenador altera)
+  function caixaPesosXp() {
+    var msgX = h('div', { class: 'oculto' }), pm = h('input', { type: 'number', min: 0 }), ps = h('input', { type: 'number', min: 0 }), pa = h('input', { type: 'number', min: 0 });
+    api('GET', 'xp').then(function (r) { pm.value = r.pesos.materia; ps.value = r.pesos.sugestao; pa.value = r.pesos.acesso; }).catch(function (e) { aviso(msgX, e.message, 'erro'); });
+    return h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Pesos do índice XP'),
+      h('label', {}, 'Por matéria publicada'), pm, h('label', {}, 'Por sugestão aceita'), ps, h('label', {}, 'Por dia com acesso'), pa,
+      h('p', { class: 'dica' }, 'XP = matérias × peso + sugestões × peso + dias com acesso × peso. Vale para professores, creditantes, líderes e coordenadores.'),
+      h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
+        api('PUT', 'xp/pesos', { materia: pm.value, sugestao: ps.value, acesso: pa.value }).then(function () { aviso(msgX, 'Pesos salvos.', 'ok'); }).catch(function (e) { aviso(msgX, e.message, 'erro'); });
+      } }, 'Salvar pesos')), msgX]);
+  }
+
   function telaXp() {
     var corpo = h('div'); casca('xp', 'Índice XP', corpo);
     var msg = h('div', { class: 'oculto' });
     api('GET', 'xp').then(function (r) {
       var cartao = function (t, v, sub) { return h('div', { class: 'cartao' }, [h('div', { class: 't' }, t), h('div', { class: 'v' }, String(v)), sub ? h('div', { class: 'dica' }, sub) : null]); };
       corpo.append(msg,
-        h('p', { class: 'dica' }, 'XP = matérias publicadas × ' + r.pesos.materia + ' + sugestões aceitas × ' + r.pesos.sugestao + ' + dias com acesso × ' + r.pesos.acesso + '. É separado dos créditos de extensão, que contam só para alunos Creditantes e Líderes.'));
+        h('p', { class: 'dica' }, 'XP = matérias publicadas × ' + r.pesos.materia + ' + sugestões aceitas × ' + r.pesos.sugestao + ' + dias com acesso × ' + r.pesos.acesso + '. É separado dos créditos de extensão, que contam só para alunos Creditantes e Líderes.' + (r.ranking ? ' Os pesos são editados em Configurações.' : '')));
       if (r.eu) corpo.append(h('div', { class: 'cartoes' }, [cartao('Seu XP', r.eu.xp, r.posicao + 'º entre ' + r.total), cartao('Matérias publicadas', r.eu.materias), cartao('Sugestões aceitas', r.eu.sugestoes), cartao('Dias com acesso', r.eu.acessos)]));
       else corpo.append(h('p', { class: 'dica' }, 'Seu perfil não participa do ranking de XP.'));
       if (r.ranking) {
-        var pm = h('input', { type: 'number', min: 0, value: r.pesos.materia }), ps = h('input', { type: 'number', min: 0, value: r.pesos.sugestao }), pa = h('input', { type: 'number', min: 0, value: r.pesos.acesso });
         corpo.append(h('h2', {}, 'Ranking'), h('table', {}, [
           h('thead', {}, h('tr', {}, ['#', 'Nome', 'Perfis', 'Matérias', 'Sugestões', 'Dias de acesso', 'XP'].map(function (x) { return h('th', {}, x); }))),
-          h('tbody', {}, r.ranking.map(function (x, i) { return h('tr', {}, [h('td', {}, i + 1), h('td', {}, x.nome), h('td', {}, x.perfis.join(', ')), h('td', {}, x.materias), h('td', {}, x.sugestoes), h('td', {}, x.acessos), h('td', {}, h('b', {}, x.xp))]); }))]),
-          h('div', { class: 'caixa' }, [h('h2', {}, 'Pesos do XP'), h('label', {}, 'Por matéria publicada'), pm, h('label', {}, 'Por sugestão aceita'), ps, h('label', {}, 'Por dia com acesso'), pa,
-            h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
-              api('PUT', 'xp/pesos', { materia: pm.value, sugestao: ps.value, acesso: pa.value }).then(function () { telaXp(); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
-            } }, 'Salvar pesos'))]));
+          h('tbody', {}, r.ranking.map(function (x, i) { return h('tr', {}, [h('td', {}, i + 1), h('td', {}, x.nome), h('td', {}, x.perfis.join(', ')), h('td', {}, x.materias), h('td', {}, x.sugestoes), h('td', {}, x.acessos), h('td', {}, h('b', {}, x.xp))]); }))]));
       }
     }).catch(function (e) { aviso(msg, e.message, 'erro'); corpo.append(msg); });
   }
@@ -1164,6 +1171,7 @@
               .then(function (r) { gaId.value = r.ga_id; aviso(msgGa, r.ga_id ? 'Analytics ativado.' : 'Analytics desligado.', 'ok'); })
               .catch(function (e) { aviso(msgGa, e.message, 'erro'); });
           } }, 'Salvar')), msgGa]),
+        caixaPesosXp(),
         h('div', { class: 'caixa' }, [h('div', { class: 'rot' }, 'Pasta do Drive para imagens'),
           h('label', {}, 'Pasta usada no seletor de imagens das matérias'), pasta,
           h('p', { class: 'dica' }, 'Cole o link ou o ID da pasta. Deixe vazio para usar a pasta padrão do site.'),
