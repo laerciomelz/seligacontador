@@ -189,7 +189,8 @@ export async function api(request, env, url, q) {
       const filtro = editor ? '' : lider ? `where n.criado_por = $1 or n.status = 'enviada'` : 'where n.criado_por = $1';
       const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por, n.autoria_texto, n.categoria from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
       const st = url.searchParams.get('status');
-      return json(st ? rows.filter((r) => r.status === st) : rows);
+      const sts = st ? st.split(',') : null;
+      return json(sts ? rows.filter((r) => sts.includes(r.status)) : rows);
     }
     if (metodo === 'GET' && id) {
       const [n] = await q('select * from noticias where id = $1', [id]);
@@ -207,6 +208,31 @@ export async function api(request, env, url, q) {
       return json({ ok: true });
     }
 
+    // publicação direta (só Coordenador): uma matéria ou várias de uma vez
+    const publicarUma = async (nid) => {
+      const [n] = await q('select id, titulo, status, blocos from noticias where id = $1', [nid]);
+      if (!n) return { id: nid, ok: false, erro: 'Não encontrada.' };
+      if (n.status === 'publicada') return { id: nid, ok: false, erro: 'Já está publicada.' };
+      if (!['enviada', 'aprovada'].includes(n.status)) return { id: nid, ok: false, erro: 'Só matérias enviadas ou aprovadas podem ser publicadas.' };
+      const bl = typeof n.blocos === 'string' ? JSON.parse(n.blocos) : n.blocos;
+      if (!Array.isArray(bl) || !bl.length) return { id: nid, ok: false, erro: 'A matéria não tem conteúdo.' };
+      await q(`update noticias set status = 'publicada', publicada_em = coalesce(publicada_em, now()), atualizado_em = now() where id = $1`, [nid]);
+      await lancarCreditos(q, nid);
+      return { id: nid, ok: true };
+    };
+    if (metodo === 'POST' && m[1] === 'publicar-lote') {
+      if (!coord) return json({ erro: 'Só o Coordenador publica matérias.' }, 403);
+      const ids = [...new Set(((await corpo()).ids || []).map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 200);
+      if (!ids.length) return json({ erro: 'Selecione ao menos uma matéria.' }, 400);
+      const resultados = [];
+      for (const nid of ids) resultados.push(await publicarUma(nid));
+      return json({ resultados, publicadas: resultados.filter((r) => r.ok).length });
+    }
+    if (metodo === 'POST' && id && m[2] === 'publicar') {
+      if (!coord) return json({ erro: 'Só o Coordenador publica matérias.' }, 403);
+      const r = await publicarUma(id);
+      return r.ok ? json({ ok: true, status: 'publicada' }) : json({ erro: r.erro }, r.erro === 'Não encontrada.' ? 404 : 400);
+    }
     // revisão: aprovar (Líder/Coordenador) e devolver ao autor
     if (metodo === 'POST' && id && m[2] === 'enviar') {
       if (!editor) return json({ erro: 'Sem permissão.' }, 403);

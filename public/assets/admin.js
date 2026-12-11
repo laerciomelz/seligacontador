@@ -242,11 +242,19 @@
     var info = h('span');
     var porPag = h('select', { onchange: function () { pagina = 1; desenhar(); } }, [10, 25, 50].map(function (n) { return h('option', { value: n }, 'Exibir ' + n + ' linhas por página'); }));
     var msg = h('div', { class: 'oculto' });
-    var cabeca = h('thead');
+    var cabeca = h('thead'), sel = {}, botaoLote = null;
     var cartoesBox = h('div'), topoBox = h('div'), filtroAtivo = null;
     var conteudo = h('div', {}, [
       topoBox, cartoesBox,
-      h('div', { class: 'barra' }, [cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), busca]),
+      h('div', { class: 'barra' }, [cfg.lote ? (botaoLote = h('button', { class: 'btn', onclick: function () {
+        var ids = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number);
+        if (!ids.length || !confirm('Publicar ' + ids.length + ' matéria(s) agora?')) return;
+        api('POST', cfg.lote.api, { ids: ids }).then(function (r) {
+          var falhas = r.resultados.filter(function (x) { return !x.ok; });
+          sel = {}; carregar();
+          aviso(msg, r.publicadas + ' publicada(s).' + (falhas.length ? ' Não publicadas: ' + falhas.map(function (x) { return '#' + x.id + ' (' + x.erro + ')'; }).join('; ') : ''), falhas.length ? 'erro' : 'ok');
+        }).catch(function (e) { aviso(msg, e.message, 'erro'); });
+      } }, 'Publicar selecionadas')) : null, cfg.semAdd ? null : h('button', { class: 'btn sec', onclick: function () { irPara('#/' + cfg.rota + '/novo'); } }, '+ Adicionar'), busca]),
       msg,
       h('table', {}, [cabeca, corpoTab]),
       h('div', { class: 'pag' }, [
@@ -273,14 +281,18 @@
       });
     }
     function desenharCabeca() {
-      cabeca.replaceChildren(h('tr', {}, cfg.colunas.map(function (c, i) {
+      cabeca.replaceChildren(h('tr', {}, (cfg.lote ? [h('th', {}, h('input', { type: 'checkbox', title: 'Marcar todas desta página', onchange: function (ev) {
+        corpoTab.querySelectorAll('input.sel-lote').forEach(function (cb) { cb.checked = ev.target.checked; sel[cb.getAttribute('data-id')] = ev.target.checked; });
+        contarSel();
+      } }))] : []).concat(cfg.colunas.map(function (c, i) {
         var marca = ordem && ordem.i === i ? (ordem.dir === 1 ? ' ▲' : ' ▼') : '';
         return h('th', { class: 'ord', title: 'Clique para ordenar', 'aria-sort': ordem && ordem.i === i ? (ordem.dir === 1 ? 'ascending' : 'descending') : 'none', onclick: function () {
           ordem = ordem && ordem.i === i ? (ordem.dir === 1 ? { i: i, dir: -1 } : null) : { i: i, dir: 1 };
           pagina = 1; desenharCabeca(); desenhar();
         } }, c.rotulo + marca);
-      }).concat(h('th'))));
+      })).concat(h('th'))));
     }
+    function contarSel() { if (botaoLote) { var n = Object.keys(sel).filter(function (k) { return sel[k]; }).length; botaoLote.textContent = 'Publicar selecionadas' + (n ? ' (' + n + ')' : ''); botaoLote.disabled = !n; } }
     desenharCabeca();
     function desenhar() {
       var termo = busca.value.trim().toLowerCase();
@@ -290,7 +302,7 @@
       if (pagina > total) pagina = total;
       info.textContent = 'Página ' + pagina + ' de ' + total + ' · ' + filtrado.length + ' registro(s)';
       corpoTab.replaceChildren.apply(corpoTab, filtrado.slice((pagina - 1) * n, pagina * n).map(function (r) {
-        return h('tr', {}, cfg.colunas.map(function (c) { return h('td', {}, c.f(r)); }).concat(h('td', { class: 'acoes' }, [
+        return h('tr', {}, (cfg.lote ? [h('td', {}, h('input', { type: 'checkbox', class: 'sel-lote', 'data-id': r.id, checked: !!sel[r.id], onchange: function (ev) { sel[r.id] = ev.target.checked; contarSel(); } }))] : []).concat(cfg.colunas.map(function (c) { return h('td', {}, c.f(r)); })).concat(h('td', { class: 'acoes' }, [
           cfg.extras ? cfg.extras(r, carregar, msg) : null, ' ',
           h('button', { class: 'btn sec mini', onclick: function () { irPara('#/' + cfg.rota + '/' + r.id); } }, 'Editar'), ' ',
           cfg.semExcluir ? null : h('button', { class: 'btn perigo mini', onclick: function () {
@@ -299,6 +311,7 @@
           } }, 'Excluir'),
         ])));
       }));
+      contarSel();
     }
     // aplica (ou limpa, ao clicar de novo) o filtro de um cartão
     function aplicar(chave, fn) {
@@ -965,9 +978,17 @@
     }
     if (r[0] === 'revisao' && (tem('Líder') || tem('Coordenador'))) {
       if (id) return telaNoticia(id, 'revisao');
-      return telaLista({ rota: 'revisao', api: 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', colunas: [
+      var coordenador = tem('Coordenador');
+      return telaLista({ rota: 'revisao', api: coordenador ? 'noticias?status=enviada,aprovada' : 'noticias?status=enviada', apiDel: 'noticias', semAdd: true, semExcluir: true, titulo: 'Matérias para revisão', lote: coordenador ? { api: 'noticias/publicar-lote' } : null,
+        extras: coordenador ? function (x, recarregar, msg) {
+          return h('button', { class: 'btn mini', title: 'Publicar esta matéria agora', onclick: function () {
+            if (!confirm('Publicar "' + x.titulo + '" agora?')) return;
+            api('POST', 'noticias/' + x.id + '/publicar', {}).then(recarregar).catch(function (e) { aviso(msg, e.message, 'erro'); });
+          } }, 'Publicar');
+        } : null,
+        colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Título', f: function (x) { return x.titulo; } },
-        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Enviada em', f: function (x) { return fmt(x.criado_em); } }] });
+        { rotulo: 'Autor', f: function (x) { return x.autoria_texto || x.criado_por || '—'; } }, { rotulo: 'Situação', f: function (x) { return SIT[x.status] || x.status; } }, { rotulo: 'Criada em', f: function (x) { return fmt(x.criado_em); } }] });
     }
     if (r[0] === 'evoluir' && tem('Coordenador')) return telaEvoluir();
     if (r[0] === 'configuracoes' && tem('Coordenador')) return telaConfiguracoes();
