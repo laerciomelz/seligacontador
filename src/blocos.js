@@ -52,6 +52,8 @@ export function limparBlocos(entrada) {
       if (itens.length) out.push({ tipo: 'numeros', itens });
     } else if (b.tipo === 'estatisticas') {
       out.push({ tipo: 'estatisticas' });
+    } else if (b.tipo === 'organograma') {
+      out.push({ tipo: 'organograma' });
     } else if (b.tipo === 'linha_tempo') {
       const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 60)
         .map((i) => ({ quando: s(i?.quando, 40), titulo: s(i?.titulo, 160), texto: s(i?.texto, 2000) })).filter((i) => i.quando && (i.titulo || i.texto));

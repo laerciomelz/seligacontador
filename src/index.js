@@ -1,5 +1,6 @@
 import { comSlugs } from './autores.js';
 import { estatisticas } from './estatisticas.js';
+import { organogramaPublico } from './organograma.js';
 import { nuvemDe } from './nuvem.js';
 import { neon } from '@neondatabase/serverless';
 import { driveConfigurado, baixarArquivo } from './drive.js';
@@ -281,6 +282,11 @@ export default {
         if (Array.isArray(bl) && bl.some((b) => b && b.tipo === 'estatisticas')) {
           const dados = await estatisticas(q);
           p.blocos = bl.map((b) => (b && b.tipo === 'estatisticas' ? { ...b, dados } : b));
+        }
+        const atuais = Array.isArray(p.blocos) ? p.blocos : bl;
+        if (Array.isArray(atuais) && atuais.some((b) => b && b.tipo === 'organograma')) {
+          const org = await organogramaPublico(q);
+          p.blocos = atuais.map((b) => (b && b.tipo === 'organograma' ? { ...b, dados: org } : b));
         }
         return html(pagePagina(env, { p, categorias: cats }));
       }

@@ -333,6 +333,18 @@ export function renderBlocos(blocos) {
         return `<div class="est-card"><span class="est-rot">${esc(i.rotulo)}</span><b>${fmtN(i.total)}</b><span class="est-sub">${esc(d.semestre)}: ${fmtN(i.atual)} · ${esc(d.anterior)}: ${fmtN(i.anterior)}</span>${comp}</div>`;
       }).join('')}</div>`;
     }
+    if (b.tipo === 'organograma' && Array.isArray(b.dados)) {
+      const rows = b.dados, porId = new Map(rows.map((x) => [x.id, x]));
+      const no = (x) => !!(x && x.funcao);
+      const filhos = (x) => rows.filter((y) => y.lider_id === x.id);
+      const caixa = (x) => {
+        const equipe = filhos(x).filter((y) => !no(y));
+        return `<div class="org-no"><div class="org-cx"><b>${esc(x.funcao)}</b>${x.tema ? `<i>${esc(x.tema)}</i>` : ''}<span>${esc(x.nome)}</span></div>${equipe.length ? `<div class="equipe">${equipe.map((y) => `<div class="membro">${esc(y.nome)}</div>`).join('')}</div>` : ''}</div>`;
+      };
+      const arvore = (lista) => `<ul>${lista.map((x) => { const f = filhos(x).filter(no); return `<li>${caixa(x)}${f.length ? arvore(f) : ''}</li>`; }).join('')}</ul>`;
+      const raizes = rows.filter((x) => no(x) && !no(porId.get(x.lider_id)));
+      return raizes.length ? `<div class="org">${arvore(raizes)}</div>` : '';
+    }
     if (b.tipo === 'linha_tempo')
       return `<ol class="linha-tempo">${(b.itens || []).filter((i) => i && i.quando).map((i) => `<li><span class="lt-quando">${esc(i.quando)}</span>${i.titulo ? `<strong>${esc(i.titulo)}</strong>` : ''}${i.texto ? `<p>${esc(i.texto)}</p>` : ''}</li>`).join('')}</ol>`;
     if (b.tipo === 'sanfona')

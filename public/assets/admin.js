@@ -705,6 +705,9 @@
     estatisticas: function (b, c) {
       return blocoCasca('Estatísticas do projeto', [h('p', { class: 'dica' }, 'Cards automáticos: notícias enviadas e publicadas, autores, horas de extensão creditadas e usuários, com comparação ao semestre anterior. Os números se atualizam sozinhos.')], c, function () { return { tipo: 'estatisticas' }; });
     },
+    organograma: function (b, c) {
+      return blocoCasca('Organograma do projeto', [h('p', { class: 'dica' }, 'Mostra o organograma (somente leitura) montado em Configurações → Organograma: caixas das funções e equipes dos líderes. Atualiza sozinho.')], c, function () { return { tipo: 'organograma' }; });
+    },
     linha_tempo: function (b, c) {
       var tx = h('textarea', { rows: 8, placeholder: 'Um marco por linha: Quando | Título | Texto', value: (b.itens || []).map(function (i) { return [i.quando, i.titulo, i.texto].join(' | '); }).join('\n') });
       return blocoCasca('Linha do tempo', [tx], c, function () {
@@ -732,7 +735,7 @@
       });
     },
   };
-  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões', numeros: 'Números', estatisticas: 'Estatísticas', linha_tempo: 'Linha do tempo', sanfona: 'Sanfona' };
+  var ROTULOS = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', citacao: 'Citação', botao: 'Botão', cartoes: 'Cartões', numeros: 'Números', estatisticas: 'Estatísticas', organograma: 'Organograma', linha_tempo: 'Linha do tempo', sanfona: 'Sanfona' };
 
   function editorBlocos(iniciais) {
     var lista = h('div');
