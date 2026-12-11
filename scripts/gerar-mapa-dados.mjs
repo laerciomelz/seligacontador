@@ -10,7 +10,7 @@ const ROTAS = {
   setup: 'Painel › Primeira instalação', login: 'Painel › Entrar', logout: 'Painel › Entrar', 'aviso-login': 'Painel › Entrar',
   esqueci: 'Painel › Esqueci minha senha', redefinir: 'Painel › Esqueci minha senha',
   eu: 'Painel › Meu perfil e troca de senha', ping: 'Painel › Tempo de uso (acessos)', visao: 'Painel › Usuários › Ver como',
-  dashboard: 'Painel › Início', xp: 'Painel › Início (ranking de XP)', noticias: 'Painel › Notícias, Revisão e editor',
+  dashboard: 'Painel › Dashboard', xp: 'Painel › Dashboard (ranking de XP)', noticias: 'Painel › Notícias, Revisão e editor',
   categorias: 'Painel › Configurações › Categorias', paginas: 'Painel › Páginas Dinâmicas', usuarios: 'Painel › Usuários e Perfil',
   organograma: 'Painel › Organograma', creditos: 'Painel › Créditos', configuracoes: 'Painel › Configurações e Acesso aos menus',
   sugestoes: 'Painel › Evoluir e botão Sugestão', tcc: 'Painel › TCC', drive: 'Painel › Imagens do Drive', autores: 'Painel › Editor de notícias (autoria)',

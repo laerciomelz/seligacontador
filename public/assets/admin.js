@@ -123,7 +123,7 @@
     } }, '◐');
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
-      link('', 'Início'),
+      link('', 'Dashboard'),
       area('paginas') ? link('paginas', 'Páginas Dinâmicas', false) : null,
       (area('noticias') || area('escrever') || area('revisao')) ? h('div', { class: 'grupo' }, 'Imprensa') : null,
       (area('noticias') || area('escrever')) ? link('noticias', 'Notícias', true) : null,
@@ -416,6 +416,23 @@
   }
 
   // ---------- dashboard
+  // meta global de publicações: creditantes × horas por ano (semestre = metade)
+  function metaGlobal(g) {
+    var caixa = h('div', { class: 'caixa' }, h('h2', {}, 'Meta global de publicações'));
+    if (!g || !(g.horas_ano > 0)) { caixa.appendChild(h('p', { class: 'dica' }, 'Defina a meta de créditos em Configurações › Créditos para exibir a meta global.')); return caixa; }
+    var fmtn = function (v) { return String(Math.round(v * 10) / 10).replace('.', ','); };
+    var metaAno = g.creditantes * g.horas_ano, metaSem = metaAno / 2, ma = g.valor_materia > 0 ? metaAno / g.valor_materia : 0;
+    var linha = function (rot, v, meta, sufixo) {
+      var pc = meta > 0 ? Math.round((100 * v) / meta) : 0;
+      return h('div', { class: 'meta-cel' }, [h('span', {}, rot + ': ' + fmtn(v) + ' de ' + fmtn(meta) + ' ' + sufixo + ' (' + pc + '%)'), h('progress', { max: 100, value: Math.min(100, pc) })]);
+    };
+    caixa.appendChild(h('p', { class: 'dica' }, g.creditantes + ' creditantes × ' + fmtn(g.horas_ano) + ' h/ano = ' + fmtn(metaAno) + ' h/ano (' + fmtn(g.horas_ano / 2) + ' h por semestre por creditante, ' + fmtn(metaSem) + ' h no semestre)' + (ma ? ' · equivale a ' + fmtn(ma) + ' matérias por ano' : '') + '.'));
+    caixa.appendChild(linha('Ano', g.cred_ano, metaAno, 'h'));
+    caixa.appendChild(linha('Semestre atual (' + g.semestre + 'º)', g.cred_sem, metaSem, 'h'));
+    caixa.appendChild(h('p', { class: 'dica' }, 'Matérias publicadas: ' + g.mat_ano + ' no ano · ' + g.mat_sem + ' no semestre. Horas = créditos lançados.'));
+    return caixa;
+  }
+
   // gráfico de linhas acumulado: notícias enviadas e publicadas por mês
   function graficoEvolucao(serie) {
     var caixa = h('div', { class: 'caixa' }, h('h2', {}, 'Evolução das notícias (acumulado)'));
@@ -451,8 +468,8 @@
     var corpo = h('div');
     var periodo = h('select', { onchange: carregar }, [['0', 'Todo o tempo'], ['30', 'Últimos 30 dias'], ['7', 'Últimos 7 dias']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
     var ga = h('a', { class: 'btn sec', href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer', title: 'Abrir o Google Analytics em outra aba (entre com a conta do Google que administra o site)' }, '📊 Google Analytics');
-    casca('', 'Início', corpo, h('div', { class: 'linha' }, [ga, periodo]));
-    // guias do Início: Resumo, Mais vistas e, para o Coordenador, Ranking de XP e Créditos por Creditante
+    casca('', 'Dashboard', corpo, h('div', { class: 'linha' }, [ga, periodo]));
+    // guias do Dashboard: Resumo, Mais vistas e, para o Coordenador, Ranking de XP e Créditos por Creditante
     var guiaAtual = 'resumo';
     function montarGuias(resumo, vistas) {
       var xp = h('div'), cred = h('div');
@@ -471,7 +488,7 @@
           h('div', {}, [h('div', { class: 'cartoes' }, [
             c('Notícias', d.noticias, d.noticias_mes + ' no último mês'),
             c('Notícias publicadas', d.publicadas), c('Páginas dinâmicas', d.paginas), c('Visualizações', d.visualizacoes, 'sem contar robôs'),
-          ]), graficoEvolucao(d.serie || [])]),
+          ]), metaGlobal(d.meta_global), graficoEvolucao(d.serie || [])]),
           h('div', { class: 'caixa' }, [h('h2', {}, 'Páginas e matérias mais vistas'), h('p', { class: 'dica' }, 'Código: N = notícia, P = página dinâmica, S = seção, A = autor (número do cadastro).'), h('table', {}, [
             h('thead', {}, h('tr', {}, [h('th', {}, 'Código'), h('th', {}, 'Título'), h('th', {}, 'Autor'), h('th', {}, 'Visualizações')])),
             h('tbody', {}, d.top.length ? d.top.map(function (r) { return h('tr', {}, [h('td', {}, r.ref || (r.noticia_id ? String(r.noticia_id) : r.caminho)), h('td', {}, r.titulo || (function () { try { return decodeURIComponent(r.caminho); } catch (e) { return r.caminho; } })()), h('td', {}, r.autoria || '—'), h('td', {}, r.n)]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Ainda não há visualizações.'))),
@@ -1203,7 +1220,7 @@
       } }, 'Salvar pesos')), msgX]);
   }
 
-  // ranking de XP (só Coordenador), exibido no Início
+  // ranking de XP (só Coordenador), exibido no Dashboard
   function caixaXp() {
     var corpo = h('div', { class: 'caixa' }, h('h2', {}, 'Ranking de XP'));
     var msg = h('div', { class: 'oculto' });

@@ -73,6 +73,7 @@ const SEM_ACENTO = (c) => `lower(translate(${c}, 'áàâãäéèêëíìîïóò
 const DOS_AUTORES = `(exists (select 1 from regexp_split_to_table(coalesce(n.autoria_texto, ''), '\\s*;\\s*') x where ${SEM_ACENTO('trim(x)')} = ${SEM_ACENTO('trim(u.nome)')}
   or (position(' ' in trim(x)) > 0 and ${SEM_ACENTO('trim(u.nome)')} like ${SEM_ACENTO('trim(x)')} || ' %')
   or (position(' ' in trim(u.nome)) > 0 and ${SEM_ACENTO('trim(x)')} like ${SEM_ACENTO('trim(u.nome)')} || ' %')) or (coalesce(trim(n.autoria_texto), '') = '' and n.criado_por = u.id))`;
+const META_CREDITANTES = 40; // nº de creditantes previsto para a meta global
 const CHAVES_CRED = ['credito_autor', 'credito_lider', 'credito_meta_materias', 'credito_meta_creditos', 'credito_perfis_autor', 'credito_perfis_lider'];
 async function valoresCredito(q) {
   const c = Object.fromEntries((await q(`select chave, valor from configuracoes where chave = any($1)`, [CHAVES_CRED])).map((r) => [r.chave, r.valor]));
@@ -344,6 +345,14 @@ export async function api(request, env, url, q) {
               (select count(*) from noticias where status = 'publicada')::int publicadas,
               (select count(*) from paginas)::int paginas,
               (select count(*) from visualizacoes where em >= $1::timestamptz)::int visualizacoes`, [desde]);
+    // meta global: 40 creditantes × meta anual (horas/créditos por ano; semestre = metade)
+    const cfgC = await valoresCredito(q);
+    const [mg] = await q(`select
+        (select coalesce(sum(valor), 0)::float8 from creditos where (criado_em at time zone 'America/Cuiaba') >= date_trunc('year', now() at time zone 'America/Cuiaba')) cred_ano,
+        (select coalesce(sum(valor), 0)::float8 from creditos where (criado_em at time zone 'America/Cuiaba') >= case when extract(month from now() at time zone 'America/Cuiaba') <= 6 then date_trunc('year', now() at time zone 'America/Cuiaba') else date_trunc('year', now() at time zone 'America/Cuiaba') + interval '6 months' end) cred_sem,
+        (select count(*)::int from noticias where status = 'publicada' and (publicada_em at time zone 'America/Cuiaba') >= date_trunc('year', now() at time zone 'America/Cuiaba')) mat_ano,
+        (select count(*)::int from noticias where status = 'publicada' and (publicada_em at time zone 'America/Cuiaba') >= case when extract(month from now() at time zone 'America/Cuiaba') <= 6 then date_trunc('year', now() at time zone 'America/Cuiaba') else date_trunc('year', now() at time zone 'America/Cuiaba') + interval '6 months' end) mat_sem`);
+    r.meta_global = { creditantes: META_CREDITANTES, horas_ano: cfgC.meta_creditos, materias_ano: cfgC.meta_materias, valor_materia: cfgC.autor, ...mg, semestre: new Date(Date.now() - 4 * 36e5).getUTCMonth() < 6 ? 1 : 2 };
     // evolução: enviadas (data do envio; publicadas direto contam na publicação) e publicadas, por dia
     r.serie = await q(`select to_char(d, 'YYYY-MM-DD') dia, sum(e)::int enviadas, sum(p)::int publicadas from (
         select (coalesce(enviada_em, publicada_em) at time zone 'America/Cuiaba')::date d, 1 e, 0 p from noticias where coalesce(enviada_em, publicada_em) is not null

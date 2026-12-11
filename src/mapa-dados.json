@@ -1,30 +1,30 @@
 {
- "gerado_em": "2026-12-11T18:43:55.531Z",
+ "gerado_em": "2026-12-11T19:08:19.120Z",
  "tabelas": {
   "acessos": {
    "telas": [
-    "Painel › Início (ranking de XP)",
+    "Painel › Dashboard (ranking de XP)",
     "Painel › Tempo de uso (acessos)",
     "Painel › Usuários e Perfil"
    ],
    "colunas": {
     "id": [
-     "Painel › Início (ranking de XP)",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Tempo de uso (acessos)",
      "Painel › Usuários e Perfil"
     ],
     "usuario_id": [
-     "Painel › Início (ranking de XP)",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Tempo de uso (acessos)",
      "Painel › Usuários e Perfil"
     ],
     "inicio": [
-     "Painel › Início (ranking de XP)",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Tempo de uso (acessos)",
      "Painel › Usuários e Perfil"
     ],
     "fim": [
-     "Painel › Início (ranking de XP)",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Tempo de uso (acessos)",
      "Painel › Usuários e Perfil"
     ],
@@ -84,18 +84,18 @@
   "categorias": {
    "telas": [
     "Painel › Configurações › Categorias",
-    "Painel › Início",
+    "Painel › Dashboard",
     "Painel › Notícias, Revisão e editor"
    ],
    "colunas": {
     "id": [
      "Painel › Configurações › Categorias",
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Notícias, Revisão e editor"
     ],
     "nome": [
      "Painel › Configurações › Categorias",
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Notícias, Revisão e editor"
     ]
    }
@@ -103,9 +103,9 @@
   "configuracoes": {
    "telas": [
     "Painel › Configurações e Acesso aos menus",
+    "Painel › Dashboard (ranking de XP)",
     "Painel › Fotos dos usuários",
     "Painel › Imagens do Drive",
-    "Painel › Início (ranking de XP)",
     "Painel › Todas as telas (sessão e permissões)",
     "Site › Avaliação por estrelas",
     "Site › Todas as páginas (visitas e manutenção)"
@@ -113,18 +113,18 @@
    "colunas": {
     "chave": [
      "Painel › Configurações e Acesso aos menus",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Fotos dos usuários",
      "Painel › Imagens do Drive",
-     "Painel › Início (ranking de XP)",
      "Painel › Todas as telas (sessão e permissões)",
      "Site › Avaliação por estrelas",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "valor": [
      "Painel › Configurações e Acesso aos menus",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Fotos dos usuários",
      "Painel › Imagens do Drive",
-     "Painel › Início (ranking de XP)",
      "Painel › Todas as telas (sessão e permissões)",
      "Site › Avaliação por estrelas",
      "Site › Todas as páginas (visitas e manutenção)"
@@ -134,6 +134,7 @@
   "creditos": {
    "telas": [
     "Painel › Créditos",
+    "Painel › Dashboard",
     "Painel › Estatísticas",
     "Painel › Todas as telas (sessão e permissões)",
     "Painel › Usuários e Perfil"
@@ -141,6 +142,7 @@
    "colunas": {
     "id": [
      "Painel › Créditos",
+     "Painel › Dashboard",
      "Painel › Estatísticas",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil"
@@ -165,12 +167,14 @@
     ],
     "valor": [
      "Painel › Créditos",
+     "Painel › Dashboard",
      "Painel › Estatísticas",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil"
     ],
     "criado_em": [
      "Painel › Créditos",
+     "Painel › Dashboard",
      "Painel › Estatísticas"
     ],
     "sugestao_id": []
@@ -231,9 +235,9 @@
     "Painel e Site › Blocos de página",
     "Painel › Configurações › Categorias",
     "Painel › Créditos",
+    "Painel › Dashboard",
+    "Painel › Dashboard (ranking de XP)",
     "Painel › Estatísticas",
-    "Painel › Início",
-    "Painel › Início (ranking de XP)",
     "Painel › Notícias, Revisão e editor",
     "Painel › Organograma",
     "Painel › Prévia de matéria e página",
@@ -256,9 +260,9 @@
     "id": [
      "Painel › Configurações › Categorias",
      "Painel › Créditos",
+     "Painel › Dashboard",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Estatísticas",
-     "Painel › Início",
-     "Painel › Início (ranking de XP)",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
      "Painel › Prévia de matéria e página",
@@ -276,7 +280,7 @@
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "slug": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Notícias, Revisão e editor",
      "Site › Matéria",
      "Site › RSS, sitemap e robots"
@@ -284,9 +288,9 @@
     "titulo": [
      "Painel › Configurações › Categorias",
      "Painel › Créditos",
+     "Painel › Dashboard",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Estatísticas",
-     "Painel › Início",
-     "Painel › Início (ranking de XP)",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
      "Painel › Prévia de matéria e página",
@@ -331,7 +335,7 @@
     ],
     "autoria_texto": [
      "Painel › Créditos",
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Notícias, Revisão e editor",
      "Site › Autores",
      "Site › Busca",
@@ -352,9 +356,9 @@
     "status": [
      "Painel › Configurações › Categorias",
      "Painel › Créditos",
+     "Painel › Dashboard",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Estatísticas",
-     "Painel › Início",
-     "Painel › Início (ranking de XP)",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
      "Painel › Prévia de matéria e página",
@@ -373,6 +377,7 @@
     ],
     "publicada_em": [
      "Painel › Créditos",
+     "Painel › Dashboard",
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Usuários e Perfil",
@@ -408,8 +413,8 @@
      "Painel › Usuários e Perfil"
     ],
     "criado_em": [
+     "Painel › Dashboard",
      "Painel › Estatísticas",
-     "Painel › Início",
      "Painel › Notícias, Revisão e editor"
     ],
     "atualizado_em": [
@@ -433,6 +438,7 @@
      "Painel › Usuários e Perfil"
     ],
     "enviada_em": [
+     "Painel › Dashboard",
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor"
     ],
@@ -444,7 +450,7 @@
   "paginas": {
    "telas": [
     "Painel e Site › Blocos de página",
-    "Painel › Início",
+    "Painel › Dashboard",
     "Painel › Prévia de matéria e página",
     "Painel › Páginas Dinâmicas",
     "Site › Montagem das páginas",
@@ -454,20 +460,20 @@
    ],
    "colunas": {
     "id": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
     "slug": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Páginas Dinâmicas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
     "titulo": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
      "Site › Páginas dinâmicas (/p/id)",
@@ -480,7 +486,7 @@
      "Site › Nuvem de palavras (Início)"
     ],
     "status": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
      "Site › Páginas dinâmicas (/p/id)",
@@ -490,7 +496,7 @@
      "Painel › Páginas Dinâmicas"
     ],
     "criado_em": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Painel › Páginas Dinâmicas"
     ],
     "atualizado_em": [
@@ -563,17 +569,17 @@
   },
   "sugestoes": {
    "telas": [
-    "Painel › Evoluir e botão Sugestão",
-    "Painel › Início (ranking de XP)"
+    "Painel › Dashboard (ranking de XP)",
+    "Painel › Evoluir e botão Sugestão"
    ],
    "colunas": {
     "id": [
-     "Painel › Evoluir e botão Sugestão",
-     "Painel › Início (ranking de XP)"
+     "Painel › Dashboard (ranking de XP)",
+     "Painel › Evoluir e botão Sugestão"
     ],
     "usuario_id": [
-     "Painel › Evoluir e botão Sugestão",
-     "Painel › Início (ranking de XP)"
+     "Painel › Dashboard (ranking de XP)",
+     "Painel › Evoluir e botão Sugestão"
     ],
     "usuario_nome": [
      "Painel › Evoluir e botão Sugestão"
@@ -582,12 +588,12 @@
      "Painel › Evoluir e botão Sugestão"
     ],
     "texto": [
-     "Painel › Evoluir e botão Sugestão",
-     "Painel › Início (ranking de XP)"
+     "Painel › Dashboard (ranking de XP)",
+     "Painel › Evoluir e botão Sugestão"
     ],
     "status": [
-     "Painel › Evoluir e botão Sugestão",
-     "Painel › Início (ranking de XP)"
+     "Painel › Dashboard (ranking de XP)",
+     "Painel › Evoluir e botão Sugestão"
     ],
     "resposta": [
      "Painel › Evoluir e botão Sugestão"
@@ -719,14 +725,14 @@
   "usuarios": {
    "telas": [
     "Painel › Créditos",
+    "Painel › Dashboard",
+    "Painel › Dashboard (ranking de XP)",
     "Painel › Editor de notícias (autoria)",
     "Painel › Entrada e sessão",
     "Painel › Entrar",
     "Painel › Esqueci minha senha",
     "Painel › Estatísticas",
     "Painel › Fotos dos usuários",
-    "Painel › Início",
-    "Painel › Início (ranking de XP)",
     "Painel › Meu perfil e troca de senha",
     "Painel › Notícias, Revisão e editor",
     "Painel › Organograma",
@@ -744,14 +750,14 @@
    "colunas": {
     "id": [
      "Painel › Créditos",
+     "Painel › Dashboard",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Editor de notícias (autoria)",
      "Painel › Entrada e sessão",
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
      "Painel › Estatísticas",
      "Painel › Fotos dos usuários",
-     "Painel › Início",
-     "Painel › Início (ranking de XP)",
      "Painel › Meu perfil e troca de senha",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
@@ -767,14 +773,14 @@
     ],
     "nome": [
      "Painel › Créditos",
+     "Painel › Dashboard",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Editor de notícias (autoria)",
      "Painel › Entrada e sessão",
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
      "Painel › Estatísticas",
      "Painel › Fotos dos usuários",
-     "Painel › Início",
-     "Painel › Início (ranking de XP)",
      "Painel › Meu perfil e troca de senha",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
@@ -790,14 +796,14 @@
     ],
     "email": [
      "Painel › Créditos",
+     "Painel › Dashboard",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Editor de notícias (autoria)",
      "Painel › Entrada e sessão",
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
      "Painel › Estatísticas",
      "Painel › Fotos dos usuários",
-     "Painel › Início",
-     "Painel › Início (ranking de XP)",
      "Painel › Meu perfil e troca de senha",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
@@ -820,9 +826,9 @@
     ],
     "perfis": [
      "Painel › Créditos",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Editor de notícias (autoria)",
      "Painel › Entrada e sessão",
-     "Painel › Início (ranking de XP)",
      "Painel › Organograma",
      "Painel › Primeira instalação",
      "Painel › TCC",
@@ -832,12 +838,12 @@
     ],
     "ativo": [
      "Painel › Créditos",
+     "Painel › Dashboard (ranking de XP)",
      "Painel › Editor de notícias (autoria)",
      "Painel › Entrada e sessão",
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
      "Painel › Fotos dos usuários",
-     "Painel › Início (ranking de XP)",
      "Painel › Organograma",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
@@ -906,20 +912,20 @@
   },
   "visualizacoes": {
    "telas": [
-    "Painel › Início",
+    "Painel › Dashboard",
     "Site › Todas as páginas (visitas e manutenção)"
    ],
    "colunas": {
     "id": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "caminho": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Site › Todas as páginas (visitas e manutenção)"
     ],
     "em": [
-     "Painel › Início",
+     "Painel › Dashboard",
      "Site › Todas as páginas (visitas e manutenção)"
     ]
    }
