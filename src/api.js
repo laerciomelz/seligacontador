@@ -183,10 +183,12 @@ export async function api(request, env, url, q) {
     const lider = u.perfis.includes('Líder');
     const autor = lider || u.perfis.includes('Creditante');
     if (!editor && !autor) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);
-    const podeVer = (n) => editor || n.criado_por === u.id || (lider && ['enviada', 'aprovada'].includes(n.status));
+    // o Líder só revisa matérias de quem ele lidera (usuarios.lider_id); o Coordenador revisa todas
+    const liderados = lider && !coord ? (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id) : [];
+    const podeVer = (n) => editor || n.criado_por === u.id || (lider && liderados.includes(n.criado_por) && ['enviada', 'aprovada'].includes(n.status));
 
     if (metodo === 'GET' && !m[1]) {
-      const filtro = editor ? '' : lider ? `where n.criado_por = $1 or n.status = 'enviada'` : 'where n.criado_por = $1';
+      const filtro = editor ? '' : lider ? `where n.criado_por = $1 or (n.status = 'enviada' and n.criado_por in (select id from usuarios where lider_id = $1))` : 'where n.criado_por = $1';
       const rows = await q(`select n.id, n.slug, n.titulo, n.status, n.publicada_em, n.criado_em, n.criado_por as autor_id, u.nome as criado_por, n.autoria_texto, n.categoria, (select round(avg(a.nota)::numeric, 2)::float8 from avaliacoes a where a.noticia_id = n.id) media, (select count(*)::int from avaliacoes a where a.noticia_id = n.id) votos, (select coalesce(sum(a.nota), 0)::int from avaliacoes a where a.noticia_id = n.id) estrelas_soma from noticias n left join usuarios u on u.id = n.criado_por ${filtro} order by coalesce(n.publicada_em, n.criado_em) desc limit 500`, editor ? [] : [u.id]);
       const st = url.searchParams.get('status');
       const sts = st ? st.split(',') : null;
@@ -197,7 +199,7 @@ export async function api(request, env, url, q) {
       if (!n) return json({ erro: 'Não encontrada' }, 404);
       if (!podeVer(n)) return json({ erro: 'Sem acesso a esta matéria.' }, 403);
       n.somente_leitura = !editor && !(n.criado_por === u.id && n.status === 'rascunho');
-      n.pode_revisar = (lider || coord) && (n.status === 'enviada' || (coord && n.status === 'aprovada')) && (coord || n.criado_por !== u.id);
+      n.pode_revisar = (lider || coord) && (n.status === 'enviada' || (coord && n.status === 'aprovada')) && (coord || (n.criado_por !== u.id && liderados.includes(n.criado_por)));
       return json(n);
     }
     if (metodo === 'DELETE' && id) {
@@ -249,6 +251,7 @@ export async function api(request, env, url, q) {
       const [n] = await q('select criado_por, status from noticias where id = $1', [id]);
       if (!n) return json({ erro: 'Não encontrada' }, 404);
       if (n.criado_por === u.id && !coord) return json({ erro: 'Você não pode revisar a própria matéria.' }, 403);
+      if (!coord && !liderados.includes(n.criado_por)) return json({ erro: 'Esta matéria não é de um creditante que você lidera.' }, 403);
       if (m[2] === 'aprovar') {
         if (n.status !== 'enviada') return json({ erro: 'Só matérias enviadas para revisão podem ser aprovadas.' }, 400);
         await q(`update noticias set status = 'aprovada', aprovada_por = $2, aprovada_em = now(), obs_revisao = null, atualizado_em = now() where id = $1`, [id, u.id]);
@@ -463,13 +466,13 @@ export async function api(request, env, url, q) {
 
   if (m[0] === 'usuarios') {
     const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
-    if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso, u.meta_materias,
+    if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso, u.meta_materias, u.lider_id, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome,
       (select count(*) from acessos a where a.usuario_id = u.id)::int as acessos,
       (select coalesce(sum(extract(epoch from a.fim - a.inicio)), 0)::int from acessos a where a.usuario_id = u.id) as segundos,
       (select max(a.fim) from acessos a where a.usuario_id = u.id) as ultima_atividade
       from usuarios u order by u.id`));
     if (metodo === 'GET' && id) {
-      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias from usuarios where id = $1', [id]);
+      const [r] = await q('select id, nome, email, perfis, ativo, meta_materias, lider_id from usuarios where id = $1', [id]);
       return r ? json(r) : json({ erro: 'Não encontrado' }, 404);
     }
     if (metodo === 'POST' && id && m[2] === 'ativo') {
@@ -489,17 +492,22 @@ export async function api(request, env, url, q) {
       const ativo = b.ativo !== false;
       const mm = b.meta_materias === '' || b.meta_materias == null ? null : Math.round(Number(b.meta_materias));
       if (mm !== null && !(mm >= 0 && mm <= 1000)) return json({ erro: 'A meta de matérias deve ser um número entre 0 e 1000.' }, 400);
+      let liderId = b.lider_id === '' || b.lider_id == null ? null : parseInt(b.lider_id, 10);
+      if (liderId !== null) {
+        if (!Number.isInteger(liderId) || liderId === id) return json({ erro: 'Líder inválido.' }, 400);
+        if (!(await q(`select 1 from usuarios where id = $1 and 'Líder' = any(perfis)`, [liderId])).length) return json({ erro: 'O líder escolhido precisa ter o perfil Líder.' }, 400);
+      }
       if (!nome || !emailOk(email)) return json({ erro: 'Informe nome e e-mail válido.' }, 400);
       if (metodo === 'POST' && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
       if (metodo === 'PUT' && senha && senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
       return comUnico(async () => {
         if (metodo === 'POST') {
-          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo, meta_materias) values ($1,$2,$3,$4,$5,$6) returning id', [nome, email, await hashSenha(senha), perfis, ativo, mm]);
+          const [r] = await q('insert into usuarios (nome, email, senha_hash, perfis, ativo, meta_materias, lider_id) values ($1,$2,$3,$4,$5,$6,$7) returning id', [nome, email, await hashSenha(senha), perfis, ativo, mm, liderId]);
           return json(r, 201);
         }
         if (id === u.id && (!ativo || !perfis.includes('Coordenador'))) return json({ erro: 'Você não pode remover seu próprio acesso de Coordenador nem se desativar.' }, 400);
         if ((!ativo || !perfis.includes('Coordenador')) && !(await haOutroCoordenador(q, id))) return json({ erro: 'É preciso manter ao menos um Coordenador ativo.' }, 400);
-        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6 where id=$1 returning id', [id, nome, email, perfis, ativo, mm]);
+        const r = await q('update usuarios set nome=$2, email=$3, perfis=$4, ativo=$5, meta_materias=$6, lider_id=$7 where id=$1 returning id', [id, nome, email, perfis, ativo, mm, liderId]);
         if (!r.length) return json({ erro: 'Não encontrado' }, 404);
         if (senha) await q('update usuarios set senha_hash=$2 where id=$1', [id, await hashSenha(senha)]);
         if (senha || !ativo) await q('delete from sessoes where usuario_id = $1', [id]);

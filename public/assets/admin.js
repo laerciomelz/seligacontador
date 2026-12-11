@@ -919,6 +919,7 @@
   function telaUsuario(id) {
     var nome = h('input', { type: 'text' }), email = h('input', { type: 'email' }), senha = h('input', { type: 'password', autocomplete: 'new-password' });
     var ativo = h('input', { type: 'checkbox', checked: true });
+    var lider = h('select', {}, [h('option', { value: '' }, 'Sem líder (revisa o Coordenador)')]);
     var meta = h('input', { type: 'number', min: 0, max: 1000, step: 1, placeholder: 'Sem meta individual' });
     var perfis = PERFIS.map(function (p) { return { p: p, i: h('input', { type: 'checkbox' }) }; });
     var msg = h('div', { class: 'oculto' });
@@ -928,6 +929,7 @@
         h('label', {}, id ? 'Nova senha (deixe em branco para manter)' : 'Senha (10 caracteres ou mais)'), senha,
         h('label', {}, 'Perfis'), h('div', { class: 'perfis' }, perfis.map(function (x) { return h('label', {}, [x.i, x.p]); })),
         h('p', { class: 'dica' }, 'Coordenador: tudo, inclusive usuários e publicação · Imprensa: notícias · Publicações: páginas · Líder: escreve e aprova matérias · Creditante: escreve matérias e recebe créditos.'),
+        h('label', {}, 'Líder responsável pela revisão das matérias deste usuário'), lider,
         h('label', {}, 'Meta individual (matérias validadas)'), meta,
         h('p', { class: 'dica' }, 'Meta própria deste usuário. Os créditos da meta = matérias × valor do autor. Em branco, vale a meta geral das Configurações de créditos.'),
         h('label', { class: 'interruptor' }, [h('div', {}, [h('b', {}, 'Ativo'), h('span', {}, 'Usuário inativo não consegue entrar')]), ativo]),
@@ -939,11 +941,13 @@
       ]));
     }
     function salvar() {
-      var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
+      var corpo = { nome: nome.value, email: email.value, senha: senha.value, ativo: ativo.checked, meta_materias: meta.value, lider_id: lider.value, perfis: perfis.filter(function (x) { return x.i.checked; }).map(function (x) { return x.p; }) };
       api(id ? 'PUT' : 'POST', 'usuarios' + (id ? '/' + id : ''), corpo).then(function () { irPara('#/usuarios'); }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
-    (id ? api('GET', 'usuarios/' + id) : Promise.resolve({ perfis: ['Imprensa'], ativo: true })).then(function (u) {
-      montar(); nome.value = u.nome || ''; email.value = u.email || ''; meta.value = u.meta_materias == null ? '' : u.meta_materias; ativo.checked = u.ativo !== false;
+    api('GET', 'usuarios').then(function (todos) {
+      todos.filter(function (x) { return x.ativo && x.perfis.indexOf('Líder') >= 0 && x.id !== id; }).forEach(function (x) { lider.appendChild(h('option', { value: x.id }, x.nome)); });
+    }).catch(function () {}).then(function () { return (id ? api('GET', 'usuarios/' + id) : Promise.resolve({ perfis: ['Imprensa'], ativo: true })); }).then(function (u) {
+      montar(); lider.value = u.lider_id == null ? '' : String(u.lider_id); nome.value = u.nome || ''; email.value = u.email || ''; meta.value = u.meta_materias == null ? '' : u.meta_materias; ativo.checked = u.ativo !== false;
       perfis.forEach(function (x) { x.i.checked = (u.perfis || []).indexOf(x.p) >= 0; });
     }).catch(function (e) { raiz.textContent = e.message; });
   }
@@ -1016,6 +1020,7 @@
       if (novo || id) return telaUsuario(id);
       return telaLista({ rota: 'usuarios', api: 'usuarios', titulo: 'Usuários', colunas: [
         { rotulo: 'ID', f: function (x) { return x.id; } }, { rotulo: 'Nome', f: function (x) { return x.nome + (x.ativo ? '' : ' (inativo)'); } },
+        { rotulo: 'Líder (revisor)', f: function (x) { return x.lider_nome || '—'; } },
         { rotulo: 'Meta (matérias)', f: function (x) { return x.meta_materias == null ? '—' : String(x.meta_materias); }, ord: function (x) { return x.meta_materias == null ? '' : x.meta_materias; } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
         { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
