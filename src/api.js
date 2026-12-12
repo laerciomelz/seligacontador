@@ -169,6 +169,26 @@ async function haOutroCoordenador(q, exceto) {
   return r.n > 0;
 }
 
+// aviso por e-mail quando uma matéria vai para revisão: vai para o líder do autor; sem líder, para o(s) Coordenador(es)
+async function avisarRevisao(env, q, url, id) {
+  try {
+    const [n] = await q(`select n.titulo, n.criado_por, x.nome autor, x.lider_id from noticias n left join usuarios x on x.id = n.criado_por where n.id = $1`, [id]);
+    if (!n) return;
+    let dest = [];
+    if (n.lider_id && n.lider_id !== n.criado_por)
+      dest = await q(`select nome, email from usuarios where id = $1 and ativo and email <> ''`, [n.lider_id]);
+    if (!dest.length)
+      dest = await q(`select nome, email from usuarios where 'Coordenador' = any(perfis) and ativo and email <> '' and id is distinct from $1`, [n.criado_por]);
+    const link = `${url.origin}/admin/#/noticias/${id}`;
+    for (const d of dest) {
+      try {
+        await enviarEmail(env, d.email, 'Se Liga Contador: matéria enviada para revisão',
+          `Olá, ${String(d.nome).split(' ')[0]}.\n\n${n.autor || 'Um autor'} enviou uma matéria para revisão:\n\n${n.titulo}\n\nAbra para revisar:\n${link}\n\nSe Liga Contador`);
+      } catch (e) { console.error('aviso de revisão falhou', e && e.message); }
+    }
+  } catch (e) { console.error('aviso de revisão falhou', e && e.message); }
+}
+
 export async function api(request, env, url, q) {
   const metodo = request.method;
   const m = url.pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
@@ -632,6 +652,7 @@ export async function api(request, env, url, q) {
       const bl = typeof n.blocos === 'string' ? JSON.parse(n.blocos) : n.blocos;
       if (!Array.isArray(bl) || !bl.some((b) => b && b.tipo === 'texto' && String(b.texto || '').trim())) return json({ erro: 'A matéria ainda não tem conteúdo.' }, 400);
       await q(`update noticias set status = 'enviada', enviada_em = now(), atualizado_em = now() where id = $1`, [id]);
+      await avisarRevisao(env, q, url, id);
       return json({ ok: true, status: 'enviada' });
     }
     if (metodo === 'POST' && id && (m[2] === 'aprovar' || m[2] === 'devolver')) {
@@ -693,6 +714,7 @@ export async function api(request, env, url, q) {
             [slug, ...comuns, u.id]);
           if (d.ia) await q('update noticias set uso_ia = $2::jsonb where id = $1', [r.id, JSON.stringify(d.ia)]);
           if (d.status === 'publicada') await lancarCreditos(q, r.id);
+          if (d.status === 'enviada') await avisarRevisao(env, q, url, r.id);
           return json(r, 201);
         }
         if (editor) {
@@ -705,6 +727,7 @@ export async function api(request, env, url, q) {
             [id, ...comuns, novoSlug]);
           if (d.ia) await q('update noticias set uso_ia = $2::jsonb where id = $1', [id, JSON.stringify(d.ia)]);
           if (d.status === 'publicada' && ex.status !== 'publicada') await lancarCreditos(q, id);
+          if (d.status === 'enviada' && ex.status !== 'enviada') await avisarRevisao(env, q, url, id);
           return json(r);
         }
         [r] = await q(
@@ -713,6 +736,7 @@ export async function api(request, env, url, q) {
            where id = $1 returning id, slug, status`,
           [id, d.titulo, d.subtitulo, d.palavras, d.categoria, d.texto, d.fotos, d.status, JSON.stringify(d.blocos), capa.id, capa.legenda]);
         if (d.ia) await q('update noticias set uso_ia = $2::jsonb where id = $1', [id, JSON.stringify(d.ia)]);
+        if (d.status === 'enviada' && ex.status !== 'enviada') await avisarRevisao(env, q, url, id);
         return json(r);
       });
     }
