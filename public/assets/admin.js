@@ -104,6 +104,29 @@
     enviar(); setInterval(enviar, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) enviar(); });
   }
+  // ---------- instalar como aplicativo (PWA)
+  var pedidoInstalar = null;
+  function jaInstalado() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function ehIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function atualizarInstalar() {
+    document.querySelectorAll('.instalar').forEach(function (b) { b.classList.toggle('oculto', jaInstalado() || !(pedidoInstalar || ehIOS())); });
+  }
+  function botaoInstalar() {
+    var b = h('button', { class: 'btn sec instalar oculto', type: 'button', title: 'Instalar o painel como aplicativo', onclick: function () {
+      if (pedidoInstalar) {
+        pedidoInstalar.prompt();
+        pedidoInstalar.userChoice.then(function () { pedidoInstalar = null; atualizarInstalar(); });
+      } else if (ehIOS()) {
+        alert('Para instalar no iPhone/iPad: toque no botão Compartilhar do Safari e escolha "Adicionar à Tela de Início".');
+      }
+    } }, '📲 Instalar como aplicativo');
+    setTimeout(atualizarInstalar, 0);
+    return b;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedidoInstalar = e; atualizarInstalar(); });
+  window.addEventListener('appinstalled', function () { pedidoInstalar = null; atualizarInstalar(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(function () {});
+
   function abrirSugestao(titulo) {
     var texto = h('textarea', { rows: 5, placeholder: 'Descreva a sugestão ou o problema encontrado' }), msg = h('div', { class: 'oculto' });
     var pagina = (titulo || 'Painel') + ' (' + (location.hash || '#/') + ')';
@@ -145,6 +168,7 @@
         } }, '⎋'),
       ]),
       h('button', { class: 'btn sec sugestao', type: 'button', title: 'Enviar uma sugestão sobre esta página', onclick: function () { abrirSugestao(titulo); } }, '💡 Sugestão'),
+      botaoInstalar(),
     ]);
     var topo = h('div', { class: 'topo-pag' }, [h('h1', {}, titulo), acoesTopo || null]);
     var faixa = eu.visao_de ? h('div', { class: 'faixa-visao' }, [

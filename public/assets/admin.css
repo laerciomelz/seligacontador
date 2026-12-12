@@ -92,6 +92,7 @@ button.cartao{text-align:left;font:inherit;color:inherit;cursor:pointer}
 .sublink{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px;color:var(--mut)}
 .sublink:hover,.sublink.ativo{color:var(--pri,#be185d);font-weight:700}
 .sugestao{margin:8px 0 0;width:100%}
+.instalar{margin:6px 0 0;width:100%}
 
 .linha-add{display:flex;gap:8px;align-items:center}
 .linha-add select{flex:1}
