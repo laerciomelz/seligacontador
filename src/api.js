@@ -579,7 +579,7 @@ export async function api(request, env, url, q) {
         if (!editor && !(ex.criado_por === u.id && ex.status === 'rascunho')) return json({ erro: 'Só é possível editar suas matérias enquanto forem rascunho.' }, 403);
       }
       const d = {
-        titulo: t(b.titulo, 200), subtitulo: t(b.subtitulo, 500), palavras: t(b.palavras_chave, 300),
+        titulo: t(b.titulo, 200).toLocaleUpperCase('pt-BR'), subtitulo: t(b.subtitulo, 500), palavras: t(b.palavras_chave, 300),
         categoria: t(b.categoria, 60) || null, texto: t(b.autoria_texto, 120) || null, fotos: t(b.autoria_fotos, 120) || null,
         destaque: editor && !!b.destaque, data: editor ? dataOk(b.publicada_em) : null,
         blocos: limparBlocos(b.blocos),
