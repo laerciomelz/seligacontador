@@ -209,3 +209,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .envio-arq{display:inline-block;cursor:pointer}
 .envio-arq:focus-within{outline:2px solid var(--pri);outline-offset:2px}
 .arq-oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* notificações em pop */
+.pops{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}
+.pop{display:flex;align-items:flex-start;gap:6px;background:var(--card,#fff);color:inherit;border:1px solid var(--lin);border-left:4px solid var(--pri);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 8px 10px 12px;animation:pop-in .25s ease-out}
+.pop-corpo{flex:1;display:flex;flex-direction:column;gap:2px;cursor:pointer;overflow-wrap:anywhere}
+.pop-corpo span{font-size:.9rem;opacity:.85}
+.pop-x{background:none;border:0;color:inherit;font-size:1.3rem;line-height:1;cursor:pointer;padding:0 4px;opacity:.7}
+.pop-x:hover{opacity:1}
+@keyframes pop-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}

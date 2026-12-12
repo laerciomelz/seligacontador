@@ -183,6 +183,58 @@
     return fundo;
   }
 
+  // ---------- notificações em pop (novidades desde a última vez que esta pessoa viu)
+  var notifTimer = null, notifUsuario = null;
+  function chaveVisto() { return 'notif_visto_' + (eu ? eu.id : 0); }
+  function lerVisto() { try { return localStorage.getItem(chaveVisto()) || ''; } catch (e) { return ''; } }
+  function gravarVisto(v) { try { localStorage.setItem(chaveVisto(), v); } catch (e) {} }
+  function caixaPops() {
+    var c = document.getElementById('pops');
+    if (!c) { c = h('div', { id: 'pops', class: 'pops', 'aria-live': 'polite' }); document.body.appendChild(c); }
+    return c;
+  }
+  function pop(icone, titulo, texto, destino) {
+    var el = h('div', { class: 'pop' }, [
+      h('div', { class: 'pop-corpo', role: destino ? 'link' : null, tabindex: destino ? 0 : null, onclick: function () { if (destino) location.hash = destino; el.remove(); } }, [
+        h('b', {}, icone + ' ' + titulo), h('span', {}, texto)]),
+      h('button', { class: 'pop-x', type: 'button', title: 'Fechar', onclick: function () { el.remove(); } }, '×')]);
+    caixaPops().appendChild(el);
+    while (caixaPops().children.length > 6) caixaPops().firstChild.remove();
+  }
+  function mostrarNotificacoes(itens) {
+    var grupos = { enviada: [], rascunho: [], inscricao: [] };
+    itens.forEach(function (x) { if (grupos[x.tipo]) grupos[x.tipo].push(x); });
+    var cfg = {
+      enviada: ['📨', 'Matéria enviada para revisão', 'Matérias enviadas para revisão', '#/noticias'],
+      rascunho: ['📝', 'Novo rascunho', 'Novos rascunhos de liderados', '#/noticias'],
+      inscricao: ['🙋', 'Nova pré-inscrição de Creditante', 'Novas pré-inscrições de Creditante', '#/usuarios']
+    };
+    Object.keys(grupos).forEach(function (t) {
+      var g = grupos[t]; if (!g.length) return; var c = cfg[t];
+      if (g.length > 3) { pop(c[0], g.length + ' ' + c[2].toLowerCase(), g.slice(0, 3).map(function (x) { return x.titulo; }).join('; ') + '…', c[3]); return; }
+      g.forEach(function (x) {
+        pop(c[0], c[1], x.titulo + (x.autor && t !== 'inscricao' ? ' — ' + x.autor : ''), t === 'inscricao' ? c[3] : '#/noticias/' + x.id);
+      });
+    });
+  }
+  function checarNotificacoes() {
+    if (!eu || eu.visao_de || document.hidden) return;
+    var desde = lerVisto();
+    api('GET', 'notificacoes' + (desde ? '?desde=' + encodeURIComponent(desde) : '')).then(function (r) {
+      gravarVisto(r.agora);
+      if (r.itens.length) mostrarNotificacoes(r.itens);
+    }).catch(function () {});
+  }
+  function iniciarNotificacoes() {
+    if (!eu || eu.visao_de || soCandidato()) return;
+    if (notifUsuario === eu.id) return;
+    notifUsuario = eu.id;
+    checarNotificacoes();
+    clearInterval(notifTimer);
+    notifTimer = setInterval(checarNotificacoes, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checarNotificacoes(); });
+  }
+
   // ---------- esqueci minha senha / criar nova senha pelo link do e-mail
   function telaEsqueci() {
     var email = h('input', { type: 'email', autocomplete: 'username' }), msg = h('div', { class: 'oculto' });
@@ -2110,6 +2162,7 @@
   var filtroInicial = null; // etapa a mostrar ao abrir Notícias (vem de atalhos como "Aguardando minha revisão")
   function rotear() {
     if (!eu) return;
+    iniciarNotificacoes();
     var r = location.hash.replace(/^#\/?/, '').split('/');
     var id = r[1] && /^\d+$/.test(r[1]) ? parseInt(r[1], 10) : null;
     var novo = r[1] === 'novo';

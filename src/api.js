@@ -1008,6 +1008,37 @@ export async function api(request, env, url, q) {
     }
   }
 
+  // ---------- notificações em pop: o painel pergunta o que houve desde a última vez que o usuário viu
+  if (m[0] === 'notificacoes' && metodo === 'GET') {
+    const bruto = new Date(url.searchParams.get('desde') || '');
+    const agora = new Date();
+    const desde = Number.isNaN(bruto.getTime()) || bruto > agora ? new Date(agora.getTime() - 24 * 3600e3) : new Date(Math.max(bruto.getTime(), agora.getTime() - 14 * 24 * 3600e3));
+    const gestor = u.perfis.includes('Coordenador') || u.perfis.includes('Vice-coordenador');
+    const lider = u.perfis.includes('Líder');
+    const itens = [];
+    if (gestor) {
+      for (const r of await q(`select n.id, n.titulo, n.enviada_em em, coalesce(n.autoria_texto, x.nome) autor from noticias n left join usuarios x on x.id = n.criado_por
+        where n.enviada_em > $1 and n.status = 'enviada' and n.criado_por is distinct from $2 order by n.enviada_em desc limit 20`, [desde, u.id]))
+        itens.push({ tipo: 'enviada', id: r.id, titulo: r.titulo, autor: r.autor, em: r.em });
+      for (const r of await q(`select id, nome, pre_inscricao_em em from usuarios where pre_inscricao_em > $1 and 'Candidato' = any(perfis) order by pre_inscricao_em desc limit 20`, [desde]))
+        itens.push({ tipo: 'inscricao', id: r.id, titulo: r.nome, em: r.em });
+    }
+    if (lider) {
+      const lids = (await q('select id from usuarios where lider_id = $1', [u.id])).map((r) => r.id);
+      if (lids.length) {
+        for (const r of await q(`select n.id, n.titulo, n.criado_em em, x.nome autor from noticias n join usuarios x on x.id = n.criado_por
+          where n.criado_por = any($1::int[]) and n.criado_em > $2 and n.status = 'rascunho' order by n.criado_em desc limit 20`, [lids, desde]))
+          itens.push({ tipo: 'rascunho', id: r.id, titulo: r.titulo, autor: r.autor, em: r.em });
+        if (!gestor)
+          for (const r of await q(`select n.id, n.titulo, n.enviada_em em, x.nome autor from noticias n join usuarios x on x.id = n.criado_por
+            where n.criado_por = any($1::int[]) and n.enviada_em > $2 and n.status = 'enviada' order by n.enviada_em desc limit 20`, [lids, desde]))
+            itens.push({ tipo: 'enviada', id: r.id, titulo: r.titulo, autor: r.autor, em: r.em });
+      }
+    }
+    itens.sort((a, b) => new Date(b.em) - new Date(a.em));
+    return json({ agora: agora.toISOString(), itens });
+  }
+
   // ---------- índice XP (professores, creditantes, líderes e coordenadores): matérias publicadas, sugestões aceitas e dias de acesso
   if (m[0] === 'xp') {
     const ELEGIVEIS = [...new Set([...matriz.xp, 'Coordenador'])];
