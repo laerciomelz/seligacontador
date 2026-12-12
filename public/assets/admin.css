@@ -218,3 +218,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pop-x{background:none;border:0;color:inherit;font-size:1.3rem;line-height:1;cursor:pointer;padding:0 4px;opacity:.7}
 .pop-x:hover{opacity:1}
 @keyframes pop-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+
+/* organograma no celular: árvore vertical, sem rolagem lateral */
+@media (max-width:700px){
+.org{overflow:visible;padding:8px 0 16px}
+.org ul,.org>ul{display:block;width:auto!important;min-width:0;padding:0;margin:0}
+.org li,.org>ul>li{display:block;padding:12px 0 0 14px;position:relative}
+.org>ul>li{padding-left:0}
+.org ul ul>li:only-child{padding-top:12px}
+.org li>ul{margin:0 0 0 14px;border-left:2px solid var(--mut)}
+.org ul ul::before{display:none}
+.org ul ul>li::before,.org ul ul>li:first-child::before,.org ul ul>li:last-child::before,.org ul ul>li:only-child::before{display:block;content:'';position:absolute;top:34px;left:0;right:auto;width:14px;height:0;border:0;border-top:2px solid var(--mut);border-radius:0}
+.org ul ul>li::after,.org ul ul>li:first-child::after,.org ul ul>li:last-child::after,.org ul ul>li:only-child::after{display:none}
+.org-no{width:auto;max-width:100%;align-items:stretch}
+.org-cx,.org .membro{text-align:left;align-items:flex-start}
+}
