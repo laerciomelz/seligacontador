@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-11T23:37:50.437Z",
+ "gerado_em": "2026-12-12T13:00:24.883Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -184,26 +184,31 @@
    "telas": [
     "Painel › Entrar",
     "Painel › Esqueci minha senha",
+    "Painel › Outras telas",
     "Painel › Primeira instalação"
    ],
    "colunas": {
     "id": [
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
+     "Painel › Outras telas",
      "Painel › Primeira instalação"
     ],
     "email": [
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
+     "Painel › Outras telas",
      "Painel › Primeira instalação"
     ],
     "ip": [
      "Painel › Entrar",
+     "Painel › Outras telas",
      "Painel › Primeira instalação"
     ],
     "em": [
      "Painel › Entrar",
      "Painel › Esqueci minha senha",
+     "Painel › Outras telas",
      "Painel › Primeira instalação"
     ]
    }
@@ -240,7 +245,6 @@
     "Painel › Estatísticas",
     "Painel › Notícias, Revisão e editor",
     "Painel › Organograma",
-    "Painel › Prévia de matéria e página",
     "Painel › Todas as telas (sessão e permissões)",
     "Painel › Usuários e Perfil",
     "Site › Autores",
@@ -250,6 +254,7 @@
     "Site › Matéria",
     "Site › Montagem das páginas",
     "Site › Nuvem de palavras (Início)",
+    "Site › Outras páginas",
     "Site › Página do autor",
     "Site › Página inicial",
     "Site › RSS, sitemap e robots",
@@ -265,7 +270,6 @@
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
-     "Painel › Prévia de matéria e página",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Autores",
@@ -273,6 +277,7 @@
      "Site › Busca",
      "Site › Lista de matérias e seções",
      "Site › Matéria",
+     "Site › Outras páginas",
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
@@ -293,7 +298,6 @@
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
-     "Painel › Prévia de matéria e página",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Autores",
@@ -301,6 +305,7 @@
      "Site › Busca",
      "Site › Lista de matérias e seções",
      "Site › Matéria",
+     "Site › Outras páginas",
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
@@ -362,7 +367,6 @@
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
-     "Painel › Prévia de matéria e página",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Autores",
@@ -370,6 +374,7 @@
      "Site › Busca",
      "Site › Lista de matérias e seções",
      "Site › Matéria",
+     "Site › Outras páginas",
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
@@ -456,18 +461,18 @@
    "telas": [
     "Painel e Site › Blocos de página",
     "Painel › Dashboard",
-    "Painel › Prévia de matéria e página",
     "Painel › Páginas Dinâmicas",
     "Site › Montagem das páginas",
     "Site › Nuvem de palavras (Início)",
+    "Site › Outras páginas",
     "Site › Páginas dinâmicas (/p/id)",
     "Site › RSS, sitemap e robots"
    ],
    "colunas": {
     "id": [
      "Painel › Dashboard",
-     "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
+     "Site › Outras páginas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
@@ -479,8 +484,8 @@
     ],
     "titulo": [
      "Painel › Dashboard",
-     "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
+     "Site › Outras páginas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
@@ -492,8 +497,8 @@
     ],
     "status": [
      "Painel › Dashboard",
-     "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
+     "Site › Outras páginas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
@@ -741,6 +746,7 @@
     "Painel › Meu perfil e troca de senha",
     "Painel › Notícias, Revisão e editor",
     "Painel › Organograma",
+    "Painel › Outras telas",
     "Painel › Primeira instalação",
     "Painel › Páginas Dinâmicas",
     "Painel › TCC",
@@ -766,6 +772,7 @@
      "Painel › Meu perfil e troca de senha",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Outras telas",
      "Painel › Primeira instalação",
      "Painel › Páginas Dinâmicas",
      "Painel › TCC",
@@ -789,6 +796,7 @@
      "Painel › Meu perfil e troca de senha",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Outras telas",
      "Painel › Primeira instalação",
      "Painel › Páginas Dinâmicas",
      "Painel › TCC",
@@ -812,6 +820,7 @@
      "Painel › Meu perfil e troca de senha",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Outras telas",
      "Painel › Primeira instalação",
      "Painel › Páginas Dinâmicas",
      "Painel › TCC",
@@ -825,6 +834,7 @@
     "senha_hash": [
      "Painel › Esqueci minha senha",
      "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas",
      "Painel › Primeira instalação",
      "Painel › TCC",
      "Painel › Usuários e Perfil"
@@ -835,6 +845,7 @@
      "Painel › Editor de notícias (autoria)",
      "Painel › Entrada e sessão",
      "Painel › Organograma",
+     "Painel › Outras telas",
      "Painel › Primeira instalação",
      "Painel › TCC",
      "Painel › Todas as telas (sessão e permissões)",
@@ -851,6 +862,7 @@
      "Painel › Esqueci minha senha",
      "Painel › Fotos dos usuários",
      "Painel › Organograma",
+     "Painel › Outras telas",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Painel › Usuários › Ver como",
@@ -869,6 +881,8 @@
     ],
     "meta_materias": [
      "Painel › Créditos",
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil"
     ],
@@ -916,6 +930,42 @@
      "Painel › Entrada e sessão",
      "Painel › Esqueci minha senha",
      "Painel › Meu perfil e troca de senha",
+     "Painel › Usuários e Perfil"
+    ],
+    "cpf": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas"
+    ],
+    "matricula": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas"
+    ],
+    "cra": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil"
+    ],
+    "extensao_pendente": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil"
+    ],
+    "celular": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil"
+    ],
+    "historico_emitido_em": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil"
+    ],
+    "historico_enviado_em": [
+     "Painel › Meu perfil e troca de senha",
+     "Painel › Outras telas"
+    ],
+    "pre_inscricao_em": [
+     "Painel › Outras telas",
      "Painel › Usuários e Perfil"
     ]
    }

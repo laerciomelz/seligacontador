@@ -243,6 +243,7 @@ ${caduceu('hero-emblema')}
 <p class="hero-sub">Matérias sobre contabilidade, gestão e atualidades, escritas pelos estudantes do projeto e revisadas por líderes de equipe.</p>
 ${formBusca()}
 <p class="hero-links"><a class="botao" href="/noticias">Ver todas as notícias</a><a class="botao sec" href="/p/1">Conheça o projeto</a></p>
+<p class="hero-links"><a class="botao sec" href="/participar">Quero participar como Creditante</a></p>
 </section>`;
   let miolo = '', destaqueHtml = '';
   if (destaque) {
@@ -417,6 +418,30 @@ export function pagePagina(env, { p, categorias }) {
 export function page404(env, categorias = []) {
   return layout(env, { title: 'Página não encontrada', path: '/404', categorias,
     body: `<h1 class="titulo-pagina">Página não encontrada</h1><p><a href="/">Voltar para o início</a></p>` });
+}
+
+export function pageParticipar(env, { categorias }) {
+  const body = `<h1 class="titulo-pagina">Quero participar como Creditante</h1>
+<p class="intro">Estudantes de Ciências Contábeis da UNEMAT podem cumprir horas de extensão escrevendo matérias para o Se Liga Contador. Envie seu histórico escolar e crie seu acesso. A seleção considera o CRA, e a sua meta de produção vem das horas de extensão que faltam no histórico.</p>
+<form id="pre" class="form-pre" novalidate>
+<fieldset><legend>1. Histórico escolar</legend>
+<p class="dica">No SIGAA, emita o <b>Histórico Escolar</b> em PDF e escolha o arquivo abaixo. Ele é lido no seu navegador: o PDF não é enviado ao site, só os dados abaixo.</p>
+<input type="file" id="hist" accept="application/pdf,.pdf">
+<dl id="lido" class="lido oculto"></dl>
+</fieldset>
+<fieldset id="acesso" disabled><legend>2. Seu acesso</legend>
+<label>E-mail de acesso<input type="email" id="email" autocomplete="username" maxlength="200" required></label>
+<label>Senha (mínimo de 10 caracteres)<input type="password" id="senha" autocomplete="new-password" minlength="10" required></label>
+<label>Repita a senha<input type="password" id="senha2" autocomplete="new-password" required></label>
+<label>WhatsApp com DDD<input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="(65) 99999-9999" required></label>
+<label class="aceite"><input type="checkbox" id="aceite"> Autorizo o uso do nome, CPF, matrícula, CRA, horas de extensão e WhatsApp apenas para a seleção, o cadastro e a comunicação do projeto Se Liga Contador.</label>
+<button class="botao" type="submit" id="enviar">Enviar pré-inscrição</button>
+</fieldset>
+<p id="msg" class="msg-pre" role="alert"></p>
+</form>
+<p class="dica">Já tem cadastro? <a href="/admin">Entre no painel</a>. Depois da pré-inscrição você acessa apenas o seu perfil; se for aceito no projeto, vai precisar enviar o histórico atualizado para recalcular sua meta.</p>
+<script src="/assets/historico.js"></script><script src="/assets/participar.js"></script>`;
+  return layout(env, { title: 'Quero participar como Creditante', path: '/participar', body, categorias, desc: 'Pré-inscrição de estudantes de Ciências Contábeis da UNEMAT como Creditantes do projeto Se Liga Contador.' });
 }
 
 export function pageManutencao(env) {

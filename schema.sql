@@ -59,3 +59,9 @@ alter table usuarios add column if not exists trocar_senha boolean not null defa
 
 -- declaração de uso de IA nas matérias
 alter table noticias add column if not exists uso_ia jsonb;
+
+-- pré-inscrição de creditantes (dados lidos do histórico escolar; CPF e matrícula identificam o aluno; celular só o Coordenador e o próprio usuário veem)
+alter table usuarios add column if not exists cpf text, add column if not exists matricula text, add column if not exists cra numeric(6,4), add column if not exists extensao_pendente int, add column if not exists celular text,
+  add column if not exists historico_emitido_em timestamptz, add column if not exists historico_enviado_em timestamptz, add column if not exists pre_inscricao_em timestamptz;
+create unique index if not exists usuarios_cpf_uq on usuarios(cpf) where cpf is not null;
+create unique index if not exists usuarios_matricula_uq on usuarios(matricula) where matricula is not null;

@@ -4,7 +4,7 @@ import { organogramaPublico } from './organograma.js';
 import { nuvemDe } from './nuvem.js';
 import { neon } from '@neondatabase/serverless';
 import { driveConfigurado, baixarArquivo } from './drive.js';
-import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageAutores, pageAutor, pageBusca, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
+import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageAutores, pageAutor, pageBusca, pageParticipar, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
 import { api } from './api.js';
 import { usuarioAtual, temPerfil } from './auth.js';
 
@@ -131,6 +131,8 @@ export default {
         const u = await usuarioAtual(request, q);
         if (!u) return new Response('Não autorizado', { status: 401 });
         const cats = await categorias(q);
+
+      if (pathname === '/participar') return html(pageParticipar(env, { categorias: cats }), 200, 'public, max-age=60');
         const noindex = { 'x-robots-tag': 'noindex' };
         if (mp[1] === 'noticia') {
           const [n] = await q('select * from noticias where id = $1', [mp[2]]);

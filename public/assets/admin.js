@@ -3,7 +3,7 @@
   'use strict';
   var raiz = document.getElementById('raiz');
   var eu = null;
-  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor', 'Aluno TCC'];
+  var PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor', 'Aluno TCC', 'Candidato'];
 
   // ---------- utilidades
   function h(tag, attrs, kids) {
@@ -45,6 +45,8 @@
   function autorRole() { return tem('Creditante') || tem('Líder') || tem('Professor'); }
   function area(a) { return tem('Coordenador') || (!!eu && (eu.areas || []).indexOf(a) >= 0); }
   function podeTcc() { return area('tcc') || area('tcc_aluno'); }
+  window.fmtEmissao = function (iso) { return iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Cuiaba', dateStyle: 'short', timeStyle: 'short' }) : '—'; };
+  function soCandidato() { return !!eu && !tem('Coordenador') && (eu.perfis || []).length > 0 && (eu.perfis || []).every(function (p) { return p === 'Candidato'; }); }
   function soAluno() { return area('tcc_aluno') && !area('tcc'); }
   function pode(perfil) { return tem('Coordenador') || tem(perfil); }
   function aviso(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + (tipo || 'ok'); }
@@ -123,7 +125,7 @@
     } }, '◐');
     var link = function (rota, rotulo, sub) { return h('a', { class: (sub ? 'sub ' : '') + (ativo === rota ? 'ativo' : ''), href: '#/' + rota }, rotulo); };
     var nav = h('nav', { class: 'nav' }, [
-      link('', 'Dashboard'),
+      soCandidato() ? null : link('', 'Dashboard'),
       (area('noticias') || area('escrever') || area('revisao')) ? link('noticias', 'Notícias') : null,
       area('paginas') ? link('paginas', 'Páginas Dinâmicas') : null,
       podeTcc() ? link('tcc', 'TCC') : null,
@@ -322,15 +324,17 @@
       var email = h('input', { type: 'email', value: p.email, disabled: somenteLeitura, autocomplete: 'email' });
       var senhaAtual = h('input', { type: 'password', autocomplete: 'current-password', disabled: somenteLeitura });
       var msgDados = h('div', { class: 'oculto' });
+      var celular = h('input', { type: 'tel', inputmode: 'tel', placeholder: '(65) 99999-9999', autocomplete: 'tel', disabled: somenteLeitura }), celularPronto = false;
       var caixaDados = h('div', { class: 'caixa' }, [h('h3', {}, 'Minibiografia e acesso'),
         h('label', {}, 'Nome (definido pelo Coordenador)'), h('input', { type: 'text', value: p.nome, disabled: true }),
         h('label', {}, 'Minibiografia (aparece na sua página de autor, no site)'), bio, cont,
         h('label', {}, 'E-mail'), email,
+        ext ? null : h('label', {}, 'WhatsApp com DDD (só você e a coordenação veem)'), ext ? null : celular,
         h('label', {}, 'Senha atual (só para trocar o e-mail)'), senhaAtual, msgDados,
         somenteLeitura ? h('p', { class: 'dica' }, 'Modo visualização: edição desativada.') : null]);
       // Salvar e Trocar senha ficam embaixo da foto (coluna da esquerda)
       if (!ext) caixaFoto.appendChild(h('p', { class: 'rodape-foto' }, [h('button', { class: 'btn', type: 'button', disabled: somenteLeitura, onclick: function () {
-          api('PUT', 'eu/perfil', { bio: bio.value, email: email.value, senha_atual: senhaAtual.value }).then(function () { senhaAtual.value = ''; aviso(msgDados, 'Dados salvos.', 'ok'); })
+          api('PUT', 'eu/perfil', celularPronto ? { bio: bio.value, email: email.value, senha_atual: senhaAtual.value, celular: celular.value } : { bio: bio.value, email: email.value, senha_atual: senhaAtual.value }).then(function () { senhaAtual.value = ''; aviso(msgDados, 'Dados salvos.', 'ok'); })
             .catch(function (e) { aviso(msgDados, e.message, 'erro'); });
         } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', disabled: somenteLeitura, onclick: trocarSenha }, 'Trocar senha')]));
 
@@ -359,10 +363,30 @@
           h('table', {}, [h('thead', {}, h('tr', {}, ['Data', 'Matéria', 'Papel', 'Créditos'].map(function (x) { return h('th', {}, x); }))),
             h('tbody', {}, cre.extrato.length ? cre.extrato.map(function (x) { return h('tr', {}, [h('td', {}, fmt(x.criado_em)), h('td', {}, x.noticia_titulo || '—'), h('td', {}, rotP[x.papel] || x.papel), h('td', {}, nm(x.valor))]); }) : h('tr', {}, h('td', { colspan: 4 }, 'Nenhum crédito lançado ainda.')))])]);
       }
+      // histórico escolar (CRA e extensão pendente): ver e reenviar atualizado
+      var boxHist = h('div', { class: 'caixa' + (ext ? ' oculto' : '') });
+      if (!ext) api('GET', 'eu/historico').then(function (hs) {
+        celular.value = hs.celular || ''; celularPronto = true;
+        var nm = function (v) { return String(v).replace('.', ','); };
+        var msgH = h('div', { class: 'oculto' }), arq = h('input', { type: 'file', accept: 'application/pdf,.pdf', disabled: somenteLeitura });
+        var carregarH = window.Historico ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = '/assets/historico.js'; sc.onload = ok; sc.onerror = function () { no(new Error('Não foi possível carregar o leitor do histórico.')); }; document.head.appendChild(sc); });
+        arq.addEventListener('change', function () {
+          var f = arq.files && arq.files[0]; if (!f) return;
+          aviso(msgH, 'Lendo o histórico…', 'ok');
+          carregarH.then(function () { return window.Historico.ler(f); }).then(function (d) {
+            if (!confirm('Enviar o histórico emitido em ' + window.Historico.formatarEmissao(d.emitido_em) + '?\nCRA ' + nm(d.cra) + ' · extensão pendente ' + d.extensao_pendente + ' h')) { arq.value = ''; limparAviso(msgH); return; }
+            return api('PUT', 'eu/historico', d).then(function (r) { aviso(msgH, 'Histórico enviado. CRA ' + nm(r.cra) + ' · extensão pendente ' + r.extensao_pendente + ' h' + (r.meta_materias != null ? ' · nova meta: ' + r.meta_materias + ' matéria(s).' : '.'), 'ok'); arq.value = ''; });
+          }).catch(function (e) { aviso(msgH, e.message, 'erro'); arq.value = ''; });
+        });
+        boxHist.replaceChildren(h('h3', {}, 'Meu histórico escolar'),
+          h('p', {}, hs.enviado ? 'CRA ' + nm(hs.cra) + ' · extensão pendente ' + hs.extensao_pendente + ' h · histórico emitido em ' + window.fmtEmissao(hs.emitido_em) + (hs.meta_materias != null ? ' · meta: ' + hs.meta_materias + ' matéria(s)' : '') : 'Nenhum histórico enviado ainda.'),
+          h('p', { class: 'dica' }, hs.candidato ? 'Sua pré-inscrição está em análise. Se for aceito no projeto, envie aqui o histórico atualizado para recalcular a sua meta.' : 'Envie um histórico mais recente (emitido no SIGAA) para recalcular a sua meta de produção.'),
+          arq, msgH);
+      }).catch(function () { boxHist.className = 'oculto'; });
       var caixaAdm = ext ? caixaAdminUsuario(alvoId, p) : null;
       if (ext) caixaFoto.appendChild(h('p', { class: 'rodape-foto' }, [h('button', { class: 'btn', type: 'button', onclick: caixaAdm._salvar }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { irPara('#/usuarios'); } }, 'Voltar')]));
       var topo = h('div', { class: 'perfil-topo' }, [caixaFoto, ext ? caixaAdm : caixaDados]);
-      corpo.replaceChildren.apply(corpo, [topo, cartoes, painelRev, xpBox, extBox, tabela].filter(Boolean));
+      corpo.replaceChildren.apply(corpo, (soCandidato() && !ext ? [topo, boxHist] : [topo, boxHist, cartoes, painelRev, xpBox, extBox, tabela]).filter(Boolean));
     }).catch(function (e) { corpo.replaceChildren(h('p', { class: 'msg erro' }, e.message)); });
   }
 
@@ -2059,6 +2083,7 @@
     var id = r[1] && /^\d+$/.test(r[1]) ? parseInt(r[1], 10) : null;
     var novo = r[1] === 'novo';
     if (r[0] === 'perfil') return telaPerfil();
+    if (soCandidato()) { location.hash = '#/perfil'; return; }
     if (r[0] === 'noticias' && (area('noticias') || area('escrever') || area('revisao'))) {
       if (novo || id) return telaNoticia(id);
       var etapaIni = filtroInicial; filtroInicial = null;
@@ -2114,6 +2139,9 @@
             x.nome + (x.ativo ? '' : ' (inativo)')]);
         } },
         { rotulo: 'Líder (revisor)', f: function (x) { return x.lider_nome || '—'; } },
+        { rotulo: 'CRA', f: function (x) { return x.cra == null ? '—' : String(x.cra).replace('.', ','); }, ord: function (x) { return x.cra == null ? '' : x.cra; } },
+        { rotulo: 'Extensão pendente', f: function (x) { return x.extensao_pendente == null ? '—' : x.extensao_pendente + ' h'; }, ord: function (x) { return x.extensao_pendente == null ? '' : x.extensao_pendente; } },
+        { rotulo: 'WhatsApp', f: function (x) { return x.celular || '—'; } },
         { rotulo: 'Meta (matérias)', f: function (x) { return x.meta_materias == null ? '—' : String(x.meta_materias); }, ord: function (x) { return x.meta_materias == null ? '' : x.meta_materias; } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
         { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
@@ -2136,6 +2164,7 @@
             c('todos', 'Usuários', String(rows.length), 'cadastrados', function () { return true; }),
             c('ativos', 'Ativos', n(function (x) { return x.ativo; }), 'com acesso liberado', function (x) { return x.ativo; }),
             c('inativos', 'Inativos', n(function (x) { return !x.ativo; }), 'sem acesso', function (x) { return !x.ativo; }),
+            c('candidatos', 'Candidatos', n(tem('Candidato')), 'pré-inscritos (ordene por CRA)', tem('Candidato')),
             c('creditantes', 'Creditantes', n(tem('Creditante')), n(at('Creditante')) + ' ativos', tem('Creditante')),
             c('professores', 'Professores', n(tem('Professor')), n(at('Professor')) + ' ativos', tem('Professor')),
             c('lideres', 'Líderes', n(tem('Líder')), n(at('Líder')) + ' ativos', tem('Líder')),

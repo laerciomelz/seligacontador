@@ -9,7 +9,7 @@ import MAPA_DADOS from './mapa-dados.json';
 import { sincronizarFotos, pastaImagens, normNome } from './fotos.js';
 import { listarImagens, enviarFoto, driveConfigurado, enviarEmail } from './drive.js';
 
-export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor', 'Aluno TCC'];
+export const PERFIS = ['Coordenador', 'Vice-coordenador', 'Imprensa', 'Publicações', 'Líder', 'Creditante', 'Professor', 'Aluno TCC', 'Candidato'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
@@ -55,6 +55,27 @@ const LIGACOES_LOGICAS = [
 // senha inicial dos acadêmicos (números de 0 a 9): quem entra com ela é obrigado a trocar no primeiro acesso
 const SENHA_INICIAL = '0123456789';
 const areasDe = (perfis, matriz) => AREAS.filter((a) => perfis.includes('Coordenador') || matriz[a.id].some((p) => perfis.includes(p))).map((a) => a.id);
+
+// ---- pré-inscrição de creditantes: dados lidos do histórico escolar (SIGAA) no navegador do estudante
+const soDigitos = (v) => String(v || '').replace(/\D/g, '');
+function cpfOk(c) {
+  if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+  for (const n of [9, 10]) { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); if (((s * 10) % 11) % 10 !== Number(c[n])) return false; }
+  return true;
+}
+// meta individual: horas de extensão pendentes ÷ horas creditadas por matéria (arredondado para cima)
+const metaPorExtensao = (ext, cfg) => (cfg.autor > 0 ? Math.min(1000, Math.ceil(ext / cfg.autor)) : null);
+function dadosHistorico(b) {
+  const cpf = soDigitos(b.cpf), matricula = soDigitos(b.matricula), cra = Number(String(b.cra).replace(',', '.')), ext = Number(b.extensao_pendente), emitido = dataOk(b.emitido_em);
+  if (!cpfOk(cpf)) return { erro: 'Não foi possível ler um CPF válido no histórico. Envie o histórico original emitido no SIGAA.' };
+  if (!/^\d{5,20}$/.test(matricula)) return { erro: 'Não foi possível ler a matrícula no histórico.' };
+  if (!(cra >= 0 && cra <= 10)) return { erro: 'Não foi possível ler o CRA no histórico.' };
+  if (!Number.isInteger(ext) || ext < 0 || ext > 1000) return { erro: 'Não foi possível ler a carga horária de extensão pendente no histórico.' };
+  if (!emitido || new Date(emitido).getTime() > Date.now() + 864e5) return { erro: 'Não foi possível ler a data de emissão do histórico.' };
+  if (!/CONT[ÁA]BEIS/i.test(String(b.curso || ''))) return { erro: 'O histórico precisa ser do curso de Ciências Contábeis.' };
+  return { cpf, matricula, cra: Math.round(cra * 10000) / 10000, ext, emitido };
+}
+const celularOk = (v) => { const c = soDigitos(v); return c.length === 10 || c.length === 11 ? c : null; };
 
 async function slugLivre(q, tabela, base) {
   const usados = new Set((await q(`select slug from ${tabela} where slug = $1 or slug like $2`, [base, `${base}-%`])).map((r) => r.slug));
@@ -217,7 +238,7 @@ export async function api(request, env, url, q) {
   if (m[0] === 'login' && metodo === 'POST') {
     const b = await corpo();
     const email = t(b.email, 200).toLowerCase(), senha = String(b.senha || '');
-    const [lim] = await q(`select count(*) filter (where lower(email) = $1)::int por_email, count(*) filter (where ip = $2)::int por_ip from login_falhas where em > now() - interval '15 minutes'`, [email, ip]);
+    const [lim] = await q(`select count(*) filter (where lower(email) = $1)::int por_email, count(*) filter (where ip = $2 and email <> '(pre-inscricao)')::int por_ip from login_falhas where em > now() - interval '15 minutes'`, [email, ip]);
     if (lim.por_email >= 5 || lim.por_ip >= 20) return json({ erro: 'Muitas tentativas. Aguarde 15 minutos.' }, 429);
     const [usr] = await q('select * from usuarios where lower(email) = $1 and ativo', [email]);
     const ok = usr ? await confereSenha(senha, usr.senha_hash) : (await hashSenha(senha), false);
@@ -229,6 +250,36 @@ export async function api(request, env, url, q) {
     await q('delete from login_falhas where lower(email) = $1', [email]);
     await q('update usuarios set ultimo_acesso = now() where id = $1', [usr.id]);
     return json({ ok: true, usuario: { id: usr.id, nome: usr.nome, email: usr.email, perfis: usr.perfis, trocar_senha: !!usr.trocar_senha, areas: areasDe(usr.perfis, await carregarMatriz(q)) } }, 200, { 'set-cookie': cookieSessao(await criarSessao(q, usr.id)) });
+  }
+
+  // ---------- pré-inscrição pública (formulário "Quero participar como Creditante")
+  if (m[0] === 'pre-inscricao' && metodo === 'POST') {
+    const [lim] = await q(`select count(*)::int n from login_falhas where email = '(pre-inscricao)' and ip = $1 and em > now() - interval '1 hour'`, [ip]);
+    if (lim.n >= 30) return json({ erro: 'Muitas inscrições deste endereço. Tente novamente em 1 hora.' }, 429);
+    await q(`insert into login_falhas (email, ip) values ('(pre-inscricao)', $1)`, [ip]);
+    const b = await corpo();
+    if (b.aceite !== true) return json({ erro: 'Marque a autorização para uso dos dados.' }, 400);
+    const d = dadosHistorico(b);
+    if (d.erro) return json({ erro: d.erro }, 400);
+    const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || ''), cel = celularOk(b.celular);
+    if (nome.split(/\s+/).length < 2) return json({ erro: 'Não foi possível ler o nome completo no histórico.' }, 400);
+    if (!emailOk(email)) return json({ erro: 'Informe um e-mail válido.' }, 400);
+    if (senha.length < 10) return json({ erro: 'A senha precisa ter 10 caracteres ou mais.' }, 400);
+    if (!cel) return json({ erro: 'Informe o WhatsApp com DDD (10 ou 11 números).' }, 400);
+    const meta = metaPorExtensao(d.ext, await valoresCredito(q));
+    try {
+      const [r] = await q(`insert into usuarios (nome, email, senha_hash, perfis, ativo, cpf, matricula, cra, extensao_pendente, celular, historico_emitido_em, historico_enviado_em, pre_inscricao_em, meta_materias)
+        values ($1,$2,$3,array['Candidato'],true,$4,$5,$6,$7,$8,$9,now(),now(),$10) returning id`, [nome, email, await hashSenha(senha), d.cpf, d.matricula, d.cra, d.ext, cel, d.emitido, meta]);
+      return json({ ok: true }, 201, { 'set-cookie': cookieSessao(await criarSessao(q, r.id)) });
+    } catch (e) {
+      if (e && e.code === '23505') {
+        const c = String(e.constraint || '');
+        return json({ erro: c.includes('cpf') ? 'Já existe uma inscrição com este CPF. Entre no painel com o e-mail e a senha cadastrados (ou use "Esqueci minha senha").'
+          : c.includes('matricula') ? 'Já existe uma inscrição com esta matrícula. Entre no painel com o e-mail e a senha cadastrados (ou use "Esqueci minha senha").'
+          : 'Este e-mail já está cadastrado. Entre no painel (ou use "Esqueci minha senha").' }, 409);
+      }
+      throw e;
+    }
   }
 
   if (m[0] === 'logout' && metodo === 'POST') {
@@ -249,6 +300,26 @@ export async function api(request, env, url, q) {
   const exigeArea = (...a) => (podeArea(...a) ? null : json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403));
 
   if (m[0] === 'eu' && !m[1] && metodo === 'GET') return json(u);
+
+  // ---------- histórico escolar do próprio usuário (CRA e extensão pendente): ver e reenviar atualizado
+  if (m[0] === 'eu' && m[1] === 'historico' && metodo === 'GET') {
+    const [r] = await q(`select cra::float8 cra, extensao_pendente, historico_emitido_em emitido_em, historico_enviado_em enviado_em, meta_materias, celular from usuarios where id = $1`, [u.id]);
+    return json({ ...r, enviado: r.cra != null, candidato: u.perfis.includes('Candidato') });
+  }
+  if (m[0] === 'eu' && m[1] === 'historico' && metodo === 'PUT') {
+    if (u.visao_de) return json({ erro: 'Modo visualização: edição desativada.' }, 403);
+    const d = dadosHistorico(await corpo());
+    if (d.erro) return json({ erro: d.erro }, 400);
+    const [at] = await q('select cpf, matricula, historico_emitido_em from usuarios where id = $1', [u.id]);
+    if ((at.cpf && at.cpf !== d.cpf) || (at.matricula && at.matricula !== d.matricula)) return json({ erro: 'Este histórico é de outra pessoa: CPF ou matrícula diferentes do seu cadastro.' }, 400);
+    if (at.historico_emitido_em && d.emitido <= new Date(at.historico_emitido_em).toISOString()) return json({ erro: 'Este histórico não é mais recente que o já enviado. Emita um novo no SIGAA.' }, 400);
+    const meta = u.perfis.includes('Coordenador') ? null : metaPorExtensao(d.ext, await valoresCredito(q));
+    return comUnico(async () => {
+      await q(`update usuarios set cpf = $2, matricula = $3, cra = $4, extensao_pendente = $5, historico_emitido_em = $6, historico_enviado_em = now(), meta_materias = coalesce($7::int, meta_materias) where id = $1`, [u.id, d.cpf, d.matricula, d.cra, d.ext, d.emitido, meta]);
+      await recalcularLideranca(q);
+      return json({ ok: true, cra: d.cra, extensao_pendente: d.ext, meta_materias: meta });
+    });
+  }
 
   // ---------- "entrar como": o administrador vê o painel como o usuário vê (somente leitura)
   if (m[0] === 'visao' && m[1] === 'sair' && metodo === 'POST') {
@@ -322,7 +393,9 @@ export async function api(request, env, url, q) {
     if (email !== atual.email.toLowerCase()) {
       if (!(await confereSenha(String(b.senha_atual || ''), atual.senha_hash))) return json({ erro: 'Para trocar o e-mail, informe sua senha atual.' }, 400);
     }
-    return comUnico(async () => { await q('update usuarios set bio = $2, email = $3 where id = $1', [u.id, bio || null, email]); return json({ ok: true }); });
+    const cel = b.celular === undefined ? undefined : celularOk(b.celular);
+    if (b.celular !== undefined && String(b.celular).trim() !== '' && !cel) return json({ erro: 'Informe o WhatsApp com DDD (10 ou 11 números).' }, 400);
+    return comUnico(async () => { await q('update usuarios set bio = $2, email = $3, celular = case when $4::boolean then $5 else celular end where id = $1', [u.id, bio || null, email, b.celular !== undefined, cel || null]); return json({ ok: true }); });
   }
   // grava a foto (JPEG já recortado pelo painel) no Drive com o nome completo e guarda o ID no usuário
   const salvarFoto = async (alvo, b) => {
@@ -864,6 +937,7 @@ export async function api(request, env, url, q) {
   if (m[0] === 'usuarios') {
     const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
     if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso, u.meta_materias, u.lider_id, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome,
+      u.cra::float8 cra, u.extensao_pendente, u.celular, u.historico_emitido_em, u.pre_inscricao_em,
       (u.foto_drive_id is not null and u.foto_drive_id <> '') as tem_foto, (u.bio is not null and btrim(u.bio) <> '') as tem_bio,
       (select count(*) from acessos a where a.usuario_id = u.id)::int as acessos,
       (select coalesce(sum(extract(epoch from a.fim - a.inicio)), 0)::int from acessos a where a.usuario_id = u.id) as segundos,

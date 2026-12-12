@@ -241,3 +241,18 @@ figure .fonte a{overflow-wrap:anywhere}
 
 .rodape-copy{margin-top:16px;padding-top:12px;border-top:1px solid var(--lin)}
 .rodape-copy small{font-size:.8rem}
+
+/* pré-inscrição de creditantes */
+.form-pre{max-width:560px;display:grid;gap:18px;margin:18px 0}
+.form-pre fieldset{border:1px solid var(--lin);border-radius:10px;padding:14px 16px;display:grid;gap:12px;background:var(--card)}
+.form-pre legend{font-weight:700;padding:0 6px}
+.form-pre label{display:grid;gap:4px;font-size:.92rem}
+.form-pre input[type=email],.form-pre input[type=password],.form-pre input[type=tel],.form-pre input[type=file]{border:1px solid var(--lin);background:var(--bg);color:var(--fg);border-radius:8px;padding:9px 11px;font:inherit}
+.form-pre label.aceite{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:var(--mut)}
+.form-pre .botao{border:0;cursor:pointer;font:inherit;font-weight:600;justify-self:start;margin:0}
+.form-pre .botao:disabled{opacity:.6;cursor:wait}
+.form-pre .oculto{display:none}
+.form-pre .lido{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:.92rem}
+.form-pre .lido dt{color:var(--mut)}.form-pre .lido dd{margin:0;font-weight:600}
+.msg-pre{min-height:1.2em;margin:0;font-weight:600}.msg-pre.erro{color:#b42318}
+.dica{color:var(--mut);font-size:.9rem}
