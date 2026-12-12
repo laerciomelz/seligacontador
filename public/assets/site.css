@@ -285,3 +285,13 @@ figure .fonte a{overflow-wrap:anywhere}
 .form-pre .lido-item{padding:6px 0;border-bottom:1px solid var(--lin)}
 .form-pre .lido-item>div{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
 @media(max-width:640px){.form-pre .campo,.form-pre .lido-item{grid-template-columns:1fr}}
+
+/* áreas em ordem de preferência (arrastar) */
+.form-pre .rank{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.form-pre .rk-item{display:flex;align-items:center;gap:8px;border:1px solid var(--lin);border-radius:8px;background:var(--bg);padding:8px 10px;user-select:none}
+.form-pre .rk-item.arrastando{box-shadow:0 4px 14px rgba(0,0,0,.25);border-color:var(--acc,#f472b6);opacity:.95}
+.form-pre .rk-n{font-weight:700;min-width:2.2ch;color:var(--pri,#0b4f8a)}
+.form-pre .rk-alca{cursor:grab;touch-action:none;color:var(--mut);padding:4px 6px;font-weight:700;letter-spacing:-2px}
+.form-pre .rk-txt{flex:1}
+.form-pre .rk-b{border:1px solid var(--lin);background:var(--card);color:var(--fg);border-radius:6px;width:30px;height:30px;cursor:pointer}
+.form-pre .rk-b:disabled{opacity:.35;cursor:default}

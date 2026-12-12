@@ -65,5 +65,5 @@ alter table usuarios add column if not exists cpf text, add column if not exists
   add column if not exists historico_emitido_em timestamptz, add column if not exists historico_enviado_em timestamptz, add column if not exists pre_inscricao_em timestamptz;
 create unique index if not exists usuarios_cpf_uq on usuarios(cpf) where cpf is not null;
 create unique index if not exists usuarios_matricula_uq on usuarios(matricula) where matricula is not null;
-alter table usuarios add column if not exists interesses text[]; -- seções em que o candidato tem interesse em publicar
-alter table usuarios add column if not exists area_preferencial text, add column if not exists area_secundaria text; -- áreas sugeridas pelo candidato
+
+alter table usuarios add column if not exists areas_ordem text[], add column if not exists area_sugerida text; -- áreas do site em ordem de preferência do candidato (1º = mais deseja) e área sugerida por ele

@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-12T13:04:41.755Z",
+ "gerado_em": "2026-12-12T13:27:15.786Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -251,6 +251,7 @@
     "Painel › Estatísticas",
     "Painel › Notícias, Revisão e editor",
     "Painel › Organograma",
+    "Painel › Prévia de matéria e página",
     "Painel › Todas as telas (sessão e permissões)",
     "Painel › Usuários e Perfil",
     "Site › Autores",
@@ -260,7 +261,6 @@
     "Site › Matéria",
     "Site › Montagem das páginas",
     "Site › Nuvem de palavras (Início)",
-    "Site › Outras páginas",
     "Site › Página do autor",
     "Site › Página inicial",
     "Site › RSS, sitemap e robots",
@@ -276,6 +276,7 @@
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Prévia de matéria e página",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Autores",
@@ -283,7 +284,6 @@
      "Site › Busca",
      "Site › Lista de matérias e seções",
      "Site › Matéria",
-     "Site › Outras páginas",
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
@@ -304,6 +304,7 @@
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Prévia de matéria e página",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Autores",
@@ -311,7 +312,6 @@
      "Site › Busca",
      "Site › Lista de matérias e seções",
      "Site › Matéria",
-     "Site › Outras páginas",
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
@@ -373,6 +373,7 @@
      "Painel › Estatísticas",
      "Painel › Notícias, Revisão e editor",
      "Painel › Organograma",
+     "Painel › Prévia de matéria e página",
      "Painel › Todas as telas (sessão e permissões)",
      "Painel › Usuários e Perfil",
      "Site › Autores",
@@ -380,7 +381,6 @@
      "Site › Busca",
      "Site › Lista de matérias e seções",
      "Site › Matéria",
-     "Site › Outras páginas",
      "Site › Página do autor",
      "Site › Página inicial",
      "Site › RSS, sitemap e robots",
@@ -467,18 +467,18 @@
    "telas": [
     "Painel e Site › Blocos de página",
     "Painel › Dashboard",
+    "Painel › Prévia de matéria e página",
     "Painel › Páginas Dinâmicas",
     "Site › Montagem das páginas",
     "Site › Nuvem de palavras (Início)",
-    "Site › Outras páginas",
     "Site › Páginas dinâmicas (/p/id)",
     "Site › RSS, sitemap e robots"
    ],
    "colunas": {
     "id": [
      "Painel › Dashboard",
+     "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
-     "Site › Outras páginas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
@@ -490,8 +490,8 @@
     ],
     "titulo": [
      "Painel › Dashboard",
+     "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
-     "Site › Outras páginas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
@@ -503,8 +503,8 @@
     ],
     "status": [
      "Painel › Dashboard",
+     "Painel › Prévia de matéria e página",
      "Painel › Páginas Dinâmicas",
-     "Site › Outras páginas",
      "Site › Páginas dinâmicas (/p/id)",
      "Site › RSS, sitemap e robots"
     ],
@@ -974,16 +974,11 @@
      "Painel › Outras telas",
      "Painel › Usuários e Perfil"
     ],
-    "interesses": [
-     "Painel › Outras telas",
-     "Painel › Usuários e Perfil",
-     "Site › Montagem das páginas"
-    ],
-    "area_preferencial": [
+    "areas_ordem": [
      "Painel › Outras telas",
      "Painel › Usuários e Perfil"
     ],
-    "area_secundaria": [
+    "area_sugerida": [
      "Painel › Outras telas",
      "Painel › Usuários e Perfil"
     ]

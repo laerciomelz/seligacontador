@@ -261,13 +261,9 @@ export async function api(request, env, url, q) {
     if (b.aceite !== true) return json({ erro: 'Marque a autorização para uso dos dados.' }, 400);
     if (b.responsabilidade !== true) return json({ erro: 'Marque o termo de responsabilidade individual pelos conteúdos.' }, 400);
     const secoes = (await q('select nome from categorias')).map((x) => x.nome);
-    const interesses = (Array.isArray(b.interesses) ? b.interesses : []).filter((x, i, a) => secoes.includes(x) && a.indexOf(x) === i);
-    if (!interesses.length) return json({ erro: 'Marque ao menos uma seção em que você tem interesse em publicar.' }, 400);
-    const area1 = t(b.area_preferencial, 80), area2 = t(b.area_secundaria, 80) || null;
-    if (!area1) return json({ erro: 'Informe a sua área preferencial para publicar.' }, 400);
-    if (area2 && area2.toLowerCase() === area1.toLowerCase()) return json({ erro: 'A área secundária precisa ser diferente da preferencial.' }, 400);
-    const d = dadosHistorico(b);
-    if (d.erro) return json({ erro: d.erro }, 400);
+    const ordem = Array.isArray(b.areas_ordem) ? b.areas_ordem.filter((x) => typeof x === 'string') : [];
+    if (ordem.length !== secoes.length || new Set(ordem).size !== ordem.length || !secoes.every((x) => ordem.includes(x))) return json({ erro: 'Ordene todas as áreas por preferência (a lista da página mudou? Recarregue e tente de novo).' }, 400);
+    const sugerida = t(b.area_sugerida, 80) || null;
     const nome = t(b.nome, 120), email = t(b.email, 200).toLowerCase(), senha = String(b.senha || ''), cel = celularOk(b.celular);
     if (nome.split(/\s+/).length < 2) return json({ erro: 'Não foi possível ler o nome completo no histórico.' }, 400);
     if (!emailOk(email)) return json({ erro: 'Informe um e-mail válido.' }, 400);
@@ -275,8 +271,8 @@ export async function api(request, env, url, q) {
     if (!cel) return json({ erro: 'Informe o WhatsApp com DDD (10 ou 11 números).' }, 400);
     const meta = metaPorExtensao(d.ext, await valoresCredito(q));
     try {
-      const [r] = await q(`insert into usuarios (nome, email, senha_hash, perfis, ativo, cpf, matricula, cra, extensao_pendente, celular, historico_emitido_em, historico_enviado_em, pre_inscricao_em, meta_materias, interesses, area_preferencial, area_secundaria)
-        values ($1,$2,$3,array['Candidato'],true,$4,$5,$6,$7,$8,$9,now(),now(),$10,$11,$12,$13) returning id`, [nome, email, await hashSenha(senha), d.cpf, d.matricula, d.cra, d.ext, cel, d.emitido, meta, interesses, area1, area2]);
+      const [r] = await q(`insert into usuarios (nome, email, senha_hash, perfis, ativo, cpf, matricula, cra, extensao_pendente, celular, historico_emitido_em, historico_enviado_em, pre_inscricao_em, meta_materias, areas_ordem, area_sugerida)
+        values ($1,$2,$3,array['Candidato'],true,$4,$5,$6,$7,$8,$9,now(),now(),$10,$11,$12) returning id`, [nome, email, await hashSenha(senha), d.cpf, d.matricula, d.cra, d.ext, cel, d.emitido, meta, ordem, sugerida]);
       return json({ ok: true }, 201, { 'set-cookie': cookieSessao(await criarSessao(q, r.id)) });
     } catch (e) {
       if (e && e.code === '23505') {
@@ -944,7 +940,7 @@ export async function api(request, env, url, q) {
   if (m[0] === 'usuarios') {
     const x = exige(); if (x) return x; // sem perfis extras: só Coordenador passa
     if (metodo === 'GET' && !m[1]) return json(await q(`select u.id, u.nome, u.email, u.perfis, u.ativo, u.ultimo_acesso, u.meta_materias, u.lider_id, (select l.nome from usuarios l where l.id = u.lider_id) lider_nome,
-      u.cra::float8 cra, u.extensao_pendente, u.celular, u.interesses, u.area_preferencial, u.area_secundaria, u.historico_emitido_em, u.pre_inscricao_em,
+      u.cra::float8 cra, u.extensao_pendente, u.celular, u.areas_ordem, u.area_sugerida, u.historico_emitido_em, u.pre_inscricao_em,
       (u.foto_drive_id is not null and u.foto_drive_id <> '') as tem_foto, (u.bio is not null and btrim(u.bio) <> '') as tem_bio,
       (select count(*) from acessos a where a.usuario_id = u.id)::int as acessos,
       (select coalesce(sum(extract(epoch from a.fim - a.inicio)), 0)::int from acessos a where a.usuario_id = u.id) as segundos,

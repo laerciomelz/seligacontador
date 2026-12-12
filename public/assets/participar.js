@@ -32,19 +32,48 @@
     }).catch(function (e) { aviso(e.message || 'Não foi possível ler o arquivo.', true); });
   });
 
+  // ---------- ordenar as áreas por preferência (arrastar com mouse/dedo ou usar as setas)
+  (function () {
+    var ul = $('rank'); if (!ul) return;
+    var areas = []; try { areas = JSON.parse(ul.getAttribute('data-areas') || '[]'); } catch (e) { areas = []; }
+    for (var i = areas.length - 1; i > 0; i--) { var j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1), t = areas[i]; areas[i] = areas[j]; areas[j] = t; } // ordem inicial aleatória
+    function numerar() { Array.prototype.forEach.call(ul.children, function (li, k) { li.querySelector('.rk-n').textContent = (k + 1) + 'º'; li.querySelector('.rk-sobe').disabled = k === 0; li.querySelector('.rk-desce').disabled = k === ul.children.length - 1; }); }
+    function mexer(li, dir) { var alvo = dir < 0 ? li.previousElementSibling : li.nextElementSibling; if (!alvo) return; ul.insertBefore(li, dir < 0 ? alvo : alvo.nextElementSibling); numerar(); li.querySelector(dir < 0 ? '.rk-sobe' : '.rk-desce').focus(); $('rankok').checked = false; }
+    function botao(cls, txt, rotulo) { var b = document.createElement('button'); b.type = 'button'; b.className = 'rk-b ' + cls; b.textContent = txt; b.setAttribute('aria-label', rotulo); return b; }
+    areas.forEach(function (nome) {
+      var li = document.createElement('li'); li.className = 'rk-item'; li.setAttribute('data-area', nome);
+      var n = document.createElement('span'); n.className = 'rk-n';
+      var al = document.createElement('span'); al.className = 'rk-alca'; al.textContent = '⋮⋮'; al.title = 'Arraste para mudar a ordem';
+      var tx = document.createElement('span'); tx.className = 'rk-txt'; tx.textContent = nome;
+      var up = botao('rk-sobe', '▲', 'Subir ' + nome), dn = botao('rk-desce', '▼', 'Descer ' + nome);
+      up.addEventListener('click', function () { mexer(li, -1); }); dn.addEventListener('click', function () { mexer(li, 1); });
+      li.appendChild(n); li.appendChild(al); li.appendChild(tx); li.appendChild(up); li.appendChild(dn);
+      // arrastar (pointer events: funciona com mouse e com toque)
+      al.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault(); al.setPointerCapture(ev.pointerId); li.classList.add('arrastando');
+        function mover(e) {
+          var irmaos = Array.prototype.filter.call(ul.children, function (x) { return x !== li; });
+          for (var k = 0; k < irmaos.length; k++) { var r = irmaos[k].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { ul.insertBefore(li, irmaos[k]); numerar(); return; } }
+          ul.appendChild(li); numerar();
+        }
+        function fim() { li.classList.remove('arrastando'); al.removeEventListener('pointermove', mover); al.removeEventListener('pointerup', fim); al.removeEventListener('pointercancel', fim); $('rankok').checked = false; }
+        al.addEventListener('pointermove', mover); al.addEventListener('pointerup', fim); al.addEventListener('pointercancel', fim);
+      });
+      ul.appendChild(li);
+    });
+    numerar();
+  })();
+
   f.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (!dados) return aviso('Escolha o PDF do histórico escolar.', true);
     if ($('senha').value.length < 10) return aviso('A senha precisa ter 10 caracteres ou mais.', true);
     if ($('senha').value !== $('senha2').value) return aviso('As senhas não são iguais.', true);
-    var interesses = Array.prototype.map.call(f.querySelectorAll('input[name=interesse]:checked'), function (c) { return c.value; });
-    if (!interesses.length) return aviso('Marque ao menos uma seção em que você tem interesse em publicar.', true);
-    var a1 = $('area1').value.trim(), a2 = $('area2').value.trim();
-    if (!a1) return aviso('Informe a sua área preferencial para publicar.', true);
-    if (a2 && a2.toLowerCase() === a1.toLowerCase()) return aviso('A área secundária precisa ser diferente da preferencial.', true);
+    if (!$('rankok').checked) return aviso('Confirme a sua ordem de preferência das áreas.', true);
+    var ordem = Array.prototype.map.call($('rank').children, function (li) { return li.getAttribute('data-area'); });
     if (!$('resp').checked) return aviso('Marque o termo de responsabilidade individual pelos conteúdos.', true);
     if (!$('aceite').checked) return aviso('Marque a autorização para uso dos dados.', true);
-    var corpo = Object.assign({}, dados, { email: $('email').value, senha: $('senha').value, celular: $('celular').value, interesses: interesses, area_preferencial: a1, area_secundaria: a2, responsabilidade: true, aceite: true });
+    var corpo = Object.assign({}, dados, { email: $('email').value, senha: $('senha').value, celular: $('celular').value, areas_ordem: ordem, area_sugerida: $('sugerida').value.trim(), responsabilidade: true, aceite: true });
     $('enviar').disabled = true; aviso('Enviando…');
     fetch('/api/admin/pre-inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar.'); return j; }); })

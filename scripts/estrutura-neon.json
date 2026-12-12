@@ -179,9 +179,8 @@
     "historico_emitido_em",
     "historico_enviado_em",
     "pre_inscricao_em",
-    "interesses",
-    "area_preferencial",
-    "area_secundaria"
+    "areas_ordem",
+    "area_sugerida"
   ],
   "visualizacoes": [
     "id",
