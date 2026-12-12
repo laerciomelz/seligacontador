@@ -302,7 +302,14 @@
             cartaoRev('Publicadas após minha aprovação', rv.publicadas, 'no site'),
             cartaoRev('Estrelas das que aprovei', rv.estrelas.votos ? '★ ' + rv.estrelas.media.toFixed(2).replace('.', ',') : '—', rv.estrelas.votos ? 'soma ' + rv.estrelas.soma + ' · ' + rv.estrelas.votos + ' voto' + (rv.estrelas.votos === 1 ? '' : 's') : 'ainda sem avaliações'),
             cartaoRev('Créditos de revisão', String(rv.creditos.valor).replace('.', ','), rv.creditos.n + ' lançamento' + (rv.creditos.n === 1 ? '' : 's')),
-          ])]);
+          ]),
+          rv.equipe ? h('div', {}, [h('h3', {}, 'Minha equipe: meta individual e progresso'),
+            h('p', { class: 'dica' }, 'Progresso = matérias aprovadas ou publicadas ÷ meta individual. Só você e a coordenação veem as metas.'),
+            h('table', {}, [h('thead', {}, h('tr', {}, ['Creditante', 'Meta (matérias)', 'Aprovadas ou publicadas', 'Publicadas', 'Em andamento', 'Progresso'].map(function (c) { return h('th', {}, c); }))),
+              h('tbody', {}, rv.equipe.length ? rv.equipe.map(function (x) {
+                var pc = x.meta > 0 ? Math.round(100 * x.validadas / x.meta) + '%' : '—';
+                return h('tr', {}, [h('td', {}, x.nome), h('td', {}, String(x.meta)), h('td', {}, String(x.validadas)), h('td', {}, String(x.publicadas)), h('td', {}, String(x.em_andamento)), h('td', {}, pc)]);
+              }) : h('tr', {}, h('td', { colspan: 6 }, 'Você ainda não tem creditantes na equipe.')))])]) : null]);
       }
       var caixaFoto = blocoFoto({ caminho: ext ? 'usuarios/' + alvoId + '/foto' : 'eu/foto', nome: p.nome, fotoId: p.foto_drive_id, driveOk: p.drive_ok, desativado: somenteLeitura });
       if (ext) {

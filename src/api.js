@@ -379,7 +379,14 @@ export async function api(request, env, url, q) {
         left join (select noticia_id, sum(nota)::int soma, count(*)::int votos from avaliacoes group by 1) a on a.noticia_id = n.id where n.aprovada_por = $1 group by n.status`, [uu.id]);
       const por = (st) => aprov.find((x) => x.status === st) || { n: 0, soma: 0, votos: 0 };
       const [cr] = await q(`select count(*)::int n, coalesce(sum(valor), 0)::float valor from creditos where usuario_id = $1 and papel = 'lider'`, [uu.id]);
-      revisao = { escopo: todos ? 'todos' : 'liderados', liderados: lids.length, fila: fila.fila, mais_antiga: fila.mais_antiga, devolvidas: fila.devolvidas,
+      // acompanhamento da equipe: meta individual e progresso de cada liderado (só o líder e a coordenação veem)
+      const cfgE = await valoresCredito(q);
+      const equipe = todos ? null : (await q(`select u.id, u.nome, u.meta_materias,
+          count(n.id) filter (where n.status in ('aprovada','publicada'))::int validadas, count(n.id) filter (where n.status = 'publicada')::int publicadas,
+          count(n.id) filter (where n.status in ('rascunho','enviada'))::int em_andamento
+        from usuarios u left join noticias n on ${DOS_AUTORES} where u.lider_id = $1 and u.ativo group by u.id, u.nome, u.meta_materias order by u.nome`, [uu.id]))
+        .map((x) => ({ id: x.id, nome: x.nome, meta: x.meta_materias == null ? cfgE.meta_materias : x.meta_materias, validadas: x.validadas, publicadas: x.publicadas, em_andamento: x.em_andamento }));
+      revisao = { equipe, escopo: todos ? 'todos' : 'liderados', liderados: lids.length, fila: fila.fila, mais_antiga: fila.mais_antiga, devolvidas: fila.devolvidas,
         aprovadas: por('aprovada').n + por('publicada').n, aguardando_publicacao: por('aprovada').n, publicadas: por('publicada').n,
         estrelas: { soma: por('publicada').soma, votos: por('publicada').votos, media: por('publicada').votos ? por('publicada').soma / por('publicada').votos : null }, creditos: cr };
     }
