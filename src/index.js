@@ -131,8 +131,6 @@ export default {
         const u = await usuarioAtual(request, q);
         if (!u) return new Response('Não autorizado', { status: 401 });
         const cats = await categorias(q);
-
-      if (pathname === '/participar') return html(pageParticipar(env, { categorias: cats, secoes: (await q('select nome from categorias order by nome')).map((x) => x.nome) }), 200, 'public, max-age=60');
         const noindex = { 'x-robots-tag': 'noindex' };
         if (mp[1] === 'noticia') {
           const [n] = await q('select * from noticias where id = $1', [mp[2]]);
@@ -183,6 +181,8 @@ export default {
       }
 
       const cats = await categorias(q);
+
+      if (pathname === '/participar') return html(pageParticipar(env, { categorias: cats, secoes: (await q('select nome from categorias order by nome')).map((x) => x.nome) }), 200, 'public, max-age=60');
 
       const CAMPOS = 'id, slug, titulo, subtitulo, categoria, autoria_texto, imagem_drive_id, imagem_legenda, publicada_em, destaque';
 
