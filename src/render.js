@@ -447,11 +447,10 @@ export function pageParticipar(env, { categorias, secoes = [] }) {
 <div class="campo"><label>Senha <small>(mínimo de 10 caracteres)</small><input type="password" id="senha" autocomplete="new-password" minlength="10" required></label><p class="fin"><b>Para que usamos:</b> proteger o seu acesso. É guardada de forma criptografada, e ninguém consegue lê-la.</p></div>
 <div class="campo"><label>Repita a senha<input type="password" id="senha2" autocomplete="new-password" required></label></div>
 <div class="campo"><label>WhatsApp com DDD<input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="(65) 99999-9999" required></label><p class="fin"><b>Para que usamos:</b> comunicação do projeto. Sigiloso.</p></div>
-<div class="campo campo-rank"><div><p><b>Ordene as áreas por preferência</b></p>
-<p class="dica">As áreas aparecem em ordem aleatória. Arraste cada caixa (ou use as setas) até a ordem que você deseja: a primeira é a área em que você mais quer publicar, e a última é a que menos quer.</p>
+<div class="bloco-rank"><p><b>Ordene as áreas por preferência</b></p>
+<p class="dica">As áreas aparecem em ordem aleatória. Arraste cada caixa (ou use as setas) até a ordem que você deseja: a primeira é a área em que você mais quer publicar, e a última é a que menos quer. <b>Para que usamos:</b> formar as equipes e planejar as próximas seções do site. Sigiloso.</p>
 <ol id="rank" class="rank" data-areas="${esc(JSON.stringify(secoes))}" aria-label="Áreas em ordem de preferência"></ol>
-<label class="aceite"><input type="checkbox" id="rankok"> Confirmo que esta é a minha ordem de preferência.</label>
-<label>Quer sugerir outra área? <small>(opcional)</small><input type="text" id="sugerida" maxlength="80"></label></div><p class="fin"><b>Para que usamos:</b> formar as equipes e planejar as próximas seções do site. Sigiloso.</p></div>
+<label class="aceite"><input type="checkbox" id="rankok"> Confirmo que esta é a minha ordem de preferência.</label></div>
 </fieldset>
 <fieldset><legend>3. Sigilo dos seus dados</legend>
 <p class="sigilo"><b>Sigilo:</b> todos os dados pedidos neste formulário, exceto o nome nas notícias publicadas, são sigilosos. Só a coordenação do projeto e você mesmo (no seu perfil) têm acesso. Eles não são publicados nem compartilhados.</p>

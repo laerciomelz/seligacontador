@@ -73,7 +73,7 @@
     var ordem = Array.prototype.map.call($('rank').children, function (li) { return li.getAttribute('data-area'); });
     if (!$('resp').checked) return aviso('Marque o termo de responsabilidade individual pelos conteúdos.', true);
     if (!$('aceite').checked) return aviso('Marque a autorização para uso dos dados.', true);
-    var corpo = Object.assign({}, dados, { email: $('email').value, senha: $('senha').value, celular: $('celular').value, areas_ordem: ordem, area_sugerida: $('sugerida').value.trim(), responsabilidade: true, aceite: true });
+    var corpo = Object.assign({}, dados, { email: $('email').value, senha: $('senha').value, celular: $('celular').value, areas_ordem: ordem, responsabilidade: true, aceite: true });
     $('enviar').disabled = true; aviso('Enviando…');
     fetch('/api/admin/pre-inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar.'); return j; }); })

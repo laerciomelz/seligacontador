@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-12T13:27:15.786Z",
+ "gerado_em": "2026-12-12T13:41:59.207Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -975,10 +975,6 @@
      "Painel › Usuários e Perfil"
     ],
     "areas_ordem": [
-     "Painel › Outras telas",
-     "Painel › Usuários e Perfil"
-    ],
-    "area_sugerida": [
      "Painel › Outras telas",
      "Painel › Usuários e Perfil"
     ]

@@ -179,8 +179,7 @@
     "historico_emitido_em",
     "historico_enviado_em",
     "pre_inscricao_em",
-    "areas_ordem",
-    "area_sugerida"
+    "areas_ordem"
   ],
   "visualizacoes": [
     "id",

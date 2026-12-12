@@ -2150,7 +2150,6 @@
         { rotulo: 'Extensão pendente', f: function (x) { return x.extensao_pendente == null ? '—' : x.extensao_pendente + ' h'; }, ord: function (x) { return x.extensao_pendente == null ? '' : x.extensao_pendente; } },
         { rotulo: 'WhatsApp', f: function (x) { return x.celular || '—'; } },
         { rotulo: 'Áreas em ordem de preferência', f: function (x) { return x.areas_ordem && x.areas_ordem.length ? x.areas_ordem.map(function (n, k) { return (k + 1) + 'º ' + n; }).join(' › ') : '—'; } },
-        { rotulo: 'Área sugerida', f: function (x) { return x.area_sugerida || '—'; } },
         { rotulo: 'Meta (matérias)', f: function (x) { return x.meta_materias == null ? '—' : String(x.meta_materias); }, ord: function (x) { return x.meta_materias == null ? '' : x.meta_materias; } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
         { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
