@@ -261,3 +261,17 @@ figure .fonte a{overflow-wrap:anywhere}
 .form-pre .marcas{display:grid;gap:6px}.form-pre .marcas p{margin:0 0 4px}.form-pre label.marca{display:flex;gap:8px;align-items:center}
 .form-pre .finalidades{margin:0;padding-left:1.1rem;display:grid;gap:5px;font-size:.92rem}.form-pre .sigilo{margin:0;padding:10px 12px;border-left:4px solid var(--acc);background:var(--bg);border-radius:6px;font-size:.92rem}
 .form-pre label small{color:var(--mut);font-weight:400}
+
+/* fluxograma do processo (pré-inscrição) */
+.fluxo-pre{list-style:none;margin:10px 0;padding:0;max-width:520px;display:flex;flex-direction:column;align-items:stretch}
+.fluxo-pre>li{position:relative;display:grid;gap:3px;text-align:center;margin-bottom:26px}
+.fluxo-pre>li:last-child{margin-bottom:0}
+.fluxo-pre>li:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:1.3rem;line-height:1;color:var(--pri,#0b4f8a);font-weight:700}
+.fp-caixa{border:1px solid var(--lin);border-left:4px solid var(--pri,#0b4f8a);border-radius:10px;background:var(--card);padding:10px 14px;text-align:left!important}
+.fp-caixa span,.fp-decisao span{font-size:.9rem;color:var(--mut)}
+.fp-fim{border-left-color:var(--acc,#f472b6)}
+.fp-decisao{border:2px solid var(--acc,#f472b6);border-radius:999px;background:var(--card);padding:12px 22px}
+.fp-ramos{grid-template-columns:1fr 1fr;gap:10px!important;font-size:.88rem}
+.fp-ramos span{border-radius:8px;padding:7px 10px;border:1px dashed var(--lin)}
+.fp-nao{color:#b42318;border-color:#b42318!important}.fp-sim{color:#157f3b;border-color:#157f3b!important;font-weight:600}
+@media(max-width:480px){.fp-ramos{grid-template-columns:1fr}}

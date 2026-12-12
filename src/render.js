@@ -426,14 +426,17 @@ export function pageParticipar(env, { categorias, secoes = [] }) {
 <section class="info-pre"><h2>O objetivo do projeto</h2>
 <p>O Se Liga Contador é um projeto de extensão da UNEMAT (Ciências Contábeis, Nova Mutum) que leva informação de qualidade sobre contabilidade e gestão a contadores e empresários. Os estudantes escrevem as matérias, líderes de equipe revisam e a coordenação publica, e o estudante cumpre horas de extensão com a produção de conteúdo real.</p>
 <h2>Como funcionam a metodologia e a creditação</h2>
-<ol>
-<li><b>Pré-inscrição e seleção.</b> Você envia o histórico escolar e os seus dados. Quando houver mais interessados do que vagas, a seleção considera o CRA.</li>
-<li><b>Equipe e meta.</b> Quem é aceito passa a Creditante e entra em uma equipe com um líder. Sua meta individual de produção vem das horas de extensão que ainda faltam no seu histórico, convertidas em número de matérias.</li>
-<li><b>Escrita.</b> Você escreve as matérias nas seções do seu interesse. A matéria começa como rascunho e, ao enviar para revisão, você declara se usou inteligência artificial e como.</li>
-<li><b>Revisão.</b> O líder lê, aprova ou devolve com pedidos de ajuste, até a matéria ficar correta.</li>
-<li><b>Publicação e creditação.</b> A coordenação publica a matéria com o seu nome como autor. As horas de extensão são creditadas a você quando a matéria é publicada, no valor definido pela coordenação para cada matéria.</li>
-<li><b>Atualização da meta.</b> Depois de aceito, você envia o histórico atualizado pelo seu perfil para recalcular a meta.</li>
-</ol></section>
+<ol class="fluxo-pre" aria-label="Fluxograma do processo">
+<li class="fp-caixa"><b>1. Pré-inscrição</b><span>Você envia o histórico escolar e os seus dados.</span></li>
+<li class="fp-caixa"><b>2. Seleção</b><span>Havendo mais interessados do que vagas, a seleção considera o CRA.</span></li>
+<li class="fp-caixa"><b>3. Equipe e meta</b><span>Aceito, você passa a Creditante, entra em uma equipe com um líder e recebe a meta: as horas de extensão pendentes no histórico, convertidas em número de matérias.</span></li>
+<li class="fp-caixa"><b>4. Escrita</b><span>Você escreve a matéria em uma seção do seu interesse. Ela começa como rascunho e, ao enviar, você declara se usou inteligência artificial.</span></li>
+<li class="fp-decisao"><b>5. O líder revisa</b><span>A matéria está correta?</span></li>
+<li class="fp-ramos"><span class="fp-nao">Não: volta para você com pedidos de ajuste (passo 4)</span><span class="fp-sim">Sim: aprovada</span></li>
+<li class="fp-caixa"><b>6. Publicação</b><span>A coordenação publica a matéria com o seu nome como autor.</span></li>
+<li class="fp-caixa fp-fim"><b>7. Horas creditadas</b><span>As horas de extensão são creditadas a você quando a matéria é publicada, no valor definido pela coordenação para cada matéria.</span></li>
+</ol>
+<p class="dica">Depois de aceito, envie o histórico atualizado pelo seu perfil para recalcular a sua meta.</p></section>
 <form id="pre" class="form-pre" novalidate>
 <fieldset><legend>1. Histórico escolar</legend>
 <p class="dica">No SIGAA, emita o <b>Histórico Escolar</b> em PDF e escolha o arquivo abaixo. Ele é lido no seu navegador: o PDF não é enviado ao site, só os dados listados abaixo.</p>
