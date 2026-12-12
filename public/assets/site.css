@@ -295,3 +295,10 @@ figure .fonte a{overflow-wrap:anywhere}
 .form-pre .rk-txt{flex:1}
 .form-pre .rk-b{border:1px solid var(--lin);background:var(--card);color:var(--fg);border-radius:6px;width:30px;height:30px;cursor:pointer}
 .form-pre .rk-b:disabled{opacity:.35;cursor:default}
+
+/* botão de enviar arquivo no padrão do site */
+.form-pre .envio-arq{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.form-pre .envio-arq .botao{margin:0;cursor:pointer;padding:10px 18px}
+.form-pre .envio-arq:focus-within .botao{outline:2px solid var(--acc,#f472b6);outline-offset:2px}
+.form-pre .arq-oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.form-pre .arq-nome{font-size:.9rem;color:var(--mut);overflow-wrap:anywhere}

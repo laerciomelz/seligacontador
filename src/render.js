@@ -439,7 +439,7 @@ export function pageParticipar(env, { categorias, secoes = [] }) {
 <form id="pre" class="form-pre" novalidate>
 <fieldset><legend>1. Histórico escolar</legend>
 <p class="dica">No SIGAA, emita o <b>Histórico Escolar</b> em PDF e escolha o arquivo abaixo. Ele é lido no seu navegador: o PDF não é enviado ao site, só os dados listados abaixo.</p>
-<input type="file" id="hist" accept="application/pdf,.pdf">
+<div class="envio-arq"><label class="botao" for="hist">Escolher o PDF do histórico</label><input type="file" id="hist" class="arq-oculto" accept="application/pdf,.pdf"><span id="arqnome" class="arq-nome">Nenhum arquivo escolhido</span></div>
 <dl id="lido" class="lido oculto"></dl>
 </fieldset>
 <fieldset id="acesso" disabled><legend>2. Seu acesso e suas áreas de interesse</legend>

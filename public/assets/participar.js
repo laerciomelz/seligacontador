@@ -16,6 +16,7 @@
   $('hist').addEventListener('change', function () {
     dados = null; $('acesso').disabled = true; $('lido').className = 'lido oculto'; $('lido').replaceChildren();
     var arq = this.files && this.files[0];
+    $('arqnome').textContent = arq ? arq.name : 'Nenhum arquivo escolhido';
     if (!arq) return;
     aviso('Lendo o histórico…');
     window.Historico.ler(arq).then(function (d) {

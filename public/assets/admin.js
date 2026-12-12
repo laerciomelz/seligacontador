@@ -375,7 +375,7 @@
       if (!ext) api('GET', 'eu/historico').then(function (hs) {
         celular.value = hs.celular || ''; celularPronto = true;
         var nm = function (v) { return String(v).replace('.', ','); };
-        var msgH = h('div', { class: 'oculto' }), arq = h('input', { type: 'file', accept: 'application/pdf,.pdf', disabled: somenteLeitura });
+        var msgH = h('div', { class: 'oculto' }), arq = h('input', { type: 'file', class: 'arq-oculto', accept: 'application/pdf,.pdf', disabled: somenteLeitura });
         var carregarH = window.Historico ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = '/assets/historico.js'; sc.onload = ok; sc.onerror = function () { no(new Error('Não foi possível carregar o leitor do histórico.')); }; document.head.appendChild(sc); });
         arq.addEventListener('change', function () {
           var f = arq.files && arq.files[0]; if (!f) return;
@@ -388,7 +388,7 @@
         boxHist.replaceChildren(h('h3', {}, 'Meu histórico escolar'),
           h('p', {}, hs.enviado ? 'CRA ' + nm(hs.cra) + ' · extensão pendente ' + hs.extensao_pendente + ' h · histórico emitido em ' + window.fmtEmissao(hs.emitido_em) + (hs.meta_materias != null ? ' · meta: ' + hs.meta_materias + ' matéria(s)' : '') : 'Nenhum histórico enviado ainda.'),
           h('p', { class: 'dica' }, hs.candidato ? 'Sua pré-inscrição está em análise. Se for aceito no projeto, envie aqui o histórico atualizado para recalcular a sua meta.' : 'Envie um histórico mais recente (emitido no SIGAA) para recalcular a sua meta de produção.'),
-          arq, msgH);
+          h('label', { class: 'btn sec envio-arq' }, ['Escolher o PDF do histórico', arq]), msgH);
       }).catch(function () { boxHist.className = 'oculto'; });
       var caixaAdm = ext ? caixaAdminUsuario(alvoId, p) : null;
       if (ext) caixaFoto.appendChild(h('p', { class: 'rodape-foto' }, [h('button', { class: 'btn', type: 'button', onclick: caixaAdm._salvar }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { irPara('#/usuarios'); } }, 'Voltar')]));
