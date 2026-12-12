@@ -420,26 +420,66 @@ export function page404(env, categorias = []) {
     body: `<h1 class="titulo-pagina">Página não encontrada</h1><p><a href="/">Voltar para o início</a></p>` });
 }
 
-export function pageParticipar(env, { categorias }) {
+export function pageParticipar(env, { categorias, secoes = [] }) {
+  const marcas = secoes.map((n, i) => `<label class="marca"><input type="checkbox" name="interesse" value="${esc(n)}" id="int${i}"> ${esc(n)}</label>`).join('');
   const body = `<h1 class="titulo-pagina">Quero participar como Creditante</h1>
-<p class="intro">Estudantes de Ciências Contábeis da UNEMAT podem cumprir horas de extensão escrevendo matérias para o Se Liga Contador. Envie seu histórico escolar e crie seu acesso. A seleção considera o CRA, e a sua meta de produção vem das horas de extensão que faltam no histórico.</p>
+<section class="info-pre"><h2>O objetivo do projeto</h2>
+<p>O Se Liga Contador é um projeto de extensão da UNEMAT (Ciências Contábeis, Nova Mutum) que leva informação de qualidade sobre contabilidade e gestão a contadores e empresários. Os estudantes escrevem as matérias, líderes de equipe revisam e a coordenação publica, e o estudante cumpre horas de extensão com a produção de conteúdo real.</p>
+<h2>Como funcionam a metodologia e a creditação</h2>
+<ol>
+<li><b>Pré-inscrição e seleção.</b> Você envia o histórico escolar e os seus dados. Quando houver mais interessados do que vagas, a seleção considera o CRA.</li>
+<li><b>Equipe e meta.</b> Quem é aceito passa a Creditante e entra em uma equipe com um líder. Sua meta individual de produção vem das horas de extensão que ainda faltam no seu histórico, convertidas em número de matérias.</li>
+<li><b>Escrita.</b> Você escreve as matérias nas seções do seu interesse. A matéria começa como rascunho e, ao enviar para revisão, você declara se usou inteligência artificial e como.</li>
+<li><b>Revisão.</b> O líder lê, aprova ou devolve com pedidos de ajuste, até a matéria ficar correta.</li>
+<li><b>Publicação e creditação.</b> A coordenação publica a matéria com o seu nome como autor. As horas de extensão são creditadas a você quando a matéria é publicada, no valor definido pela coordenação para cada matéria.</li>
+<li><b>Atualização da meta.</b> Depois de aceito, você envia o histórico atualizado pelo seu perfil para recalcular a meta.</li>
+</ol></section>
 <form id="pre" class="form-pre" novalidate>
 <fieldset><legend>1. Histórico escolar</legend>
-<p class="dica">No SIGAA, emita o <b>Histórico Escolar</b> em PDF e escolha o arquivo abaixo. Ele é lido no seu navegador: o PDF não é enviado ao site, só os dados abaixo.</p>
+<p class="dica">No SIGAA, emita o <b>Histórico Escolar</b> em PDF e escolha o arquivo abaixo. Ele é lido no seu navegador: o PDF não é enviado ao site, só os dados listados abaixo.</p>
 <input type="file" id="hist" accept="application/pdf,.pdf">
 <dl id="lido" class="lido oculto"></dl>
 </fieldset>
-<fieldset id="acesso" disabled><legend>2. Seu acesso</legend>
-<label>E-mail de acesso<input type="email" id="email" autocomplete="username" maxlength="200" required></label>
-<label>Senha (mínimo de 10 caracteres)<input type="password" id="senha" autocomplete="new-password" minlength="10" required></label>
+<fieldset id="acesso" disabled><legend>2. Seu acesso e seus interesses</legend>
+<label>E-mail de acesso <small>(para entrar no painel do site)</small><input type="email" id="email" autocomplete="username" maxlength="200" required></label>
+<label>Senha <small>(mínimo de 10 caracteres; é guardada de forma criptografada)</small><input type="password" id="senha" autocomplete="new-password" minlength="10" required></label>
 <label>Repita a senha<input type="password" id="senha2" autocomplete="new-password" required></label>
-<label>WhatsApp com DDD<input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="(65) 99999-9999" required></label>
-<label class="aceite"><input type="checkbox" id="aceite"> Autorizo o uso do nome, CPF, matrícula, CRA, horas de extensão e WhatsApp apenas para a seleção, o cadastro e a comunicação do projeto Se Liga Contador.</label>
+<label>WhatsApp com DDD <small>(para a comunicação do projeto)</small><input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="(65) 99999-9999" required></label>
+<label>Área preferencial para publicar <small>(escolha uma da lista ou sugira outra)</small><input type="text" id="area1" list="lista-areas" maxlength="80" required></label>
+<label>Área secundária <small>(opcional; também pode ser uma sugestão sua)</small><input type="text" id="area2" list="lista-areas" maxlength="80"></label>
+<datalist id="lista-areas">${secoes.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+<div class="marcas"><p><b>Em quais seções você tem interesse em publicar?</b> <small>(marque uma ou mais das seções atuais; usamos para formar as equipes)</small></p>${marcas}</div>
+</fieldset>
+<fieldset><legend>3. Uso dos seus dados e sigilo</legend>
+<p>Cada dado pedido tem uma finalidade:</p>
+<ul class="finalidades">
+<li><b>Nome completo:</b> cadastro e assinatura das matérias. É a <u>única</u> informação que aparece publicamente, como autor das notícias publicadas.</li>
+<li><b>CPF:</b> identificar você no cadastro.</li>
+<li><b>Número de matrícula:</b> segunda identificação do estudante.</li>
+<li><b>CRA:</b> ordenar os candidatos na seleção.</li>
+<li><b>Horas de extensão pendentes e data de emissão do histórico:</b> definir a sua meta de produção e controlar as atualizações do histórico.</li>
+<li><b>E-mail e senha:</b> acesso ao painel do site.</li>
+<li><b>WhatsApp:</b> comunicação do projeto.</li>
+<li><b>Seções de interesse e áreas preferencial e secundária:</b> formação das equipes e planejamento das próximas seções do site.</li>
+</ul>
+<p class="sigilo"><b>Sigilo:</b> todos esses dados, exceto o nome nas notícias publicadas, são sigilosos. Só a coordenação do projeto e você mesmo (no seu perfil) têm acesso. Eles não são publicados nem compartilhados.</p>
+</fieldset>
+<fieldset><legend>4. Responsabilidade individual pelo conteúdo</legend>
+<ul class="finalidades">
+<li>Você é o autor e responde <b>individualmente</b> pelo que escreve e envia: correção, veracidade e originalidade.</li>
+<li>Não copie textos de terceiros. Cite as fontes de dados, legislação e normas em que se baseou.</li>
+<li>Declare o uso de inteligência artificial e confira tudo o que ela produzir. A responsabilidade pelo conteúdo é sua, não da ferramenta.</li>
+<li>Use somente imagens, tabelas e dados que você tem direito de usar.</li>
+<li>Seu nome aparece como autor das matérias publicadas. As matérias são informativas e não substituem a orientação de um profissional.</li>
+<li>Matérias com problemas podem ser devolvidas para ajuste ou retiradas do site pela coordenação.</li>
+</ul>
+<label class="aceite"><input type="checkbox" id="resp"> Li e assumo a responsabilidade individual pelos conteúdos que eu produzir para o projeto.</label>
+<label class="aceite"><input type="checkbox" id="aceite"> Autorizo o uso dos meus dados para as finalidades descritas acima.</label>
 <button class="botao" type="submit" id="enviar">Enviar pré-inscrição</button>
 </fieldset>
 <p id="msg" class="msg-pre" role="alert"></p>
 </form>
-<p class="dica">Já tem cadastro? <a href="/admin">Entre no painel</a>. Depois da pré-inscrição você acessa apenas o seu perfil; se for aceito no projeto, vai precisar enviar o histórico atualizado para recalcular sua meta.</p>
+<p class="dica">Já tem cadastro? <a href="/admin">Entre no painel</a>. Depois da pré-inscrição você acessa apenas o seu perfil.</p>
 <script src="/assets/historico.js"></script><script src="/assets/participar.js"></script>`;
   return layout(env, { title: 'Quero participar como Creditante', path: '/participar', body, categorias, desc: 'Pré-inscrição de estudantes de Ciências Contábeis da UNEMAT como Creditantes do projeto Se Liga Contador.' });
 }

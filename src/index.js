@@ -132,7 +132,7 @@ export default {
         if (!u) return new Response('Não autorizado', { status: 401 });
         const cats = await categorias(q);
 
-      if (pathname === '/participar') return html(pageParticipar(env, { categorias: cats }), 200, 'public, max-age=60');
+      if (pathname === '/participar') return html(pageParticipar(env, { categorias: cats, secoes: (await q('select nome from categorias order by nome')).map((x) => x.nome) }), 200, 'public, max-age=60');
         const noindex = { 'x-robots-tag': 'noindex' };
         if (mp[1] === 'noticia') {
           const [n] = await q('select * from noticias where id = $1', [mp[2]]);

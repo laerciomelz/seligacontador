@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-12T13:00:24.883Z",
+ "gerado_em": "2026-12-12T13:04:41.755Z",
  "tabelas": {
   "acessos": {
    "telas": [
@@ -85,18 +85,24 @@
    "telas": [
     "Painel › Configurações › Categorias",
     "Painel › Dashboard",
-    "Painel › Notícias, Revisão e editor"
+    "Painel › Notícias, Revisão e editor",
+    "Painel › Outras telas",
+    "Site › Outras páginas"
    ],
    "colunas": {
     "id": [
      "Painel › Configurações › Categorias",
      "Painel › Dashboard",
-     "Painel › Notícias, Revisão e editor"
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Outras telas",
+     "Site › Outras páginas"
     ],
     "nome": [
      "Painel › Configurações › Categorias",
      "Painel › Dashboard",
-     "Painel › Notícias, Revisão e editor"
+     "Painel › Notícias, Revisão e editor",
+     "Painel › Outras telas",
+     "Site › Outras páginas"
     ]
    }
   },
@@ -965,6 +971,19 @@
      "Painel › Outras telas"
     ],
     "pre_inscricao_em": [
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil"
+    ],
+    "interesses": [
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil",
+     "Site › Montagem das páginas"
+    ],
+    "area_preferencial": [
+     "Painel › Outras telas",
+     "Painel › Usuários e Perfil"
+    ],
+    "area_secundaria": [
      "Painel › Outras telas",
      "Painel › Usuários e Perfil"
     ]

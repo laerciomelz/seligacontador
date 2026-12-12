@@ -29,8 +29,14 @@
     if (!dados) return aviso('Escolha o PDF do histórico escolar.', true);
     if ($('senha').value.length < 10) return aviso('A senha precisa ter 10 caracteres ou mais.', true);
     if ($('senha').value !== $('senha2').value) return aviso('As senhas não são iguais.', true);
+    var interesses = Array.prototype.map.call(f.querySelectorAll('input[name=interesse]:checked'), function (c) { return c.value; });
+    if (!interesses.length) return aviso('Marque ao menos uma seção em que você tem interesse em publicar.', true);
+    var a1 = $('area1').value.trim(), a2 = $('area2').value.trim();
+    if (!a1) return aviso('Informe a sua área preferencial para publicar.', true);
+    if (a2 && a2.toLowerCase() === a1.toLowerCase()) return aviso('A área secundária precisa ser diferente da preferencial.', true);
+    if (!$('resp').checked) return aviso('Marque o termo de responsabilidade individual pelos conteúdos.', true);
     if (!$('aceite').checked) return aviso('Marque a autorização para uso dos dados.', true);
-    var corpo = Object.assign({}, dados, { email: $('email').value, senha: $('senha').value, celular: $('celular').value, aceite: true });
+    var corpo = Object.assign({}, dados, { email: $('email').value, senha: $('senha').value, celular: $('celular').value, interesses: interesses, area_preferencial: a1, area_secundaria: a2, responsabilidade: true, aceite: true });
     $('enviar').disabled = true; aviso('Enviando…');
     fetch('/api/admin/pre-inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar.'); return j; }); })

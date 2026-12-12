@@ -2142,6 +2142,8 @@
         { rotulo: 'CRA', f: function (x) { return x.cra == null ? '—' : String(x.cra).replace('.', ','); }, ord: function (x) { return x.cra == null ? '' : x.cra; } },
         { rotulo: 'Extensão pendente', f: function (x) { return x.extensao_pendente == null ? '—' : x.extensao_pendente + ' h'; }, ord: function (x) { return x.extensao_pendente == null ? '' : x.extensao_pendente; } },
         { rotulo: 'WhatsApp', f: function (x) { return x.celular || '—'; } },
+        { rotulo: 'Área preferencial', f: function (x) { return x.area_preferencial || '—'; } }, { rotulo: 'Área secundária', f: function (x) { return x.area_secundaria || '—'; } },
+        { rotulo: 'Interesses', f: function (x) { return (x.interesses || []).join(', ') || '—'; } },
         { rotulo: 'Meta (matérias)', f: function (x) { return x.meta_materias == null ? '—' : String(x.meta_materias); }, ord: function (x) { return x.meta_materias == null ? '' : x.meta_materias; } },
         { rotulo: 'E-mail', f: function (x) { return x.email; } }, { rotulo: 'Perfil', f: function (x) { return x.perfis.join(', '); } },
         { rotulo: 'Acessos', f: function (x) { return String(x.acessos || 0); }, ord: function (x) { return x.acessos || 0; } },
