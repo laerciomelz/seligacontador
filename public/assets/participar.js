@@ -6,7 +6,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var dados = null, msg = $('msg');
   function aviso(t, erro) { msg.textContent = t; msg.className = 'msg-pre' + (erro ? ' erro' : ''); }
-  function linha(dl, rotulo, valor) { var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = rotulo; b.textContent = valor; dl.appendChild(a); dl.appendChild(b); }
+  function linha(dl, rotulo, valor, fin) {
+    var it = document.createElement('div'), esq = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'), f = document.createElement('p'), n = document.createElement('b');
+    it.className = 'lido-item'; a.textContent = rotulo; b.textContent = valor; f.className = 'fin'; n.textContent = 'Para que usamos: '; f.appendChild(n); f.appendChild(document.createTextNode(fin));
+    esq.appendChild(a); esq.appendChild(b); it.appendChild(esq); it.appendChild(f); dl.appendChild(it);
+  }
   var mascara = function (v, ini, fim) { return v.slice(0, ini).replace(/\d/g, '•') + '…' + v.slice(-fim); };
 
   $('hist').addEventListener('change', function () {
@@ -17,8 +21,12 @@
     window.Historico.ler(arq).then(function (d) {
       dados = d;
       var dl = $('lido');
-      linha(dl, 'Nome', d.nome); linha(dl, 'CPF', '•••.•••.•••-' + d.cpf.slice(-2)); linha(dl, 'Matrícula', mascara(d.matricula, d.matricula.length - 3, 3));
-      linha(dl, 'CRA', String(d.cra).replace('.', ',')); linha(dl, 'Extensão pendente', d.extensao_pendente + ' h'); linha(dl, 'Histórico emitido em', window.Historico.formatarEmissao(d.emitido_em));
+      linha(dl, 'Nome', d.nome, 'cadastro e assinatura das matérias. É a única informação pública, como autor das notícias publicadas.');
+      linha(dl, 'CPF', '•••.•••.•••-' + d.cpf.slice(-2), 'identificar você no cadastro. Sigiloso.');
+      linha(dl, 'Matrícula', mascara(d.matricula, d.matricula.length - 3, 3), 'segunda identificação do estudante. Sigilosa.');
+      linha(dl, 'CRA', String(d.cra).replace('.', ','), 'ordenar os candidatos na seleção. Sigiloso.');
+      linha(dl, 'Extensão pendente', d.extensao_pendente + ' h', 'definir a sua meta individual de produção. Sigiloso.');
+      linha(dl, 'Histórico emitido em', window.Historico.formatarEmissao(d.emitido_em), 'controlar as atualizações: só aceitamos um histórico mais recente. Sigiloso.');
       dl.className = 'lido'; $('acesso').disabled = false;
       aviso('Confira os dados lidos e preencha o seu acesso.');
     }).catch(function (e) { aviso(e.message || 'Não foi possível ler o arquivo.', true); });

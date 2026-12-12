@@ -444,28 +444,17 @@ export function pageParticipar(env, { categorias, secoes = [] }) {
 <dl id="lido" class="lido oculto"></dl>
 </fieldset>
 <fieldset id="acesso" disabled><legend>2. Seu acesso e seus interesses</legend>
-<label>E-mail de acesso <small>(para entrar no painel do site)</small><input type="email" id="email" autocomplete="username" maxlength="200" required></label>
-<label>Senha <small>(mínimo de 10 caracteres; é guardada de forma criptografada)</small><input type="password" id="senha" autocomplete="new-password" minlength="10" required></label>
-<label>Repita a senha<input type="password" id="senha2" autocomplete="new-password" required></label>
-<label>WhatsApp com DDD <small>(para a comunicação do projeto)</small><input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="(65) 99999-9999" required></label>
-<label>Área preferencial para publicar <small>(escolha uma da lista ou sugira outra)</small><input type="text" id="area1" list="lista-areas" maxlength="80" required></label>
-<label>Área secundária <small>(opcional; também pode ser uma sugestão sua)</small><input type="text" id="area2" list="lista-areas" maxlength="80"></label>
+<div class="campo"><label>E-mail de acesso<input type="email" id="email" autocomplete="username" maxlength="200" required></label><p class="fin"><b>Para que usamos:</b> entrar no painel do site. Sigiloso.</p></div>
+<div class="campo"><label>Senha <small>(mínimo de 10 caracteres)</small><input type="password" id="senha" autocomplete="new-password" minlength="10" required></label><p class="fin"><b>Para que usamos:</b> proteger o seu acesso. É guardada de forma criptografada, e ninguém consegue lê-la.</p></div>
+<div class="campo"><label>Repita a senha<input type="password" id="senha2" autocomplete="new-password" required></label></div>
+<div class="campo"><label>WhatsApp com DDD<input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="(65) 99999-9999" required></label><p class="fin"><b>Para que usamos:</b> comunicação do projeto. Sigiloso.</p></div>
+<div class="campo"><div><label>Área preferencial para publicar <small>(escolha da lista ou sugira outra)</small><input type="text" id="area1" list="lista-areas" maxlength="80" required></label>
+<label>Área secundária <small>(opcional; também pode ser sugestão sua)</small><input type="text" id="area2" list="lista-areas" maxlength="80"></label></div><p class="fin"><b>Para que usamos:</b> formar as equipes e planejar as próximas seções do site. Sigiloso.</p></div>
 <datalist id="lista-areas">${secoes.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
-<div class="marcas"><p><b>Em quais seções você tem interesse em publicar?</b> <small>(marque uma ou mais das seções atuais; usamos para formar as equipes)</small></p>${marcas}</div>
+<div class="campo"><div class="marcas"><p><b>Em quais seções você tem interesse em publicar?</b> <small>(marque uma ou mais das seções atuais)</small></p>${marcas}</div><p class="fin"><b>Para que usamos:</b> formar as equipes. Sigiloso.</p></div>
 </fieldset>
-<fieldset><legend>3. Uso dos seus dados e sigilo</legend>
-<p>Cada dado pedido tem uma finalidade:</p>
-<ul class="finalidades">
-<li><b>Nome completo:</b> cadastro e assinatura das matérias. É a <u>única</u> informação que aparece publicamente, como autor das notícias publicadas.</li>
-<li><b>CPF:</b> identificar você no cadastro.</li>
-<li><b>Número de matrícula:</b> segunda identificação do estudante.</li>
-<li><b>CRA:</b> ordenar os candidatos na seleção.</li>
-<li><b>Horas de extensão pendentes e data de emissão do histórico:</b> definir a sua meta de produção e controlar as atualizações do histórico.</li>
-<li><b>E-mail e senha:</b> acesso ao painel do site.</li>
-<li><b>WhatsApp:</b> comunicação do projeto.</li>
-<li><b>Seções de interesse e áreas preferencial e secundária:</b> formação das equipes e planejamento das próximas seções do site.</li>
-</ul>
-<p class="sigilo"><b>Sigilo:</b> todos esses dados, exceto o nome nas notícias publicadas, são sigilosos. Só a coordenação do projeto e você mesmo (no seu perfil) têm acesso. Eles não são publicados nem compartilhados.</p>
+<fieldset><legend>3. Sigilo dos seus dados</legend>
+<p class="sigilo"><b>Sigilo:</b> todos os dados pedidos neste formulário, exceto o nome nas notícias publicadas, são sigilosos. Só a coordenação do projeto e você mesmo (no seu perfil) têm acesso. Eles não são publicados nem compartilhados.</p>
 </fieldset>
 <fieldset><legend>4. Responsabilidade individual pelo conteúdo</legend>
 <ul class="finalidades">

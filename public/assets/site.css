@@ -275,3 +275,13 @@ figure .fonte a{overflow-wrap:anywhere}
 .fp-ramos span{border-radius:8px;padding:7px 10px;border:1px dashed var(--lin)}
 .fp-nao{color:#b42318;border-color:#b42318!important}.fp-sim{color:#157f3b;border-color:#157f3b!important;font-weight:600}
 @media(max-width:480px){.fp-ramos{grid-template-columns:1fr}}
+
+/* campo + finalidade lado a lado (celular: embaixo) */
+.form-pre .campo,.form-pre .lido-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 16px;align-items:start}
+.form-pre .campo>div{display:grid;gap:10px}
+.form-pre .fin{margin:0;font-size:.82rem;color:var(--mut);align-self:center}
+.form-pre .fin b{color:var(--fg)}
+.form-pre .lido{display:grid;grid-template-columns:1fr;gap:8px}
+.form-pre .lido-item{padding:6px 0;border-bottom:1px solid var(--lin)}
+.form-pre .lido-item>div{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+@media(max-width:640px){.form-pre .campo,.form-pre .lido-item{grid-template-columns:1fr}}
