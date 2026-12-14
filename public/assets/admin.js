@@ -35,7 +35,7 @@
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.status === 401 && eu) { eu = null; boot(); }
-        if (!r.ok) throw new Error(d.erro || 'Erro ' + r.status);
+        if (!r.ok) { var er = new Error(d.erro || 'Erro ' + r.status); er.status = r.status; er.dados = d; throw er; }
         return d;
       });
     });
@@ -1146,6 +1146,19 @@
       casca(rotaLista, id ? 'Editar Notícia' : 'Nova Notícia', conteudo, h('div', { class: 'linha' }, acoes));
     }
 
+    var ignoradas = [];
+    function avisoRepetida(similares, seguir) {
+      var fundo = modal([h('h3', {}, 'Esta matéria parece repetida'),
+        h('p', { class: 'dica' }, 'Encontramos matérias parecidas já cadastradas. Confira antes de gravar para não publicar o mesmo assunto duas vezes:'),
+        h('ul', {}, similares.map(function (x) {
+          return h('li', {}, [h('a', { href: '#/noticias/' + x.id, target: '_blank', rel: 'noopener' }, x.titulo),
+            ' (' + x.status + (x.autor ? ', ' + x.autor : '') + ') — ' + (x.texto_parecido >= 35 ? 'texto ' + x.texto_parecido + '% parecido' : 'título ' + x.titulo_parecido + '% parecido')]);
+        })),
+        h('div', { class: 'linha' }, [
+          h('button', { class: 'btn', type: 'button', onclick: function () { similares.forEach(function (x) { ignoradas.push(x.id); }); fundo.remove(); seguir(); } }, 'Gravar mesmo assim'),
+          h('button', { class: 'btn sec', type: 'button', onclick: function () { fundo.remove(); } }, 'Cancelar')])]);
+    }
+
     function salvar(preview, enviar) {
       var janela = preview ? window.open('', '_blank') : null;
       var corpo = {
@@ -1157,13 +1170,18 @@
       if (ia) corpo.uso_ia = ia;
       if (enviar && declIA && !ia) { aviso(msg, 'Preencha a declaração de uso de IA (usei ou não usei) antes de enviar.', 'erro'); return; }
       if (id && ehEditor && slug.inp.value && slug.inp.value !== atual.slug) corpo.slug = slug.inp.value;
+      if (ignoradas.length) corpo.ignorar_ids = ignoradas;
       api(id ? 'PUT' : 'POST', 'noticias' + (id ? '/' + id : ''), corpo).then(function (r) {
         if (janela) janela.location = '/admin-preview/noticia/' + r.id;
         if (enviar) { irPara('#/' + rotaLista); return; }
         if (!id) { irPara('#/' + rotaLista + '/' + r.id); return; }
         if (r.slug) { atual.slug = r.slug; slug.inp.value = r.slug; slug.inp.setAttribute('readonly', ''); }
         aviso(msg, 'Salvo.', 'ok');
-      }).catch(function (e) { if (janela) janela.close(); aviso(msg, e.message, 'erro'); });
+      }).catch(function (e) {
+        if (janela) janela.close();
+        if (e.status === 409 && e.dados && e.dados.repetida) { avisoRepetida(e.dados.similares || [], function () { salvar(preview, enviar); }); return; }
+        aviso(msg, e.message, 'erro');
+      });
     }
 
     var carga = Promise.all([id ? api('GET', 'noticias/' + id) : Promise.resolve({ blocos: [{ tipo: 'texto', texto: '' }] }), api('GET', 'ia-opcoes')]);

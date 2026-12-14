@@ -169,6 +169,32 @@ async function haOutroCoordenador(q, exceto) {
   return r.n > 0;
 }
 
+// ---------- aviso de matéria repetida: compara título e texto com as matérias já cadastradas
+const PARADAS = new Set(['para', 'com', 'uma', 'como', 'dos', 'das', 'nos', 'nas', 'que', 'por', 'sua', 'seu', 'suas', 'seus', 'mais', 'sobre', 'entre', 'pode', 'ser', 'sao', 'foi', 'ate', 'nao', 'sem', 'ao', 'aos', 'pela', 'pelo', 'pelas', 'pelos']);
+const palavrasDe = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+const textoDosBlocos = (b) => { let bl = b; if (typeof bl === 'string') { try { bl = JSON.parse(bl); } catch { bl = []; } } return (Array.isArray(bl) ? bl : []).filter((x) => x && x.tipo === 'texto').map((x) => String(x.texto || '')).join(' '); };
+const blocosDeCinco = (pal) => { const r = new Set(); for (let i = 0; i + 5 <= pal.length; i++) r.add(pal.slice(i, i + 5).join(' ')); return r; };
+async function acharSimilares(q, titulo, blocos, excluirId, ignorar) {
+  const tNovo = new Set(palavrasDe(titulo).filter((w) => w.length > 2 && !PARADAS.has(w)));
+  const pNovo = palavrasDe(textoDosBlocos(blocos)), sNovo = blocosDeCinco(pNovo);
+  const rows = await q(`select n.id, n.titulo, n.status, n.blocos, coalesce(nullif(trim(n.autoria_texto), ''), x.nome) autor from noticias n left join usuarios x on x.id = n.criado_por where ($1::bigint is null or n.id <> $1)`, [excluirId || null]);
+  const achados = [];
+  for (const r of rows) {
+    if (ignorar.includes(Number(r.id))) continue;
+    const tR = new Set(palavrasDe(r.titulo).filter((w) => w.length > 2 && !PARADAS.has(w)));
+    let inter = 0; for (const w of tNovo) if (tR.has(w)) inter++;
+    const uniao = tNovo.size + tR.size - inter, simTitulo = uniao ? inter / uniao : 0;
+    let simTexto = 0;
+    if (pNovo.length >= 40) {
+      const sR = blocosDeCinco(palavrasDe(textoDosBlocos(r.blocos)));
+      if (sR.size && sNovo.size) { let c = 0; for (const x of sNovo) if (sR.has(x)) c++; simTexto = Math.max(c / sNovo.size, c / sR.size); }
+    }
+    if (simTitulo >= 0.6 || simTexto >= 0.35)
+      achados.push({ id: Number(r.id), titulo: r.titulo, status: r.status, autor: r.autor || '', titulo_parecido: Math.round(simTitulo * 100), texto_parecido: Math.round(simTexto * 100) });
+  }
+  return achados.sort((a, b) => Math.max(b.titulo_parecido, b.texto_parecido) - Math.max(a.titulo_parecido, a.texto_parecido)).slice(0, 5);
+}
+
 // aviso por e-mail quando uma matéria vai para revisão: vai para o líder do autor; sem líder, para o(s) Coordenador(es)
 async function avisarRevisao(env, q, url, id) {
   try {
@@ -696,6 +722,9 @@ export async function api(request, env, url, q) {
         const [g] = metodo === 'PUT' && b.uso_ia === undefined ? await q('select uso_ia from noticias where id = $1', [id]) : [];
         if (!declarou(g && g.uso_ia)) return json({ erro: 'Preencha a declaração de uso de IA (usei ou não usei) antes de enviar para revisão.' }, 400);
       }
+      const ignorar = Array.isArray(b.ignorar_ids) ? b.ignorar_ids.map(Number).filter(Number.isFinite) : [];
+      const parecidas = await acharSimilares(q, d.titulo, d.blocos, metodo === 'PUT' ? id : null, ignorar);
+      if (parecidas.length) return json({ erro: 'Esta matéria parece repetida.', repetida: true, similares: parecidas }, 409);
       d.blocos = await converterTabelas(d.blocos, env, 'tabela');
       if (d.status === 'enviada' && !d.blocos.length) return json({ erro: 'Escreva o conteúdo antes de enviar para revisão.' }, 400);
       if (d.categoria) {
