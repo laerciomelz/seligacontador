@@ -1557,10 +1557,46 @@
     var selModelo = h('select', {}, [h('option', { value: '*' }, 'Todos os documentos da fase')]);
     var contagem = h('b', {}, '0 selecionado(s)'), contagem2 = h('b', {}, '0 selecionado(s)');
     function ids() { return Object.keys(marcados).filter(function (k) { return marcados[k]; }).map(Number); }
+    // cartões de resumo: cada um define um filtro (cartao.teste) e compara com o semestre anterior
+    var cartao = null, semRef = h('select', {}), painelCartoes = h('div');
+    function semAnterior(sm) { var a = sm.split('/'), ano = +a[0], n = +a[1]; return n === 1 ? (ano - 1) + '/2' : ano + '/1'; }
+    function semestres() {
+      var set = {}; dados.forEach(function (t) { [t.sem_qualificacao, t.sem_defesa].forEach(function (v) { if (/^\d{4}\/\d$/.test(v || '')) set[v] = 1; }); });
+      return Object.keys(set).sort().reverse();
+    }
+    function definicoes(sm) {
+      var ativo = function (t) { return t.status === 'Ativo' && (t.fase === 'TCC 1' || t.fase === 'TCC 2'); };
+      return [
+        { id: 'ativos', rotulo: 'Alunos ativos em TCC', teste: ativo, valor: dados.filter(ativo).length, sub: 'TCC 1: ' + dados.filter(function (t) { return ativo(t) && t.fase === 'TCC 1'; }).length + ' · TCC 2: ' + dados.filter(function (t) { return ativo(t) && t.fase === 'TCC 2'; }).length },
+        { id: 'tcc1', rotulo: 'TCC 1 em ' + sm, por: function (x) { return function (t) { return t.sem_qualificacao === x; }; } },
+        { id: 'tcc2', rotulo: 'TCC 2 em ' + sm, por: function (x) { return function (t) { return t.sem_defesa === x; }; } },
+        { id: 'aprov', rotulo: 'Aprovados em ' + sm, por: function (x) { return function (t) { return t.status === 'Aprovado' && t.sem_defesa === x; }; } },
+        { id: 'saidas', rotulo: 'Desistentes e inativos', teste: function (t) { return t.status === 'Desistente' || t.status === 'Inativo'; }, valor: dados.filter(function (t) { return t.status === 'Desistente' || t.status === 'Inativo'; }).length, sub: 'todos os semestres' },
+      ].map(function (d) {
+        if (d.por) {
+          d.teste = d.por(sm); d.valor = dados.filter(d.teste).length;
+          var ant = dados.filter(d.por(semAnterior(sm))).length, dif = d.valor - ant;
+          d.sub = (dif > 0 ? '+' : '') + dif + ' vs ' + semAnterior(sm) + ' (' + ant + ')';
+        }
+        return d;
+      });
+    }
+    function desenharCartoes() {
+      var sems = semestres(); if (!sems.length) { painelCartoes.replaceChildren(); return; }
+      if (!semRef.options.length) { sems.forEach(function (x) { semRef.appendChild(h('option', { value: x }, x)); }); semRef.value = sems[0]; }
+      var defs = definicoes(semRef.value);
+      if (cartao) { var d0 = defs.filter(function (d) { return d.id === cartao.id; })[0]; cartao = d0 || null; }
+      painelCartoes.replaceChildren(h('div', { class: 'barra' }, [h('label', {}, 'Semestre de referência'), semRef, cartao ? h('button', { class: 'btn sec mini', type: 'button', onclick: function () { cartao = null; desenhar(); } }, 'Limpar filtro do cartão') : null]),
+        h('div', { class: 'cartoes' }, defs.map(function (d) {
+          return h('button', { type: 'button', class: 'cartao clic' + (cartao && cartao.id === d.id ? ' ativo' : ''), onclick: function () { cartao = cartao && cartao.id === d.id ? null : d; fase.value = ''; sit.value = ''; desenhar(); } },
+            [h('div', { class: 't' }, d.rotulo), h('div', { class: 'n' }, String(d.valor)), h('div', { class: 't' }, d.sub)]);
+        })));
+    }
+    semRef.addEventListener('change', function () { desenhar(); });
     function visiveis() {
       var q = busca.value.toLowerCase();
       return dados.filter(function (t) {
-        return (!fase.value || t.fase === fase.value) && (!sit.value || t.status === sit.value) &&
+        return (!cartao || cartao.teste(t)) && (!fase.value || t.fase === fase.value) && (!sit.value || t.status === sit.value) &&
           (!q || [t.aluno, t.orientador, t.membro1, t.membro2, t.titulo].join(' ').toLowerCase().indexOf(q) >= 0);
       });
     }
@@ -1599,6 +1635,7 @@
       }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
     function desenhar() {
+      if (!aluno) desenharCartoes();
       var vis = visiveis();
       contagem.textContent = ids().length + ' selecionado(s)'; contagem2.textContent = contagem.textContent;
       var todos = h('input', { type: 'checkbox', title: 'Marcar todos os listados' });
@@ -1628,6 +1665,7 @@
     var GT = [
       { id: 'trabalhos', rotulo: 'Trabalhos', painel: h('div', {}, [
         admin ? h('div', { class: 'barra' }, [h('button', { class: 'btn', type: 'button', onclick: function () { formTrabalho(null); } }, 'Novo trabalho')]) : null,
+        aluno ? null : painelCartoes,
         h('div', { class: 'barra' }, [busca, fase, sit]),
         aluno ? null : h('div', { class: 'barra' }, [contagem,
           h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('promover', 'Promover para o TCC 2:'); } }, 'Promover TCC 1 → TCC 2'),
