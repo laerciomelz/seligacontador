@@ -1134,6 +1134,10 @@ export async function api(request, env, url, q) {
     if (m[1] === 'trabalhos' && !m[2] && metodo === 'GET') {
       return json((await q(`select ${campos} from tcc_trabalhos order by fase, aluno`)).filter(visivel));
     }
+    if (m[1] === 'pessoas' && metodo === 'GET') {
+      if (aluno) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);
+      return json(await q(`select nome from usuarios where ativo and perfis && array['Professor','Coordenador','Vice-coordenador']::text[] order by nome`));
+    }
     if (m[1] === 'modelos' && metodo === 'GET') return json((await q('select id, nome, tipo, fase from tcc_modelos order by id')).filter((mo) => !aluno || MODELOS_ALUNO.includes(mo.id)));
     if (m[1] === 'parametros') {
       if (aluno) return json({ erro: 'Seu perfil não tem acesso a esta área.' }, 403);

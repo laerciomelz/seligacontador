@@ -1501,11 +1501,16 @@
     var busca = h('input', { type: 'search', placeholder: 'Buscar por acadêmico, orientador ou título' });
     var fase = h('select', {}, [h('option', { value: '' }, 'Todas as fases'), h('option', { value: 'TCC 1' }, 'TCC 1'), h('option', { value: 'TCC 2' }, 'TCC 2')]);
     var sit = h('select', {}, [h('option', { value: '' }, 'Todas as situações'), h('option', { value: 'Ativo' }, 'Ativo'), h('option', { value: 'Aprovado' }, 'Aprovado'), h('option', { value: 'Inativo' }, 'Inativo'), h('option', { value: 'Desistente' }, 'Desistente')]);
+    var pessoas = h('datalist', { id: 'pessoas-tcc' });
     var lista = h('div'), dados = [], modelos = [], aluno = soAluno(), admin = tem('Coordenador'), marcados = {};
     var CAMPOS = [['aluno', 'Acadêmico'], ['matricula', 'Matrícula'], ['fase', 'Fase (TCC 1 ou TCC 2)'], ['status', 'Situação (Ativo, Aprovado, Inativo)'], ['orientador', 'Orientador'], ['coorientador', 'Coorientador'], ['membro1', 'Membro 1 da banca'], ['membro2', 'Membro 2 da banca'], ['titulo', 'Título'], ['inicio', 'Início da orientação (dd/mm/aaaa)'], ['fim', 'Término da orientação (dd/mm/aaaa)'], ['sem_qualificacao', 'Semestre do TCC 1'], ['sem_defesa', 'Semestre do TCC 2'], ['data_qualificacao', 'Data da qualificação'], ['data_banca', 'Data da banca'], ['horario', 'Horário'], ['sala', 'Sala'], ['etapa', 'Etapa']];
     function formTrabalho(t) {
       var novo = !t, ent = {}, m2 = h('div', { class: 'oculto' });
-      var campos = CAMPOS.map(function (c) { var i = h('input', { type: 'text', value: (t && t[c[0]]) || '' }); ent[c[0]] = i; return [h('label', {}, c[1]), i]; });
+      var DOC = ['orientador', 'coorientador', 'membro1', 'membro2'];
+      var campos = CAMPOS.map(function (c) {
+        var i = h('input', { type: 'text', value: (t && t[c[0]]) || '' });
+        if (DOC.indexOf(c[0]) >= 0) { i.setAttribute('list', 'pessoas-tcc'); i.placeholder = 'Escolha no cadastro ou digite (membro externo)'; }
+        ent[c[0]] = i; return [h('label', {}, c[1]), i]; });
       if (aluno) Object.keys(ent).forEach(function (k) { ent[k].disabled = true; });
       var docs = novo ? null : h('div', { class: 'barra' }, [h('b', {}, 'Documentos já preenchidos:')].concat(modelos.filter(function (mo) { return !mo.fase || mo.fase === t.fase; }).map(function (mo) {
         return h('button', { class: 'btn sec mini', type: 'button', title: mo.nome, onclick: function () { abrir(t, mo); } }, mo.tipo || mo.nome);
@@ -1692,6 +1697,8 @@
       });
       contagem2.textContent = contagem.textContent;
     }
+    corpo.append(pessoas);
+    if (!soAluno()) api('GET', 'tcc/pessoas').then(function (r) { r.forEach(function (x) { pessoas.appendChild(h('option', { value: x.nome })); }); }).catch(function () {});
     corpo.append(msg, h('div', { class: 'guias' }, GT.map(function (g) { return g.botao; })));
     GT.forEach(function (g) { corpo.append(g.painel); });
     guiaTcc('trabalhos');
