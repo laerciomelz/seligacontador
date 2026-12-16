@@ -1528,15 +1528,17 @@
           }).catch(function (e) { aviso(m2, e.message, 'erro'); });
         } }, 'Liberar e enviar link'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { fm.remove(); } }, 'Fechar')])]);
     }
-    function formInstituicao() {
+    function montarConfigTcc(el) {
       var m2 = h('div', { class: 'oculto' }), ent = {}, ROT = { INSTITUICAO: 'Instituição', UNIDADE: 'Unidade (faculdade/departamento)', CAMPUS: 'Câmpus', NOME_CURSO: 'Curso', COORDENADOR_CURSO: 'Coordenador(a) do curso', CIDADE: 'Cidade', RESOLUCAO: 'Resolução do TCC' };
+      el.append(h('h3', {}, 'Dados da instituição nos documentos'), h('p', { class: 'dica' }, 'Estes dados preenchem todos os modelos de documento do TCC.'));
       api('GET', 'tcc/parametros').then(function (par) {
         var cs = Object.keys(ROT).map(function (k) { var i = h('input', { type: 'text', value: par[k] || '' }); ent[k] = i; return [h('label', {}, ROT[k]), i]; });
-        var fm = modal([h('h2', {}, 'Dados da instituição nos documentos')].concat([].concat.apply([], cs)).concat([m2,
-          h('p', {}, [h('button', { class: 'btn', type: 'button', onclick: function () {
-            var b = {}; Object.keys(ROT).forEach(function (k) { b[k] = ent[k].value; });
-            api('PUT', 'tcc/parametros', b).then(function () { fm.remove(); }).catch(function (e) { aviso(m2, e.message, 'erro'); });
-          } }, 'Salvar'), ' ', h('button', { class: 'btn sec', type: 'button', onclick: function () { fm.remove(); } }, 'Cancelar')])]));
+        el.append.apply(el, [].concat.apply([], cs).concat([m2, h('p', {}, h('button', { class: 'btn', type: 'button', onclick: function () {
+          var b = {}; Object.keys(ROT).forEach(function (k) { b[k] = ent[k].value; });
+          api('PUT', 'tcc/parametros', b).then(function () { aviso(m2, 'Dados salvos.', 'ok'); }).catch(function (e) { aviso(m2, e.message, 'erro'); });
+        } }, 'Salvar'))]));
+        el.append(h('h3', {}, 'Modelos de documento'), h('table', {}, [h('thead', {}, h('tr', {}, ['Código', 'Documento', 'Fase'].map(function (x) { return h('th', {}, x); }))),
+          h('tbody', {}, modelos.map(function (mo) { return h('tr', {}, [h('td', {}, mo.id), h('td', {}, mo.tipo || mo.nome), h('td', {}, mo.fase || 'Todas')]); }))]));
       }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
     function recarregar() { api('GET', 'tcc/trabalhos').then(function (r) { dados = r; desenhar(); }).catch(function (e) { aviso(msg, e.message, 'erro'); }); }
@@ -1553,7 +1555,7 @@
       }).catch(function (e) { aviso(msg, e.message, 'erro'); });
     }
     var selModelo = h('select', {}, [h('option', { value: '*' }, 'Todos os documentos da fase')]);
-    var contagem = h('b', {}, '0 selecionado(s)');
+    var contagem = h('b', {}, '0 selecionado(s)'), contagem2 = h('b', {}, '0 selecionado(s)');
     function ids() { return Object.keys(marcados).filter(function (k) { return marcados[k]; }).map(Number); }
     function visiveis() {
       var q = busca.value.toLowerCase();
@@ -1598,7 +1600,7 @@
     }
     function desenhar() {
       var vis = visiveis();
-      contagem.textContent = ids().length + ' selecionado(s)';
+      contagem.textContent = ids().length + ' selecionado(s)'; contagem2.textContent = contagem.textContent;
       var todos = h('input', { type: 'checkbox', title: 'Marcar todos os listados' });
       todos.checked = vis.length > 0 && vis.every(function (t) { return marcados[t.id]; });
       todos.addEventListener('change', function () { vis.forEach(function (t) { marcados[t.id] = todos.checked; }); desenhar(); });
@@ -1608,7 +1610,7 @@
         h('thead', {}, h('tr', {}, cab)),
         h('tbody', {}, vis.map(function (t) {
           var ck = h('input', { type: 'checkbox' }); ck.checked = !!marcados[t.id];
-          ck.addEventListener('change', function () { marcados[t.id] = ck.checked; contagem.textContent = ids().length + ' selecionado(s)'; });
+          ck.addEventListener('change', function () { marcados[t.id] = ck.checked; contagem.textContent = ids().length + ' selecionado(s)'; contagem2.textContent = contagem.textContent; });
           var nome = h('a', { href: '#', onclick: function (e) { e.preventDefault(); formTrabalho(t); } }, [h('b', {}, t.aluno)]);
           var cels = [h('td', {}, [nome, t.titulo ? h('div', { class: 'dica' }, t.titulo) : null]), h('td', {}, t.fase || '—'), h('td', {}, t.status || '—'),
             h('td', {}, t.orientador || '—'), h('td', {}, [t.membro1, t.membro2].filter(Boolean).join('; ') || '—')];
@@ -1621,16 +1623,40 @@
     }
     [busca, nota, decl].forEach(function (i) { i.addEventListener('input', desenhar); });
     [fase, sit].forEach(function (i) { i.addEventListener('change', desenhar); });
-    corpo.append(h('p', {}, [h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://cms.unemat.br/download/documentos/bloco-documento-arquivo/gIoIMolj2q8YSvHTw8n2gkBhYdQCqrTJ5lozd4BV/Diretrizes-e-Procedimentos-Relativos-ao-Trabalho-de-Conclusao-de-Curso-Tcc-Resolucao-0472025-Conepe.pdf' }, 'Resolução 047/2025-CONEPE (TCC na UNEMAT)')]));
-    corpo.append(h('p', { class: 'dica' }, 'Escolha o trabalho e o documento. O modelo é preenchido com os dados do cadastro e abre para imprimir ou salvar em PDF. Coordenadores veem todos os trabalhos; professores veem os que orientam ou em que participam da banca.'),
-      msg, admin ? h('div', { class: 'barra' }, [h('button', { class: 'btn', type: 'button', onclick: function () { formTrabalho(null); } }, 'Novo trabalho'), h('button', { class: 'btn sec', type: 'button', onclick: formInstituicao }, 'Dados da instituição')]) : null,
-      h('div', { class: 'barra' }, [busca, fase, sit]), h('div', { class: 'barra' }, aluno ? [nota] : [nota, decl]),
-      aluno ? null : h('div', { class: 'barra' }, [contagem, selModelo,
-        h('button', { class: 'btn', type: 'button', onclick: emitirLote }, 'Emitir documentos'),
-        h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('promover', 'Promover para o TCC 2:'); } }, 'Promover TCC 1 → TCC 2'),
-        h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('aprovar', 'Marcar como aprovado:'); } }, 'Aprovar'),
-        h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('desistente', 'Marcar como desistente:'); } }, 'Desistente')]),
-      lista);
+    // guias: Trabalhos (lista e ações em lote), Documentos (emissão) e Configuração (só Coordenador)
+    var painelCfg = h('div', { class: 'oculto' });
+    var GT = [
+      { id: 'trabalhos', rotulo: 'Trabalhos', painel: h('div', {}, [
+        admin ? h('div', { class: 'barra' }, [h('button', { class: 'btn', type: 'button', onclick: function () { formTrabalho(null); } }, 'Novo trabalho')]) : null,
+        h('div', { class: 'barra' }, [busca, fase, sit]),
+        aluno ? null : h('div', { class: 'barra' }, [contagem,
+          h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('promover', 'Promover para o TCC 2:'); } }, 'Promover TCC 1 → TCC 2'),
+          h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('aprovar', 'Marcar como aprovado:'); } }, 'Aprovar'),
+          h('button', { class: 'btn sec', type: 'button', onclick: function () { acaoLote('desistente', 'Marcar como desistente:'); } }, 'Desistente')]),
+        lista]) },
+      { id: 'documentos', rotulo: 'Documentos', painel: h('div', { class: 'oculto' }, [
+        h('p', { class: 'dica' }, aluno ? 'Escolha o documento na lista da guia Trabalhos. Para a substituição, informe abaixo o orientador pretendido.'
+          : 'Marque os acadêmicos na guia Trabalhos, escolha o documento e emita. O modelo é preenchido com os dados do cadastro e abre para imprimir ou salvar em PDF.'),
+        h('div', { class: 'barra' }, aluno ? [nota] : [nota, decl]),
+        aluno ? null : h('div', { class: 'barra' }, [contagem2, selModelo, h('button', { class: 'btn', type: 'button', onclick: emitirLote }, 'Emitir documentos')]),
+        h('p', {}, [h('a', { class: 'btn sec', target: '_blank', rel: 'noopener', href: 'https://cms.unemat.br/download/documentos/bloco-documento-arquivo/gIoIMolj2q8YSvHTw8n2gkBhYdQCqrTJ5lozd4BV/Diretrizes-e-Procedimentos-Relativos-ao-Trabalho-de-Conclusao-de-Curso-Tcc-Resolucao-0472025-Conepe.pdf' }, 'Resolução 047/2025-CONEPE (TCC na UNEMAT)')])]) },
+    ];
+    if (admin) GT.push({ id: 'configuracao', rotulo: 'Configuração', painel: painelCfg, montar: function () { montarConfigTcc(painelCfg); } });
+    GT.forEach(function (g) {
+      g.botao = h('button', { type: 'button', class: 'guia' }, g.rotulo);
+      g.botao.addEventListener('click', function () { guiaTcc(g.id); });
+    });
+    function guiaTcc(qual) {
+      GT.forEach(function (g) {
+        g.botao.className = 'guia' + (g.id === qual ? ' ativa' : '');
+        g.painel.className = g.id === qual ? '' : 'oculto';
+        if (g.id === qual && g.montar && !g.pronto) { g.pronto = true; g.montar(); }
+      });
+      contagem2.textContent = contagem.textContent;
+    }
+    corpo.append(msg, h('div', { class: 'guias' }, GT.map(function (g) { return g.botao; })));
+    GT.forEach(function (g) { corpo.append(g.painel); });
+    guiaTcc('trabalhos');
     Promise.all([api('GET', 'tcc/trabalhos'), api('GET', 'tcc/modelos')]).then(function (r) { dados = r[0]; modelos = r[1]; modelos.forEach(function (mo) { selModelo.appendChild(h('option', { value: mo.id }, mo.tipo || mo.nome)); }); desenhar(); })
       .catch(function (e) { aviso(msg, e.message, 'erro'); });
   }
