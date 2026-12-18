@@ -186,7 +186,7 @@ ${body}
 <footer class="rodape">
   <div class="wrap rodape-cols">
     <div><strong>${esc(name)}</strong><p>Informação para contadores e empresários. Projeto de extensão da UNEMAT.</p></div>
-    <div><h3>Navegue</h3><a href="/noticias">Notícias</a><a href="/secoes">Seções</a><a href="/autores">Autores</a><a href="/p/1">Sobre o projeto</a><a href="/rss.xml">RSS</a></div>
+    <div><h3>Navegue</h3><a href="/noticias">Notícias</a><a href="/secoes">Seções</a><a href="/autores">Autores</a><a href="/p/1">Sobre o projeto</a><a href="/rss">RSS</a></div>
     ${navSecoes ? `<div><h3>Seções</h3>${navSecoes}</div>` : ''}
   </div>
   <div class="wrap rodape-copy"><small>© 2017–${new Date().getFullYear()} ${esc(name)} · Laércio Juarez Melz. Todos os direitos reservados.</small></div>
@@ -266,13 +266,25 @@ ${formBusca()}
 <li><b>Líderes revisam</b><span>Cada texto passa pela revisão de um líder de equipe antes de seguir.</span></li>
 <li><b>Coordenação publica</b><span>A coordenação do projeto aprova e publica, com os créditos de autoria.</span></li>
 </ol></section>
-<section class="bloco-home chamada"><h2>Contabilidade explicada para quem decide</h2><p>Leia as matérias, assine o RSS ou conheça o projeto de extensão da UNEMAT por trás do site.</p><p><a class="botao" href="/noticias">Ler as notícias</a><a class="botao sec" href="/p/1">Sobre o projeto</a><a class="botao sec" href="/rss.xml">Assinar o RSS</a></p></section>`;
+<section class="bloco-home chamada"><h2>Contabilidade explicada para quem decide</h2><p>Leia as matérias, assine o RSS ou conheça o projeto de extensão da UNEMAT por trás do site.</p><p><a class="botao" href="/noticias">Ler as notícias</a><a class="botao sec" href="/p/1">Sobre o projeto</a><a class="botao sec" href="/rss">Assinar o RSS</a></p></section>`;
   if (secoes.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Seções</h2><div class="secoes">${secoes.map((s) => `<a class="secao-card" href="/categoria/${encodeURIComponent(s.categoria)}"><strong>${esc(s.categoria)}</strong><span>${plural(s.n, 'matéria', 'matérias')}</span></a>`).join('')}</div></section>`;
   if (autores.length) miolo += `<section class="bloco-home"><h2 class="secao-titulo">Quem escreve</h2><div class="chips">${autores.slice(0, 12).map((a) => `<a href="/autor/${a.slug}">${esc(a.nome)} <small>${a.n}</small></a>`).join('')}</div><p class="ver-mais"><a href="/autores">Ver todos os autores →</a></p></section>`;
   const stats = total ? `<ul class="stats"><li><b>${total}</b> ${total === 1 ? 'matéria' : 'matérias'}</li><li><b>${secoes.length}</b> ${secoes.length === 1 ? 'seção' : 'seções'}</li><li><b>${autores.length}</b> ${autores.length === 1 ? 'autor' : 'autores'}</li></ul>` : '';
   const nuvemHtml = nuvem.length ? `<section class="bloco-home"><h2 class="secao-titulo">Palavras mais presentes nas matérias</h2><p class="nuvem">${nuvem.map((w) => `<a class="p${w.nivel}" href="/busca?q=${encodeURIComponent(w.palavra)}" title="Ver matérias com “${esc(w.palavra)}”">${esc(w.palavra)}</a>`).join(' ')}</p></section>` : '';
   return layout(env, { title: '', path: '/', body: hero + destaqueHtml + nuvemHtml + stats + miolo, categorias,
     desc: 'Notícias e conteúdos sobre contabilidade e gestão para contadores e empresários. Projeto de extensão da UNEMAT.' });
+}
+
+export function pageRss(env, { categorias }) {
+  const feed = `${env.SITE_URL}/rss.xml`, e = encodeURIComponent(feed);
+  const corpo = `<h1 class="titulo-pagina">Assine o RSS</h1>
+<p>O RSS avisa você de cada matéria nova no seu leitor de notícias, sem precisar abrir o site. Copie o endereço abaixo e cole no leitor de sua preferência, ou use um dos atalhos.</p>
+<p><input id="rss-url" type="text" readonly value="${esc(feed)}" style="width:100%;max-width:520px;padding:10px;border:1px solid var(--lin,#ccc);border-radius:8px;font:inherit"></p>
+<p><button id="rss-copiar" type="button" class="botao" data-url="${esc(feed)}" style="border:0;cursor:pointer;font:inherit;font-weight:600">Copiar endereço do RSS</button><span id="rss-ok" class="dica" hidden> Copiado!</span></p>
+<h2>Abrir direto no leitor</h2>
+<p><a class="botao sec" target="_blank" rel="noopener" href="https://feedly.com/i/subscription/feed%2F${e}">Feedly</a><a class="botao sec" target="_blank" rel="noopener" href="https://www.inoreader.com/?add_feed=${e}">Inoreader</a><a class="botao sec" target="_blank" rel="noopener" href="https://newsblur.com/?url=${e}">NewsBlur</a><a class="botao sec" href="${esc(feed)}">Ver o feed (XML)</a></p>
+<p class="dica">Dica: no Feedly, Inoreader ou NewsBlur, crie uma conta gratuita e o site passa a aparecer na sua lista de fontes.</p>`;
+  return layout(env, { title: 'Assinar o RSS', path: '/rss', body: corpo, categorias, desc: 'Receba as matérias do Se Liga Contador no seu leitor de notícias.' }).replace('</body>', '<script src="/assets/rss.js"></script></body>');
 }
 
 export function pageSecoes(env, { secoes, categorias }) {

@@ -4,7 +4,7 @@ import { organogramaPublico } from './organograma.js';
 import { nuvemDe } from './nuvem.js';
 import { neon } from '@neondatabase/serverless';
 import { driveConfigurado, baixarArquivo } from './drive.js';
-import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageAutores, pageAutor, pageBusca, pageParticipar, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
+import { esc, validDriveId, pageLista, pageHome, pageSecoes, pageRss, pageAutores, pageAutor, pageBusca, pageParticipar, pageNoticia, pagePagina, page404, pageManutencao } from './render.js';
 import { api } from './api.js';
 import { usuarioAtual, temPerfil } from './auth.js';
 
@@ -19,7 +19,7 @@ const CSP = `default-src 'self'; img-src 'self' data: ${GOOGLE}; style-src 'self
 const html = (body, status = 200, cache = 'public, max-age=60, s-maxage=300', extra = {}) =>
   new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache, 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', ...extra } });
 
-const xml = (body) => new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+const xml = (body, tipo = 'application/xml') => new Response(body, { headers: { 'content-type': tipo + '; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 
 function db(env) {
   const sql = neon(env.NEON_URL);
@@ -87,9 +87,11 @@ async function imagemDrive(env, ctx, id, url) {
 
 function rss(env, itens) {
   const site = env.SITE_URL;
+  const itensValidos = itens.filter((n) => n.publicada_em && !isNaN(new Date(n.publicada_em)));
+  const ultima = itensValidos.length ? new Date(itensValidos[0].publicada_em).toUTCString() : new Date().toUTCString();
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"><channel><title>${esc(env.SITE_NAME)}</title><link>${esc(site)}</link><description>Notícias para contadores e empresários</description><language>pt-BR</language>
-${itens.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noticia/${n.id}</link><guid>${esc(site)}/noticia/${n.id}</guid><pubDate>${new Date(n.publicada_em).toUTCString()}</pubDate><description>${esc(n.subtitulo)}</description></item>`).join('\n')}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${esc(env.SITE_NAME)}</title><link>${esc(site)}</link><atom:link href="${esc(site)}/rss.xml" rel="self" type="application/rss+xml"/><description>Notícias para contadores e empresários</description><language>pt-BR</language><lastBuildDate>${ultima}</lastBuildDate>
+${itensValidos.map((n) => `<item><title>${esc(n.titulo)}</title><link>${esc(site)}/noticia/${n.id}</link><guid isPermaLink="true">${esc(site)}/noticia/${n.id}</guid><pubDate>${new Date(n.publicada_em).toUTCString()}</pubDate><description>${esc(n.subtitulo || '')}</description></item>`).join('\n')}
 </channel></rss>`;
 }
 
@@ -169,7 +171,7 @@ export default {
 
       const pub = `status = 'publicada' and publicada_em <= now()`;
 
-      if (pathname === '/rss.xml') return xml(rss(env, await q(`select id, slug, titulo, subtitulo, publicada_em from noticias where ${pub} order by publicada_em desc limit 30`)));
+      if (pathname === '/rss.xml') return xml(rss(env, await q(`select id, slug, titulo, subtitulo, publicada_em from noticias where ${pub} order by publicada_em desc limit 30`)), 'application/rss+xml');
       if (pathname === '/sitemap.xml') {
         const [ns, ps, cs, as] = await Promise.all([
           q(`select id, slug, atualizado_em from noticias where ${pub} order by publicada_em desc limit 5000`),
@@ -203,6 +205,8 @@ export default {
         registrar(ctx, q, request, '/');
         return html(pageHome(env, { destaque: dest, recentes, secoes, autores, total, categorias: cats, nuvem }));
       }
+
+      if (pathname === '/rss') return html(pageRss(env, { categorias: cats }));
 
       if (pathname === '/secoes') {
         const secoes = await q(`select categoria, count(*)::int n from noticias where ${pub} and coalesce(categoria,'') <> '' group by 1 order by 1`);
